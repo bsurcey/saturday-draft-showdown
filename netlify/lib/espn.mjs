@@ -23,6 +23,21 @@ const requestedGames = new Set([
   'ncaaf:401856761', // Louisville at Kentucky · Nov 28, 2026
 ]);
 
+const secTeams = new Set([
+  '2', '8', '57', '61', '96', '99', '142', '145', '201', '238', '245', '251', '333', '344', '2579', '2633',
+]);
+
+function shouldAddSecGame(game) {
+  if (game.league !== 'ncaaf') return false;
+  const homeSec = secTeams.has(game.home.id);
+  const awaySec = secTeams.has(game.away.id);
+  if (!homeSec && !awaySec) return false;
+  if (homeSec && awaySec) return true;
+  if (!Number.isFinite(game.homeLine)) return true;
+  const secFavoriteMargin = homeSec ? -game.homeLine : game.homeLine;
+  return secFavoriteMargin < 24.5;
+}
+
 export function hasFollowedTeam(game) {
   const teams = followedTeams[game.league];
   return !!teams && (Object.hasOwn(teams, game.home.id) || Object.hasOwn(teams, game.away.id));
@@ -189,6 +204,6 @@ export function featured(games) {
     }).slice(0, leagues[league].limit);
     const included = new Set(picks);
     return [...picks, ...group.filter(game => !included.has(game)
-      && (hasFollowedTeam(game) || requestedGames.has(game.id)))];
+      && (hasFollowedTeam(game) || requestedGames.has(game.id) || shouldAddSecGame(game)))];
   });
 }
