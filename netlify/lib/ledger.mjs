@@ -120,15 +120,6 @@ export function transactionHistory(entries, games) {
   return transactions.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
 }
 
-export function recentResults(entries, games) {
-  const results = Object.fromEntries(players.map(name => [name, []]));
-  for (const { homePlayer, awayPlayer, homeAmount } of transactionHistory(entries, games)) {
-    results[homePlayer].push(homeAmount);
-    results[awayPlayer].push(-homeAmount);
-  }
-  return Object.fromEntries(Object.entries(results).map(([name, amounts]) => [name, amounts.slice(-10)]));
-}
-
 export function summarize(entries, games, week, { includeTrend = false } = {}) {
   const pairs = [];
   const standings = Object.fromEntries(players.map(name => [name, { name, settled: 0, live: 0 }]));
