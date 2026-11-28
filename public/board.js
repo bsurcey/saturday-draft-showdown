@@ -92,8 +92,9 @@ function renderBalances() {
   }
 
   const open = new Set([...target.querySelectorAll('.balance-item[open]')].map(item => item.dataset.pair));
-  const expanded = new Set([...target.querySelectorAll('.balance-more[open]')]
-    .map(item => item.closest('.balance-item').dataset.pair));
+  const { today } = board;
+  const yesterday = shiftDay(today, -1);
+  const tomorrow = shiftDay(today, 1);
   const rows = visible.map(pair => {
     const other = name === pair.first ? pair.second : pair.first;
     const title = name ? other : pair.first + ' / ' + pair.second;
@@ -112,26 +113,18 @@ function renderBalances() {
         + ' · ' + owner + ' took ' + side + ' ' + lineLabel(line))
         + '</span><strong class="' + pointClass(points) + '">' + text(amount) + '</strong></li>';
     };
-    const list = games => '<ul>' + games.map(renderBet).join('') + '</ul>';
     const live = pair.games.filter(game => !game.settled && game.state === 'live');
-    const upcoming = pair.games.filter(game => !game.settled && game.state === 'pre').reverse();
-    const pending = pair.games.filter(game => !game.settled && !['live', 'pre'].includes(game.state));
-    const settled = pair.games.filter(game => game.settled);
-    const recentLimit = 5;
-    const groups = [['Live', live], ['Upcoming', upcoming], ['Awaiting result', pending]]
+    const upcoming = pair.games.filter(game => !game.settled && game.state === 'pre'
+      && (game.day === today || game.day === tomorrow)).reverse();
+    const settled = pair.games.filter(game => game.settled && (game.day === today || game.day === yesterday));
+    const groups = [['Live', live], ['Upcoming', upcoming], ['Settled today and yesterday', settled]]
       .filter(([, games]) => games.length)
-      .map(([label, games]) => '<p><strong>' + label + '</strong></p>' + list(games)).join('');
-    const settledDetails = settled.length
-      ? '<p><strong>' + settled.length + ' settled ' + (settled.length === 1 ? 'bet' : 'bets')
-        + '</strong> · ' + balanceAmount(pair, pair.settled, name) + '</p>' + list(settled.slice(0, recentLimit))
-        + (settled.length > recentLimit ? '<details class="balance-more"' + (expanded.has(key) ? ' open' : '')
-          + '><summary><span>Show all settled bets</span><span>Show fewer settled bets</span></summary>'
-          + list(settled.slice(recentLimit)) + '</details>' : '')
-      : '';
+      .map(([label, games]) => '<p><strong>' + label + '</strong></p><ul>'
+        + games.map(renderBet).join('') + '</ul>').join('');
     return '<details class="balance-item" data-pair="' + key + '"' + (open.has(key) ? ' open' : '') + '>'
       + '<summary class="balance-row"><strong class="pair-title">' + text(title) + '</strong>'
       + balanceAmount(pair, pair.settled, name) + balanceAmount(pair, pair.live, name) + '</summary>'
-      + '<div class="balance-details">' + (groups + settledDetails || '<p>No head-to-head bets yet.</p>')
+      + '<div class="balance-details">' + (groups || '<p>No live, upcoming, or recently settled bets in this view.</p>')
       + '</div></details>';
   }).join('');
   target.innerHTML = '<div class="balance-head"><span>Players</span>'
@@ -455,7 +448,6 @@ function render({ force = false } = {}) {
   const focusedButton = focused.dataset.game && focused.dataset.side
     ? [...$('games').querySelectorAll('button[data-game]')].find(button => button === focused) : null;
   const focusedPair = focused.closest('.balance-item')?.dataset.pair;
-  const focusedMore = focused.matches('.balance-more > summary');
   $('balances').ariaBusy = 'false';
   $('games').ariaBusy = 'false';
 
@@ -477,8 +469,7 @@ function render({ force = false } = {}) {
   }
   if (focusedPair) {
     const row = $('balances').querySelector('[data-pair="' + focusedPair + '"]');
-    const summary = focusedMore ? row?.querySelector('.balance-more > summary') : null;
-    (summary ?? row?.querySelector(':scope > summary'))?.focus({ preventScroll: true });
+    row?.querySelector(':scope > summary')?.focus({ preventScroll: true });
   }
 }
 

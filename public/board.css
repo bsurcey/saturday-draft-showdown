@@ -86,10 +86,7 @@ details[open] > summary .pair-title::before { transform: rotate(45deg); }
 .neutral { color: var(--muted); }
 .balance-details { padding: 3px 16px 12px 30px; color: var(--muted); font-size: .875rem; }
 .balance-details p { margin: 4px 0 8px; }
-.balance-details ul + p, .balance-details details + p { margin-top: 12px; }
-.balance-more > summary { padding-block: 8px; font-weight: 650; color: var(--ink); }
-.balance-more[open] > summary span:first-child,
-.balance-more:not([open]) > summary span:last-child { display: none; }
+.balance-details ul + p { margin-top: 12px; }
 .balance-details ul { margin: 0; padding: 0; list-style: none; }
 .balance-details li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; padding: 7px 0; border-top: 1px solid var(--border); }
 .matchups { margin-top: 30px; }
