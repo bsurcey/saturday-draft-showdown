@@ -136,7 +136,9 @@ function renderBalances(activePlayers) {
         + games.map(game => renderBet(game, label !== 'Upcoming')).join('') + '</ul>').join('');
     return '<details class="balance-item" data-pair="' + key + '"' + (open.has(key) ? ' open' : '') + '>'
       + '<summary class="balance-row"><strong class="pair-title">' + text(title) + '</strong>'
-      + balanceAmount(pair, pair.settled, name) + balanceAmount(pair, pair.live, name) + '</summary>'
+      + balanceAmount(pair, pair.settled, name)
+      + (investView && !live.length ? '<span aria-label="No active wager"></span>'
+        : balanceAmount(pair, pair.live, name)) + '</summary>'
       + '<div class="balance-details">' + (groups || '<p>No live, upcoming, or recently settled bets in this view.</p>')
       + '</div></details>';
   }).join('');
