@@ -432,6 +432,28 @@ function drawStatementChart() {
   context.fill();
 }
 
+function renderRecentResults(results) {
+  $('recent-results').hidden = !results.length;
+  if (!results.length) return;
+  let wins = 0;
+  let losses = 0;
+  let net = 0;
+  $('recent-results-strip').innerHTML = results.map(amount => {
+    if (amount > 0) wins++;
+    if (amount < 0) losses++;
+    net += amount;
+    const label = amount > 0 ? 'Win' : amount < 0 ? 'Loss' : 'Push';
+    return '<li class="' + pointClass(amount) + '" title="' + label + ' ' + signedMoney(amount)
+      + '"><span class="sr-only">' + label + ' ' + signedMoney(amount) + '</span></li>';
+  }).join('');
+  const pushes = results.length - wins - losses;
+  const record = wins + '–' + losses + (pushes ? '–' + pushes : '');
+  $('recent-results-title').textContent = 'Last ' + results.length + (results.length === 1 ? ' result' : ' results');
+  $('recent-results-summary').innerHTML = record + ' · <strong class="' + pointClass(net) + '">' + signedMoney(net) + '</strong>';
+  $('recent-results-summary').setAttribute('aria-label', wins + ' wins, ' + losses + ' losses, '
+    + pushes + ' pushes. Net ' + signedMoney(net));
+}
+
 function renderBalanceSummary() {
   const row = board.standings.find(item => item.name === player);
   if (!row) return;
@@ -443,6 +465,7 @@ function renderBalanceSummary() {
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
   live.hidden = investView && !hasLiveMatchedBet(player);
+  if (investView) renderRecentResults(board.recentResults?.[player] ?? []);
   if (!statementView) return;
   const trend = row.trend ?? [];
   $('statement-trend').hidden = !trend.length;
@@ -461,7 +484,7 @@ function render({ force = false } = {}) {
   refreshStatus();
   if (!board) return;
   const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats,
-    statementView || investView ? board.standings : null, saving]);
+    statementView || investView ? board.standings : null, board.recentResults?.[player], saving]);
   if (!force && signature === lastRender) return;
   lastRender = signature;
 
@@ -515,7 +538,7 @@ async function load() {
   if (updating) return updating;
   updating = (async () => {
     try {
-      const url = statementView ? '/api/board?view=statement' : '/api/board';
+      const url = statementView ? '/api/board?view=statement' : investView ? '/api/board?view=invest' : '/api/board';
       const next = await readResponse(await fetch(url, { cache: 'no-store' }));
       board = next;
       loadError = '';

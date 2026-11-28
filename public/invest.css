@@ -75,6 +75,11 @@
 .invest-view :focus-visible { outline-color: var(--bright); }
 
 .invest-view .statement-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   border-bottom: 1px solid #35322d;
   padding-bottom: 20px;
   margin-bottom: 20px;
@@ -96,6 +101,23 @@
 .invest-view .statement-value.neutral { color: var(--ink); }
 .invest-view .statement-caption { display: none; }
 .invest-view .statement-live { display: block; margin-top: 6px; font-size: .95rem; }
+.invest-view .recent-results {
+  flex: 0 1 clamp(116px, 42%, 210px);
+  margin: 0;
+  font-size: .875rem;
+}
+.invest-view .recent-results figcaption { color: var(--muted); font-weight: 600; }
+.invest-view .recent-results ol {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 5px);
+  list-style: none;
+  margin: 7px 0;
+  padding: 0;
+}
+.invest-view .recent-results li { height: 7px; border-radius: 2px; background: currentColor; }
+.invest-view .recent-results li.neutral { color: #8e8982; }
+.invest-view .recent-results strong { font-weight: 650; }
 
 .invest-view .ledger-title,
 .invest-view h2,
