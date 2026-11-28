@@ -24,8 +24,36 @@ const requestedGames = new Set([
 ]);
 
 const protectedRivalries = new Set([
-  '59:61',   // Georgia Tech / Georgia
-  '130:194', // Michigan / Ohio State
+  '130:194',  // Ohio State / Michigan
+  '2:333',    // Alabama / Auburn
+  '201:251',  // Texas / Oklahoma
+  '349:2426', // Army / Navy
+  '30:87',    // Notre Dame / USC
+  '245:251',  // Texas / Texas A&M
+  '24:25',    // Cal / Stanford
+  '142:2305', // Kansas / Missouri
+  '57:61',    // Florida / Georgia
+  '52:57',    // Florida / Florida State
+  '52:2390',  // Florida State / Miami
+  '145:344',  // Ole Miss / Mississippi State
+  '59:61',    // Georgia / Georgia Tech
+  '228:2579', // Clemson / South Carolina
+  '96:97',    // Kentucky / Louisville
+  '135:275',  // Minnesota / Wisconsin
+  '135:2294', // Iowa / Minnesota
+  '66:2294',  // Iowa / Iowa State
+  '127:130',  // Michigan / Michigan State
+  '84:2509',  // Indiana / Purdue
+  '221:277',  // Pitt / West Virginia
+  '258:259',  // Virginia / Virginia Tech
+  '9:12',     // Arizona / Arizona State
+  '252:254',  // BYU / Utah
+  '239:2628', // Baylor / TCU
+  '2305:2306', // Kansas / Kansas State
+  '264:2483', // Oregon / Washington
+  '264:265',  // Washington / Washington State
+  '204:2483', // Oregon / Oregon State
+  '26:30',    // USC / UCLA
 ]);
 
 const secTeams = new Set([
@@ -33,6 +61,7 @@ const secTeams = new Set([
 ]);
 
 function isProtectedRivalry(game) {
+  if (game.league !== 'ncaaf') return false;
   const matchup = [game.home.id, game.away.id].sort((a, b) => Number(a) - Number(b)).join(':');
   return protectedRivalries.has(matchup);
 }
