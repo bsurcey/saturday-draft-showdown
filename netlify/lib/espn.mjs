@@ -23,9 +23,19 @@ const requestedGames = new Set([
   'ncaaf:401856761', // Louisville at Kentucky · Nov 28, 2026
 ]);
 
+const protectedRivalries = new Set([
+  '59:61',   // Georgia Tech / Georgia
+  '130:194', // Michigan / Ohio State
+]);
+
 const secTeams = new Set([
   '2', '8', '57', '61', '96', '99', '142', '145', '201', '238', '245', '251', '333', '344', '2579', '2633',
 ]);
+
+function isProtectedRivalry(game) {
+  const matchup = [game.home.id, game.away.id].sort((a, b) => Number(a) - Number(b)).join(':');
+  return protectedRivalries.has(matchup);
+}
 
 function isSecMismatch(game) {
   if (game.league !== 'ncaaf') return false;
@@ -201,7 +211,8 @@ export function featured(games) {
   return [...groups.values()].flatMap(group => {
     const league = group[0].league;
     const candidates = league === 'ncaam' ? group.filter(isFeaturedBasketball)
-      : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game) || requestedGames.has(game.id));
+      : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game)
+        || requestedGames.has(game.id) || isProtectedRivalry(game));
     const picks = candidates.sort((a, b) => {
       const rank = game => (game.away.rank ? 50 - game.away.rank : 0) + (game.home.rank ? 50 - game.home.rank : 0);
       return rank(b) - rank(a)
@@ -211,6 +222,7 @@ export function featured(games) {
     }).slice(0, leagues[league].limit);
     const included = new Set(picks);
     return [...picks, ...group.filter(game => !included.has(game)
-      && (hasFollowedTeam(game) || requestedGames.has(game.id) || shouldAddSecGame(game)))];
+      && (hasFollowedTeam(game) || requestedGames.has(game.id)
+        || isProtectedRivalry(game) || shouldAddSecGame(game)))];
   });
 }
