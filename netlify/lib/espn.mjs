@@ -2,7 +2,7 @@ import { dayOf, shiftDay } from './ledger.mjs';
 
 export const leagues = {
   ncaaf: { path: 'football/college-football', group: 80, limit: 10 },
-  ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: Infinity },
+  ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: 10 },
   nfl: { path: 'football/nfl', limit: Infinity },
 };
 
@@ -23,7 +23,7 @@ const requestedGames = new Set([
   'ncaaf:401856761', // Louisville at Kentucky · Nov 28, 2026
 ]);
 
-const protectedRivalries = new Set([
+const protectedFootballRivalries = new Set([
   '130:194',  // Ohio State / Michigan
   '2:333',    // Alabama / Auburn
   '201:251',  // Texas / Oklahoma
@@ -56,14 +56,45 @@ const protectedRivalries = new Set([
   '26:30',    // USC / UCLA
 ]);
 
+const protectedBasketballRivalries = new Set([
+  '150:153',   // Duke / North Carolina
+  '152:153',   // NC State / North Carolina
+  '258:259',   // Virginia / Virginia Tech
+  '46:183',    // Georgetown / Syracuse
+  '164:2550',  // Rutgers / Seton Hall
+  '84:2509',   // Indiana / Purdue
+  '127:130',   // Michigan State / Michigan
+  '269:275',   // Marquette / Wisconsin
+  '66:2294',   // Iowa State / Iowa
+  '142:356',   // Missouri / Illinois
+  '96:97',     // Kentucky / Louisville
+  '84:96',     // Indiana / Kentucky
+  '235:2633',  // Memphis / Tennessee
+  '2132:2752', // Cincinnati / Xavier
+  '142:2305',  // Missouri / Kansas
+  '2305:2306', // Kansas / Kansas State
+  '2250:2608', // Gonzaga / Saint Mary's
+  '12:26',     // Arizona / UCLA
+  '252:254',   // BYU / Utah
+  '166:167',   // New Mexico State / New Mexico
+  '26:30',     // UCLA / USC
+  '97:235',    // Louisville / Memphis
+  '9:12',      // Arizona State / Arizona
+  '222:2603',  // Villanova / Saint Joseph's
+  '41:183',    // UConn / Syracuse
+  '46:222',    // Georgetown / Villanova
+  '221:277',   // Pitt / West Virginia
+  '41:2599',   // UConn / St. John's
+]);
+
 const secTeams = new Set([
   '2', '8', '57', '61', '96', '99', '142', '145', '201', '238', '245', '251', '333', '344', '2579', '2633',
 ]);
 
 function isProtectedRivalry(game) {
-  if (game.league !== 'ncaaf') return false;
   const matchup = [game.home.id, game.away.id].sort((a, b) => Number(a) - Number(b)).join(':');
-  return protectedRivalries.has(matchup);
+  if (game.league === 'ncaaf') return protectedFootballRivalries.has(matchup);
+  return game.league === 'ncaam' && protectedBasketballRivalries.has(matchup);
 }
 
 function isSecMismatch(game) {
@@ -242,6 +273,18 @@ function isFeaturedBasketball(game) {
     && networks.some(network => nationalBasketballNetworks.has(network.toUpperCase()));
 }
 
+function shouldAddBasketballGame(game) {
+  if (game.league !== 'ncaam') return false;
+  const { home, away, homeLine } = game;
+  const homeSec = secTeams.has(home.id);
+  const awaySec = secTeams.has(away.id);
+  const spread = Number.isFinite(homeLine) ? Math.abs(homeLine) : Infinity;
+  if ((home.rank && away.rank) || (homeSec && awaySec)) return true;
+  if ((homeSec || awaySec) && spread <= 20) return true;
+  return spread <= 10 && ((home.rank && away.divisionOne === true)
+    || (away.rank && home.divisionOne === true));
+}
+
 export function featured(games) {
   const groups = Map.groupBy(games, game => game.league + '/' + game.day);
   return [...groups.values()].flatMap(group => {
@@ -259,6 +302,7 @@ export function featured(games) {
     const included = new Set(picks);
     return [...picks, ...group.filter(game => !included.has(game)
       && (hasFollowedTeam(game) || requestedGames.has(game.id)
-        || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)))];
+        || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
+        || shouldAddBasketballGame(game)))];
   });
 }
