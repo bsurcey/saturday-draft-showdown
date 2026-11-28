@@ -100,7 +100,7 @@ function renderBalances() {
     const title = name ? other : pair.first + ' / ' + pair.second;
     const key = pair.first + '-' + pair.second;
     const perspective = name === pair.second ? -1 : 1;
-    const renderBet = game => {
+    const renderBet = (game, showStatus = true) => {
       const mine = perspective === 1 ? game.firstSide : game.firstSide === 'home' ? 'away' : 'home';
       const side = mine === 'home' ? game.home : game.away;
       const line = mine === 'home' ? game.line : -game.line;
@@ -111,7 +111,8 @@ function renderBalances() {
       const owner = name || pair.first;
       return '<li><span>' + text(formatDay(game.day, shortDate) + ' · ' + game.away + ' vs. ' + game.home
         + ' · ' + owner + ' took ' + side + ' ' + lineLabel(line))
-        + '</span><strong class="' + pointClass(points) + '">' + text(amount) + '</strong></li>';
+        + '</span>' + (showStatus ? '<strong class="' + pointClass(points) + '">' + text(amount) + '</strong>' : '')
+        + '</li>';
     };
     const live = pair.games.filter(game => !game.settled && game.state === 'live');
     const upcoming = pair.games.filter(game => !game.settled && game.state === 'pre'
@@ -120,7 +121,7 @@ function renderBalances() {
     const groups = [['Live', live], ['Upcoming', upcoming], ['Settled today and yesterday', settled]]
       .filter(([, games]) => games.length)
       .map(([label, games]) => '<p><strong>' + label + '</strong></p><ul>'
-        + games.map(renderBet).join('') + '</ul>').join('');
+        + games.map(game => renderBet(game, label !== 'Upcoming')).join('') + '</ul>').join('');
     return '<details class="balance-item" data-pair="' + key + '"' + (open.has(key) ? ' open' : '') + '>'
       + '<summary class="balance-row"><strong class="pair-title">' + text(title) + '</strong>'
       + balanceAmount(pair, pair.settled, name) + balanceAmount(pair, pair.live, name) + '</summary>'
