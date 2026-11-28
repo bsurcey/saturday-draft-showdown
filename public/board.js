@@ -435,7 +435,8 @@ function renderBalanceSummary() {
   const live = $('statement-live');
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
-  live.hidden = investView && !board.games.some(game => game.state === 'live');
+  live.hidden = investView && !board.games.some(game => game.state === 'live'
+    && game.picks?.[player] && hasOpposingPicks(game.picks));
   if (!statementView) return;
   const trend = row.trend ?? [];
   $('statement-trend').hidden = !trend.length;
