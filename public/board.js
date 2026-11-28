@@ -1,4 +1,4 @@
-const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL' };
+const labels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL' };
 const $ = (id) => document.getElementById(id);
 const nameInput = $('player');
 const playerDialog = $('player-dialog');
