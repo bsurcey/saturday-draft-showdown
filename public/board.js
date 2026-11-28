@@ -80,44 +80,62 @@ function balanceAmount(pair, amount, name) {
     + '$' + Math.abs(amount) + '</strong></span>';
 }
 
-function renderBalances({ pairs = board.pairs, target = $('balances'), name = activeScope === 'mine' ? player : '', archived = false } = {}) {
-  const visible = pairs.filter(pair => name
+function renderBalances() {
+  const target = $('balances');
+  const name = activeScope === 'mine' ? player : '';
+  const visible = board.pairs.filter(pair => name
     ? [pair.first, pair.second].includes(name)
     : pair.settled || pair.live || pair.games.length);
   if (!visible.length) {
-    target.innerHTML = archived ? '<p class="empty">No head-to-head results for this week.</p>'
-      : '<p class="empty">Everyone is even. Balances will appear as picks face off.</p>';
+    target.innerHTML = '<p class="empty">Everyone is even. Balances will appear as picks face off.</p>';
     return;
   }
 
-  const open = new Set([...target.querySelectorAll('details[open]')].map(item => item.dataset.pair));
+  const open = new Set([...target.querySelectorAll('.balance-item[open]')].map(item => item.dataset.pair));
+  const expanded = new Set([...target.querySelectorAll('.balance-more[open]')]
+    .map(item => item.closest('.balance-item').dataset.pair));
   const rows = visible.map(pair => {
     const other = name === pair.first ? pair.second : pair.first;
     const title = name ? other : pair.first + ' / ' + pair.second;
     const key = pair.first + '-' + pair.second;
     const perspective = name === pair.second ? -1 : 1;
-    const details = pair.games.map(game => {
+    const renderBet = game => {
       const mine = perspective === 1 ? game.firstSide : game.firstSide === 'home' ? 'away' : 'home';
       const side = mine === 'home' ? game.home : game.away;
       const line = mine === 'home' ? game.line : -game.line;
-      const points = game.points * perspective;
-      const amount = game.outcome === 'push' ? (game.state === 'live' ? 'Even live' : 'Push')
-        : game.outcome ? signedMoney(points) + (game.state === 'live' ? ' live' : '')
-          : 'Pending';
+      const hasResult = game.settled || (game.state === 'live' && game.outcome);
+      const points = hasResult ? game.points * perspective : 0;
+      const amount = hasResult ? game.outcome === 'push' ? (game.settled ? 'Push' : 'Even live')
+        : signedMoney(points) + (game.settled ? '' : ' live') : 'Pending';
       const owner = name || pair.first;
-      return '<li><span>' + text(game.away + ' vs. ' + game.home + ' · ' + owner + ' took ' + side + ' ' + lineLabel(line))
+      return '<li><span>' + text(formatDay(game.day, shortDate) + ' · ' + game.away + ' vs. ' + game.home
+        + ' · ' + owner + ' took ' + side + ' ' + lineLabel(line))
         + '</span><strong class="' + pointClass(points) + '">' + text(amount) + '</strong></li>';
-    }).join('');
+    };
+    const list = games => '<ul>' + games.map(renderBet).join('') + '</ul>';
+    const live = pair.games.filter(game => !game.settled && game.state === 'live');
+    const upcoming = pair.games.filter(game => !game.settled && game.state === 'pre').reverse();
+    const pending = pair.games.filter(game => !game.settled && !['live', 'pre'].includes(game.state));
+    const settled = pair.games.filter(game => game.settled);
+    const recentLimit = 5;
+    const groups = [['Live', live], ['Upcoming', upcoming], ['Awaiting result', pending]]
+      .filter(([, games]) => games.length)
+      .map(([label, games]) => '<p><strong>' + label + '</strong></p>' + list(games)).join('');
+    const settledDetails = settled.length
+      ? '<p><strong>' + settled.length + ' settled ' + (settled.length === 1 ? 'bet' : 'bets')
+        + '</strong> · ' + balanceAmount(pair, pair.settled, name) + '</p>' + list(settled.slice(0, recentLimit))
+        + (settled.length > recentLimit ? '<details class="balance-more"' + (expanded.has(key) ? ' open' : '')
+          + '><summary><span>Show all settled bets</span><span>Show fewer settled bets</span></summary>'
+          + list(settled.slice(recentLimit)) + '</details>' : '')
+      : '';
     return '<details class="balance-item" data-pair="' + key + '"' + (open.has(key) ? ' open' : '') + '>'
       + '<summary class="balance-row"><strong class="pair-title">' + text(title) + '</strong>'
-      + balanceAmount(pair, pair.settled, name) + balanceAmount(pair, archived ? pair.week : pair.live, name) + '</summary>'
-      + '<div class="balance-details"><p>Starting balance · ' + balanceAmount(pair, pair.starting, name)
-      + ' <span> | </span> Week’s results · ' + balanceAmount(pair, pair.week, name) + '</p>'
-      + (details ? '<ul>' + details + '</ul>' : '') + '</div></details>';
+      + balanceAmount(pair, pair.settled, name) + balanceAmount(pair, pair.live, name) + '</summary>'
+      + '<div class="balance-details">' + (groups + settledDetails || '<p>No head-to-head bets yet.</p>')
+      + '</div></details>';
   }).join('');
   target.innerHTML = '<div class="balance-head"><span>Players</span>'
-    + (archived ? '<span>Settled total</span><span>Week’s results</span>'
-      : '<span>Owed now</span><span>' + projectedBalanceLabel + '</span>')
+    + '<span>Owed now</span><span>' + projectedBalanceLabel + '</span>'
     + '</div>' + rows;
 }
 
@@ -436,7 +454,8 @@ function render({ force = false } = {}) {
   const focused = document.activeElement;
   const focusedButton = focused.dataset.game && focused.dataset.side
     ? [...$('games').querySelectorAll('button[data-game]')].find(button => button === focused) : null;
-  const focusedPair = focused.parentElement?.dataset.pair;
+  const focusedPair = focused.closest('.balance-item')?.dataset.pair;
+  const focusedMore = focused.matches('.balance-more > summary');
   $('balances').ariaBusy = 'false';
   $('games').ariaBusy = 'false';
 
@@ -457,7 +476,9 @@ function render({ force = false } = {}) {
     $('games').querySelector('[data-game="' + game + '"][data-side="' + side + '"]')?.focus({ preventScroll: true });
   }
   if (focusedPair) {
-    $('balances').querySelector('[data-pair="' + focusedPair + '"] > summary')?.focus({ preventScroll: true });
+    const row = $('balances').querySelector('[data-pair="' + focusedPair + '"]');
+    const summary = focusedMore ? row?.querySelector('.balance-more > summary') : null;
+    (summary ?? row?.querySelector(':scope > summary'))?.focus({ preventScroll: true });
   }
 }
 

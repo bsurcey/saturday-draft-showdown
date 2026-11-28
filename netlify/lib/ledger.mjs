@@ -143,12 +143,11 @@ export function summarize(entries, games, week, { includeTrend = false } = {}) {
           secondChanges.set(day, (secondChanges.get(day) ?? 0) - points);
         }
         if (!entry.final && outcome) pair.live += points;
-        if (entry.week === week || !entry.final) {
-          pair.games.push({
-            id: game.id, start: game.start, away: game.away.abbr, home: game.home.abbr,
-            firstSide: entry.picks[first], line: entry.line, state: game.state, outcome, points,
-          });
-        }
+        pair.games.push({
+          id: game.id, start: game.start, day: game.day ?? dayOf(game.start),
+          away: game.away.abbr, home: game.home.abbr, settled: Boolean(entry.final && outcome),
+          firstSide: entry.picks[first], line: entry.line, state: game.state, outcome, points,
+        });
       }
       pair.games.sort((a, b) => b.start.localeCompare(a.start));
       pair.settled = pair.starting + pair.week;
