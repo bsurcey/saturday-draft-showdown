@@ -54,6 +54,13 @@ function shouldAddSecGame(game) {
     && !isSecMismatch(game);
 }
 
+function isCompetitiveRankedFootball(game) {
+  return game.league === 'ncaaf'
+    && (game.home.rank || game.away.rank)
+    && Number.isFinite(game.homeLine)
+    && Math.abs(game.homeLine) <= 10;
+}
+
 export function hasFollowedTeam(game) {
   const teams = followedTeams[game.league];
   return !!teams && (Object.hasOwn(teams, game.home.id) || Object.hasOwn(teams, game.away.id));
@@ -223,6 +230,6 @@ export function featured(games) {
     const included = new Set(picks);
     return [...picks, ...group.filter(game => !included.has(game)
       && (hasFollowedTeam(game) || requestedGames.has(game.id)
-        || isProtectedRivalry(game) || shouldAddSecGame(game)))];
+        || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)))];
   });
 }
