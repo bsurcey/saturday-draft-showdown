@@ -88,7 +88,7 @@
 }
 .invest-view .statement-value {
   margin-top: 6px;
-  font-size: clamp(3rem, 8vw, 4.5rem);
+  font-size: clamp(3.25rem, 9vw, 5rem);
   font-weight: 300;
   line-height: 1;
   letter-spacing: -.045em;
@@ -167,7 +167,7 @@
 .invest-view .clear { font-weight: 600; }
 
 @media (max-width: 600px) {
-  .invest-view .statement-value { font-size: clamp(3.75rem, 16vw, 4.5rem); }
+  .invest-view .statement-value { font-size: clamp(4.25rem, 17vw, 5rem); }
   .invest-view .segments button { padding-inline: 8px; }
   .invest-view .team { min-height: 44px; }
 }
