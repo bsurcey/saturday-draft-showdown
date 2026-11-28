@@ -78,9 +78,10 @@ h1 { font-size: clamp(2rem, 6vw, 3.15rem); line-height: 1.05; letter-spacing: -.
 .balance-row::-webkit-details-marker { display: none; }
 .balance-row:hover { background: #fafafb; }
 .balance-item + .balance-item { border-top: 1px solid #eceef0; }
-.pair-title { display: flex; align-items: center; gap: 8px; }
-.pair-title::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); }
-details[open] > summary .pair-title::before { transform: rotate(45deg); }
+.pair-title, .history-heading { display: flex; align-items: center; gap: 8px; }
+.pair-title::before, .history-heading::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); }
+details[open] > summary .pair-title::before,
+details[open] > .history-heading::before { transform: rotate(45deg); }
 .positive { color: var(--green); }
 .negative { color: var(--red); }
 .neutral { color: var(--muted); }
@@ -122,6 +123,8 @@ button.team:enabled:hover { border-color: #aa5209; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px 17px 12px; }
 .board-panel-heading p { margin-top: 4px; color: var(--muted); font-size: .85rem; }
+.board-panel-heading.history-heading { padding-block: 13.5px; list-style: none; }
+.history-heading::-webkit-details-marker { display: none; }
 .rank-table { border-collapse: collapse; width: 100%; font-size: .925rem; }
 .rank-table th, .rank-table td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--border); }
 .rank-table thead th { color: var(--muted); font-weight: 650; }
