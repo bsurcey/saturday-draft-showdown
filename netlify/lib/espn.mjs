@@ -27,15 +27,21 @@ const secTeams = new Set([
   '2', '8', '57', '61', '96', '99', '142', '145', '201', '238', '245', '251', '333', '344', '2579', '2633',
 ]);
 
-function shouldAddSecGame(game) {
+function isSecMismatch(game) {
   if (game.league !== 'ncaaf') return false;
   const homeSec = secTeams.has(game.home.id);
   const awaySec = secTeams.has(game.away.id);
   if (!homeSec && !awaySec) return false;
-  if (homeSec && awaySec) return true;
-  if (!Number.isFinite(game.homeLine)) return true;
+  if (homeSec && awaySec) return false;
+  if (!Number.isFinite(game.homeLine)) return false;
   const secFavoriteMargin = homeSec ? -game.homeLine : game.homeLine;
-  return secFavoriteMargin < 24.5;
+  return secFavoriteMargin >= 24.5;
+}
+
+function shouldAddSecGame(game) {
+  return game.league === 'ncaaf'
+    && (secTeams.has(game.home.id) || secTeams.has(game.away.id))
+    && !isSecMismatch(game);
 }
 
 export function hasFollowedTeam(game) {
@@ -194,7 +200,8 @@ export function featured(games) {
   const groups = Map.groupBy(games, game => game.league + '/' + game.day);
   return [...groups.values()].flatMap(group => {
     const league = group[0].league;
-    const candidates = league === 'ncaam' ? group.filter(isFeaturedBasketball) : group;
+    const candidates = league === 'ncaam' ? group.filter(isFeaturedBasketball)
+      : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game) || requestedGames.has(game.id));
     const picks = candidates.sort((a, b) => {
       const rank = game => (game.away.rank ? 50 - game.away.rank : 0) + (game.home.rank ? 50 - game.home.rank : 0);
       return rank(b) - rank(a)
