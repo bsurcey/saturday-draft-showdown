@@ -81,11 +81,22 @@ function balanceAmount(pair, amount, name) {
     + '$' + Math.abs(amount) + '</strong></span>';
 }
 
-function renderBalances() {
+function playersWithBets() {
+  const names = new Set();
+  for (const pair of board.pairs) {
+    if (!pair.games.length) continue;
+    names.add(pair.first);
+    names.add(pair.second);
+  }
+  return names;
+}
+
+function renderBalances(activePlayers) {
   const target = $('balances');
   const name = activeScope === 'mine' ? player : '';
   const visible = board.pairs.filter(pair => name
-    ? [pair.first, pair.second].includes(name)
+    ? (pair.first === name || pair.second === name)
+      && activePlayers.has(pair.first) && activePlayers.has(pair.second)
     : pair.settled || pair.live || pair.games.length);
   if (!visible.length) {
     target.innerHTML = '<p class="empty">Everyone is even. Balances will appear as picks face off.</p>';
@@ -453,18 +464,22 @@ function render({ force = false } = {}) {
   $('balances').ariaBusy = 'false';
   $('games').ariaBusy = 'false';
 
-  renderBalances();
+  const activePlayers = playersWithBets();
+  renderBalances(activePlayers);
   renderGames();
   renderSettlements();
   renderGroupStats();
   if (statementView || investView) renderBalanceSummary();
-  const rankedStandings = [...board.standings].sort((a, b) => b.settled - a.settled || a.name.localeCompare(b.name));
-  $('ranks').innerHTML = '<table class="rank-table"><thead><tr><th scope="col">Player</th>'
+  const rankedStandings = board.standings.filter(row => activePlayers.has(row.name))
+    .sort((a, b) => b.settled - a.settled || a.name.localeCompare(b.name));
+  $('ranks').innerHTML = rankedStandings.length
+    ? '<table class="rank-table"><thead><tr><th scope="col">Player</th>'
     + '<th scope="col" aria-sort="descending">Owed net</th>'
     + '<th scope="col">' + projectedBalanceLabel + '</th></tr></thead><tbody>' + rankedStandings.map(row => '<tr><th scope="row">'
     + text(row.name) + '</th><td class="points ' + pointClass(row.settled) + '">' + signedMoney(row.settled)
     + '</td><td class="points ' + pointClass(row.live) + '">' + signedMoney(row.live) + '</td></tr>').join('')
-    + '</tbody></table>';
+    + '</tbody></table>'
+    : '<p class="empty">Players will appear after their first matched bet.</p>';
   if (focusedButton) {
     const { game, side } = focusedButton.dataset;
     $('games').querySelector('[data-game="' + game + '"][data-side="' + side + '"]')?.focus({ preventScroll: true });
@@ -623,7 +638,7 @@ document.addEventListener('click', event => {
   if (scope) {
     activeScope = scope;
     setSegment('[data-scope]', 'scope', scope);
-    if (board) renderBalances();
+    if (board) renderBalances(playersWithBets());
   }
   if (league) {
     activeLeague = league;
