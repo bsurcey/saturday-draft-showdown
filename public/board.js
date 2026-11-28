@@ -233,6 +233,11 @@ function hasOpposingPicks(picks) {
   return sides.has('home') && sides.has('away');
 }
 
+function hasLiveMatchedBet(name) {
+  return board.games.some(game => game.state === 'live' && game.picks?.[name]
+    && hasOpposingPicks(game.picks));
+}
+
 function belongsOnActiveBoard(game) {
   const hasStarted = game.state !== 'pre'
     || (game.timeKnown && Date.parse(game.start) <= Date.now());
@@ -437,8 +442,7 @@ function renderBalanceSummary() {
   const live = $('statement-live');
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
-  live.hidden = investView && !board.games.some(game => game.state === 'live'
-    && game.picks?.[player] && hasOpposingPicks(game.picks));
+  live.hidden = investView && !hasLiveMatchedBet(player);
   if (!statementView) return;
   const trend = row.trend ?? [];
   $('statement-trend').hidden = !trend.length;
@@ -481,7 +485,9 @@ function render({ force = false } = {}) {
     + '<th scope="col" aria-sort="descending">Owed net</th>'
     + '<th scope="col">' + projectedBalanceLabel + '</th></tr></thead><tbody>' + rankedStandings.map(row => '<tr><th scope="row">'
     + text(row.name) + '</th><td class="points ' + pointClass(row.settled) + '">' + signedMoney(row.settled)
-    + '</td><td class="points ' + pointClass(row.live) + '">' + signedMoney(row.live) + '</td></tr>').join('')
+    + '</td><td class="points ' + pointClass(row.live) + '"'
+    + (investView && !hasLiveMatchedBet(row.name) ? ' aria-label="No active matched bet"' : '') + '>'
+    + (investView && !hasLiveMatchedBet(row.name) ? '' : signedMoney(row.live)) + '</td></tr>').join('')
     + '</tbody></table>'
     : '<p class="empty">Players will appear after their first matched bet.</p>';
   if (focusedButton) {
