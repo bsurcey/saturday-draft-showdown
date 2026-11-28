@@ -34,11 +34,11 @@
       document.documentElement.classList.add('invest-view');
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=20';
+      stylesheet.href = '/invest.css?v=19';
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=35"></script>
+  <script type="module" src="/board.js?v=34"></script>
 </head>
 <body>
   <header class="masthead">
@@ -78,11 +78,6 @@
         <p class="statement-caption">From completed games</p>
         <p class="statement-live">If scores hold: <strong id="statement-live">…</strong></p>
       </div>
-      <figure class="recent-results" id="recent-results" hidden>
-        <figcaption id="recent-results-title"></figcaption>
-        <ol id="recent-results-strip" aria-label="Oldest to newest" role="list"></ol>
-        <p id="recent-results-summary"></p>
-      </figure>
       <figure class="statement-trend" id="statement-trend" hidden>
         <figcaption id="statement-chart-caption">Settled balance by game date</figcaption>
         <canvas id="statement-chart" role="img"></canvas>
