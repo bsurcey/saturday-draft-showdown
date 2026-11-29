@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#110e08">
   <title>How to play | Fripp Offshore</title>
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
-  <link rel="stylesheet" href="/board.css?v=40">
+  <link rel="stylesheet" href="/board.css?v=41">
   <link rel="stylesheet" href="/invest.css?v=31">
 </head>
 <body>
@@ -40,6 +40,114 @@
         <li><strong>If scores hold</strong> shows what your balance would be if the live games finished at their current scores.</li>
         <li><strong>How we’d settle up</strong> shows who would pay whom based on completed bets. The group settles after the last game that starts on Dec. 31 is final.</li>
       </ul>
+    </section>
+
+    <section class="board-panel" id="faq" aria-labelledby="faq-title" tabindex="-1">
+      <h2 id="faq-title">FAQ</h2>
+
+      <section class="faq-group" aria-labelledby="joining-questions">
+        <h3 id="joining-questions">Joining and making picks</h3>
+        <details>
+          <summary>Do I need an account? What if my name is missing?</summary>
+          <p>Choose your name from the list to enter. There’s no password. If your name is missing, ask Brad to add you.</p>
+        </details>
+        <details>
+          <summary>Why is it asking for my name again?</summary>
+          <p>Fripp remembers you in the browser you used. A different device, another browser, or cleared site data may bring the name picker back. Choose the same name to see your existing picks and balance.</p>
+        </details>
+        <details>
+          <summary>How do I know my pick went through?</summary>
+          <p>Your team gets a lime outline and your name appears under it. Other players’ names show up beneath the teams they picked.</p>
+        </details>
+        <details>
+          <summary>Can I change or clear a pick?</summary>
+          <p>Before the game starts, tap the other team to switch or use <strong>Clear pick</strong> to remove your selection. Once the game starts, picks are closed.</p>
+        </details>
+        <details>
+          <summary>What does “Line locked” mean?</summary>
+          <p>The first saved pick fixes the spread for everyone on Fripp, even if ESPN’s line changes later. You can still switch or clear your pick before the game starts. If you see <strong>Current line</strong>, the displayed spread can still move.</p>
+        </details>
+        <details>
+          <summary>Why can’t I pick a side?</summary>
+          <p>A game needs a confirmed start time and an available spread. Picks close at the scheduled start or when the feed reports the game has begun. If the line changes while you’re picking, check the updated spread and try again.</p>
+        </details>
+      </section>
+
+      <section class="faq-group" aria-labelledby="bet-questions">
+        <h3 id="bet-questions">Spreads and head-to-head bets</h3>
+        <details>
+          <summary>What do + and − mean next to a team?</summary>
+          <p>They’re the point spread. A team at −7 needs to win by more than seven to cover. A team at +7 covers if it wins outright or loses by fewer than seven. An exact seven-point margin for the favorite is a push.</p>
+        </details>
+        <details>
+          <summary>What do “cover,” “push,” and “PK” mean?</summary>
+          <p><strong>Cover</strong> means your team beat the spread. A <strong>push</strong> means the score landed exactly on the spread and neither player owes anything. <strong>PK</strong> means pick ’em, a spread of zero. The outright winner covers.</p>
+        </details>
+        <details>
+          <summary>Am I betting against the site or the people on it?</summary>
+          <p>You’re betting head-to-head with the people on the other side. Players on the same side have no bet against each other. Fripp tracks results and balances.</p>
+        </details>
+        <details>
+          <summary>What does “2 opponents · $40” mean?</summary>
+          <p>Two people picked the opposite side, so you have two separate $20 bets on that game. If your side covers, you win $40 total. If it loses against the spread, you lose $40 total. If nobody picks the other side, there’s no bet.</p>
+        </details>
+        <details>
+          <summary>Can I choose how much to bet?</summary>
+          <p>Each head-to-head bet is $20. The total depends on how many people take the opposite side.</p>
+        </details>
+        <details>
+          <summary>What do “Winning,” “Losing,” and “Even” mean during a game?</summary>
+          <p>They show how your pick is doing against the locked spread at the current score. “Even” means it would push if the game ended at that score. The bet settles once there’s a final result.</p>
+        </details>
+        <details>
+          <summary>What happens if a game is canceled or postponed?</summary>
+          <p>A canceled game settles as a push. A postponed game remains unsettled while the board waits for a final result or cancellation.</p>
+        </details>
+      </section>
+
+      <section class="faq-group" aria-labelledby="board-questions">
+        <h3 id="board-questions">Finding games and reading the board</h3>
+        <details>
+          <summary>How do I find a game? Why might one be missing?</summary>
+          <p>Use the sport tabs and date picker under <strong>Pick your sides</strong>. Fripp shows a selected slate of college football, men’s college basketball, and NFL games. After a game starts, it only appears if players picked both sides.</p>
+        </details>
+        <details>
+          <summary>Where do the scores and lines come from?</summary>
+          <p>ESPN supplies scores, schedules, and spreads. The board refreshes automatically while it’s open. The <strong>Updated</strong> time tells you when Fripp last loaded board data. ESPN may still be catching up to the game broadcast.</p>
+        </details>
+        <details>
+          <summary>What does “active bets” in the sticky header count?</summary>
+          <p>It counts each head-to-head bet on a game currently in progress. One live game against two opponents counts as two active bets.</p>
+        </details>
+        <details>
+          <summary>Why is “If scores hold” blank?</summary>
+          <p>It appears when there’s a live head-to-head bet for that balance. In <strong>Running balances</strong>, it’s specific to that opponent. In <strong>Overall leaderboard</strong>, it reflects all of that player’s live bets.</p>
+        </details>
+        <details>
+          <summary>What’s the difference between Running balances and Overall leaderboard?</summary>
+          <p><strong>Running balances</strong> shows what you owe or are owed by each opponent. Expand a name to see the live, upcoming, and recently settled matchups behind it. <strong>Overall leaderboard</strong> shows each player’s net balance across all opponents.</p>
+        </details>
+        <details>
+          <summary>Can I see older bets or another player’s results?</summary>
+          <p>Open <strong>Betting history</strong> near the bottom of the board and choose a player. You’ll see their settled bets by date, with opponents, results, and a running balance. <strong>Offshore notes</strong> shows group stats, streaks, and rivalries.</p>
+        </details>
+      </section>
+
+      <section class="faq-group" aria-labelledby="settlement-questions">
+        <h3 id="settlement-questions">Settling up</h3>
+        <details>
+          <summary>Why does “How we’d settle up” list someone I never bet against?</summary>
+          <p>The payment list combines everyone’s net balances to cut down on transfers. You might pay or receive money from a different person than the one you faced, and your net total stays the same.</p>
+        </details>
+        <details>
+          <summary>Do balances reset each week? When do we actually pay?</summary>
+          <p>Balances carry forward. The group settles after the last game that starts on Dec. 31 is final, even if that game ends after midnight. Fripp shows the payment amounts and the group handles payments separately.</p>
+        </details>
+        <details>
+          <summary>What if a pick, score, or balance looks wrong?</summary>
+          <p>Check the locked spread, the opponent, and whether the game is final. If something still looks wrong, send Brad the matchup, the date, and a screenshot of what you’re seeing.</p>
+        </details>
+      </section>
     </section>
   </main>
 </body>

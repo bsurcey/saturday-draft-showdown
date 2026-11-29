@@ -74,6 +74,29 @@ html:not(.invest-view, .statement-view) .matchups-help { display: inline; }
 .how-to-play :is(p, li) { line-height: 1.5; }
 .how-to-play :is(ol, ul) { margin: 0; padding-inline-start: 1.25em; }
 .how-to-play li + li, .how-to-play p + ul { margin-top: 8px; }
+.faq-group { margin-top: 24px; }
+.faq-group h3 { margin: 0; font-size: 1rem; }
+.faq-group details { border-bottom: 1px solid var(--border); }
+.faq-group summary { padding-block: 12px; font-weight: 600; }
+.faq-group details p { padding-bottom: 12px; color: var(--muted); }
+.faq-button {
+  position: fixed;
+  z-index: 9;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px #0003;
+}
+#board-footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .week-selector { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .balance-panel, .board-panel, .game { background: var(--white); border: 1px solid var(--border); border-radius: 9px; }
 .panel-toolbar, .filters { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
