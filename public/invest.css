@@ -165,6 +165,22 @@
 .invest-view .team-name { font-weight: 650; }
 .invest-view .clear { font-weight: 600; }
 
+@media (width > 600px) {
+  .invest-view {
+    --balance-player-column: 28%;
+    --balance-owed-column: 36%;
+  }
+  .invest-view .balance-head, .invest-view .balance-row {
+    grid-template-columns: var(--balance-player-column) var(--balance-owed-column) minmax(0, 1fr);
+    padding-inline: 0;
+    column-gap: 0;
+  }
+  .invest-view .balance-head > *, .invest-view .balance-row > * { padding-inline: 16px; }
+  .invest-view .rank-table { table-layout: fixed; }
+  .invest-view .rank-table thead th:first-child { width: var(--balance-player-column); }
+  .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
+}
+
 @media (max-width: 600px) {
   .invest-view .statement-value { font-size: clamp(4.25rem, 17vw, 5rem); }
   .invest-view .segments button { padding-inline: 8px; }
