@@ -10,11 +10,14 @@ const historyList = $('betting-history-list');
 const dayInput = $('game-day');
 const statementView = document.documentElement.classList.contains('statement-view');
 const investView = document.documentElement.classList.contains('invest-view');
+const balanceSummary = $('statement-summary');
+const stickyBalance = $('sticky-balance');
 const projectedBalanceLabel = investView ? 'If scores hold' : 'Live net';
 const statementChart = $('statement-chart');
 const time = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
+const compactTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 const dateLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric',
 });
@@ -64,6 +67,9 @@ function weekLabel(day) {
 function refreshStatus() {
   const lastUpdated = board ? time.format(new Date(board.updatedAt)) : '';
   $('refresh-label').textContent = loadError ? 'Reconnecting…' : lastUpdated ? 'Updated ' + lastUpdated : 'Connecting';
+  if (investView && lastUpdated) {
+    $('sticky-updated').textContent = 'Updated ' + compactTime.format(new Date(board.updatedAt));
+  }
   const feedIssue = board?.errors?.length
     ? 'Some ESPN scores or spreads are delayed. The board will retry automatically.' : '';
   const notice = saveError || loadError || feedIssue;
@@ -501,7 +507,7 @@ function drawStatementChart() {
 function renderBalanceSummary() {
   const row = board.standings.find(item => item.name === player);
   if (!row) return;
-  $('statement-summary').hidden = false;
+  balanceSummary.hidden = false;
   const settled = $('statement-settled');
   settled.textContent = signedMoney(row.settled);
   settled.className = 'statement-value points ' + pointClass(row.settled);
@@ -509,6 +515,15 @@ function renderBalanceSummary() {
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
+  if (investView) {
+    const stickySettled = $('sticky-settled');
+    stickySettled.textContent = settled.textContent;
+    stickySettled.className = 'points ' + pointClass(row.settled);
+    const activeBets = board.pairs
+      .filter(pair => pair.first === player || pair.second === player)
+      .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'live').length, 0);
+    $('sticky-active-bets').textContent = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
+  }
   if (!statementView) return;
   const trend = row.trend ?? [];
   $('statement-trend').hidden = !trend.length;
@@ -517,6 +532,16 @@ function renderBalanceSummary() {
   statementChart.setAttribute('aria-label', 'Settled balance by game date: '
     + trend.map(point => formatDay(point.day, shortDate) + ' ' + signedMoney(point.total)).join(', '));
   drawStatementChart();
+}
+
+if (investView && typeof IntersectionObserver === 'function') {
+  stickyBalance.hidden = false;
+  new IntersectionObserver(([entry]) => {
+    const { bottom, height } = entry.boundingClientRect;
+    const show = !entry.isIntersecting && height > 0 && bottom <= 0;
+    stickyBalance.classList.toggle('is-visible', show);
+    stickyBalance.inert = !show;
+  }).observe(balanceSummary);
 }
 
 if (statementView && typeof ResizeObserver === 'function') {

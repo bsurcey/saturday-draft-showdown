@@ -34,11 +34,11 @@
       document.documentElement.classList.add('invest-view');
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=29';
+      stylesheet.href = '/invest.css?v=30';
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=44"></script>
+  <script type="module" src="/board.js?v=45"></script>
 </head>
 <body>
   <header class="masthead">
@@ -71,7 +71,7 @@
     </form>
   </dialog>
   <main id="board-content" hidden>
-    <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" hidden>
+    <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
       <div class="statement-totals">
         <h1 id="statement-title">Your balance</h1>
         <p class="statement-value" id="statement-settled">…</p>
@@ -154,6 +154,13 @@
       <div id="betting-history-list"></div>
     </details>
   </main>
+  <div class="sticky-balance" id="sticky-balance" role="region" aria-label="Balance at a glance" hidden inert>
+    <div class="header-inner sticky-balance-inner">
+      <a class="sticky-balance-link" href="#statement-summary"><span class="sr-only">Your balance </span><strong id="sticky-settled" class="points"></strong></a>
+      <span id="sticky-active-bets"></span>
+      <span id="sticky-updated" class="sticky-updated"></span>
+    </div>
+  </div>
   <footer id="board-footer" hidden>
     <a class="draft-archive-link" href="/draft-archive.html">Original Fripp football tracker</a>
     <a class="statement-classic" href="/?view=classic">Fripp Classic</a>

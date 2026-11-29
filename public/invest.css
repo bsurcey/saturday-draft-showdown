@@ -97,6 +97,44 @@
 .invest-view .statement-caption { display: none; }
 .invest-view .statement-live { margin-top: 6px; font-size: .95rem; }
 
+.invest-view .sticky-balance {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  padding-top: env(safe-area-inset-top);
+  background: var(--white);
+  border-bottom: 1px solid #35322d;
+  box-shadow: 0 8px 20px #0004;
+  opacity: 0;
+  transform: translateY(-100%);
+  visibility: hidden;
+  transition: transform 240ms cubic-bezier(.2, .7, .2, 1), opacity 180ms ease, visibility 0s 240ms;
+}
+.invest-view #board-content[hidden] + .sticky-balance { display: none; }
+.invest-view .sticky-balance.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+.invest-view .sticky-balance-inner {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-height: 46px;
+  padding-block: 0;
+  font-size: .875rem;
+}
+.invest-view .sticky-balance-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
+.invest-view .sticky-balance-link .neutral { color: var(--ink); }
+.invest-view .sticky-updated { color: var(--muted); font-size: .75rem; }
+@media (prefers-reduced-motion: reduce) {
+  .invest-view .sticky-balance { transition: none; }
+}
+
 .invest-view .ledger-title,
 .invest-view h2,
 .invest-view .player-dialog h1 {
