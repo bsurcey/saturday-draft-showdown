@@ -46,7 +46,6 @@ const pointClass = n => n > 0 ? 'positive' : n < 0 ? 'negative' : 'neutral';
 
 let board;
 let player;
-let activeScope = 'mine';
 let activeLeague = 'all';
 let activeDay;
 let updating;
@@ -74,7 +73,7 @@ function refreshStatus() {
 function balanceAmount(pair, amount, name) {
   if (!amount) return '<span class="neutral">Even</span>';
   const [winner, loser] = amount > 0 ? [pair.first, pair.second] : [pair.second, pair.first];
-  const direction = !name ? '' : name === winner ? 'positive' : 'negative';
+  const direction = name === winner ? 'positive' : 'negative';
   const from = name === loser ? 'You owe ' : loser + ' owes ';
   const to = name === winner ? 'you' : winner;
   return '<span class="' + direction + '">' + text(from + to) + ' <strong class="points">'
@@ -93,11 +92,9 @@ function playersWithBets() {
 
 function renderBalances(activePlayers) {
   const target = $('balances');
-  const name = activeScope === 'mine' ? player : '';
-  const visible = board.pairs.filter(pair => name
-    ? (pair.first === name || pair.second === name)
-      && activePlayers.has(pair.first) && activePlayers.has(pair.second)
-    : pair.settled || pair.live || pair.games.length);
+  const name = player;
+  const visible = board.pairs.filter(pair => (pair.first === name || pair.second === name)
+    && activePlayers.has(pair.first) && activePlayers.has(pair.second));
   if (!visible.length) {
     target.innerHTML = '<p class="empty">Everyone is even. Balances will appear as picks face off.</p>';
     return;
@@ -109,7 +106,6 @@ function renderBalances(activePlayers) {
   const tomorrow = shiftDay(today, 1);
   const rows = visible.map(pair => {
     const other = name === pair.first ? pair.second : pair.first;
-    const title = name ? other : pair.first + ' / ' + pair.second;
     const key = pair.first + '-' + pair.second;
     const perspective = name === pair.second ? -1 : 1;
     const renderBet = (game, showStatus = true) => {
@@ -120,9 +116,8 @@ function renderBalances(activePlayers) {
       const points = hasResult ? game.points * perspective : 0;
       const amount = hasResult ? game.outcome === 'push' ? (game.settled ? 'Push' : 'Even live')
         : signedMoney(points) + (game.settled ? '' : ' live') : 'Pending';
-      const owner = name || pair.first;
       return '<li><span>' + text(formatDay(game.day, shortDate) + ' · ' + game.away + ' vs. ' + game.home
-        + ' · ' + owner + ' took ' + side + ' ' + lineLabel(line))
+        + ' · ' + name + ' took ' + side + ' ' + lineLabel(line))
         + '</span>' + (showStatus ? '<strong class="' + pointClass(points) + '">' + text(amount) + '</strong>' : '')
         + '</li>';
     };
@@ -135,7 +130,7 @@ function renderBalances(activePlayers) {
       .map(([label, games]) => '<p><strong>' + label + '</strong></p><ul>'
         + games.map(game => renderBet(game, label !== 'Upcoming')).join('') + '</ul>').join('');
     return '<details class="balance-item" data-pair="' + key + '"' + (open.has(key) ? ' open' : '') + '>'
-      + '<summary class="balance-row"><strong class="pair-title">' + text(title) + '</strong>'
+      + '<summary class="balance-row"><strong class="pair-title">' + text(other) + '</strong>'
       + balanceAmount(pair, pair.settled, name)
       + (investView && !live.length ? '<span aria-label="No active wager"></span>'
         : balanceAmount(pair, pair.live, name)) + '</summary>'
@@ -660,12 +655,7 @@ dayInput.addEventListener('change', () => {
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  const { scope, league } = button.dataset;
-  if (scope) {
-    activeScope = scope;
-    setSegment('[data-scope]', 'scope', scope);
-    if (board) renderBalances(playersWithBets());
-  }
+  const { league } = button.dataset;
   if (league) {
     activeLeague = league;
     setSegment('[data-league]', 'league', league);
