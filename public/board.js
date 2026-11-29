@@ -287,9 +287,26 @@ function renderGames() {
   dayInput.replaceChildren(...days.map(day => new Option(formatDay(day), day)));
   dayInput.value = selectedDay;
   const matches = leagueGames.filter(game => localGameDay(game) === selectedDay);
-  $('games').innerHTML = matches.length
-    ? '<div class="game-grid">' + matches.map(renderGame).join('') + '</div>'
-    : '<p class="empty">No matchups on this board yet.</p>';
+  const byStart = (a, b) => Date.parse(a.start) - Date.parse(b.start);
+  const hasConfirmedStart = game => game.state === 'pre' && game.timeKnown;
+  const live = [];
+  const upcoming = [];
+  const completed = [];
+  for (const game of matches) {
+    if (game.state === 'live') live.push(game);
+    else if (game.state === 'final' || game.state === 'void') completed.push(game);
+    else upcoming.push(game);
+  }
+  live.sort(byStart);
+  upcoming.sort((a, b) => Number(hasConfirmedStart(b)) - Number(hasConfirmedStart(a)) || byStart(a, b));
+  // The score feed gives us start times, but no completion timestamps.
+  completed.sort((a, b) => byStart(b, a));
+
+  const groups = [['Live now', live], ['Upcoming', upcoming], ['Completed', completed]];
+  $('games').innerHTML = groups.filter(([, games]) => games.length)
+    .map(([label, games]) => '<section class="game-group"><h3>' + label + '</h3><div class="game-grid">'
+      + games.map(renderGame).join('') + '</div></section>').join('')
+    || '<p class="empty">No matchups on this board yet.</p>';
 }
 
 function settlementPlan(standings) {

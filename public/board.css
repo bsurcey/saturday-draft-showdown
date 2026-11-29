@@ -93,6 +93,8 @@ details[open] > .history-heading::before { transform: rotate(45deg); }
 .balance-details li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; padding: 7px 0; border-top: 1px solid var(--border); }
 .matchups { margin-top: 30px; }
 .filters { margin-bottom: 11px; }
+.game-group + .game-group { margin-top: 20px; }
+.game-group h3 { margin: 0 0 8px; color: var(--muted); font-size: .875rem; font-weight: 650; }
 .game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .game { display: flex; flex-direction: column; min-width: 0; }
 .game-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 11px 12px 8px; color: var(--muted); font-size: .8rem; }
