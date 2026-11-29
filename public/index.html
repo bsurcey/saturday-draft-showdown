@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=2">
-  <link rel="stylesheet" href="/board.css?v=28">
+  <link rel="stylesheet" href="/board.css?v=29">
   <link rel="stylesheet" href="/statement.css?v=2">
   <link rel="stylesheet" href="/gameday.css?v=2">
   <script>
@@ -85,14 +85,11 @@
       </figure>
     </section>
     <div class="ledger-section">
-      <div class="overview">
-        <div>
-          <h1 class="ledger-title">Running Balances</h1>
-        </div>
-      </div>
-
       <p id="notice" role="status" hidden></p>
-      <section class="balance-panel" aria-label="Head-to-head balances">
+      <section class="board-panel" aria-labelledby="balances-heading">
+        <div class="board-panel-heading">
+          <h2 id="balances-heading">Running Balances</h2>
+        </div>
         <div id="balances" aria-busy="true"><p class="empty">Loading balances…</p></div>
       </section>
     </div>
