@@ -5,6 +5,7 @@ const nameInput = $('player');
 const playerDialog = $('player-dialog');
 const confirmPlayer = $('confirm-player');
 const historyPanel = $('betting-history');
+const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const dayInput = $('game-day');
 const statementView = document.documentElement.classList.contains('statement-view');
@@ -80,9 +81,9 @@ function balanceAmount(pair, amount, name) {
     + '$' + Math.abs(amount) + '</strong></span>';
 }
 
-function playersWithBets() {
+function playersWithBets(pairs) {
   const names = new Set();
-  for (const pair of board.pairs) {
+  for (const pair of pairs) {
     if (!pair.games.length) continue;
     names.add(pair.first);
     names.add(pair.second);
@@ -142,17 +143,17 @@ function renderBalances(activePlayers) {
     + '</div>' + rows;
 }
 
-function renderBettingHistory(transactions) {
-  const mine = transactions.filter(item => item.homePlayer === player || item.awayPlayer === player)
+function renderBettingHistory(transactions, name) {
+  const playerTransactions = transactions.filter(item => item.homePlayer === name || item.awayPlayer === name)
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  if (!mine.length) {
+  if (!playerTransactions.length) {
     historyList.innerHTML = '<p class="empty">No completed bets yet.</p>';
     return;
   }
 
   let running = 0;
-  const rows = mine.map(item => {
-    const homePick = item.homePlayer === player;
+  const rows = playerTransactions.map(item => {
+    const homePick = item.homePlayer === name;
     const amount = homePick ? item.homeAmount : -item.homeAmount;
     running += amount;
     return {
@@ -536,7 +537,7 @@ function render({ force = false } = {}) {
   $('balances').ariaBusy = 'false';
   $('games').ariaBusy = 'false';
 
-  const activePlayers = playersWithBets();
+  const activePlayers = playersWithBets(board.pairs);
   renderBalances(activePlayers);
   renderGames();
   renderSettlements();
@@ -683,21 +684,35 @@ $('player-form').addEventListener('submit', async event => {
 });
 
 let historyRequest;
+let historyTransactions = [];
+historyPlayerInput.addEventListener('change', () => {
+  renderBettingHistory(historyTransactions, historyPlayerInput.value);
+});
+
 historyPanel.addEventListener('toggle', async () => {
   historyRequest?.abort();
+  historyPlayerInput.disabled = true;
   if (!historyPanel.open) return;
+  historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
   const request = new AbortController();
   historyRequest = request;
-  historyList.innerHTML = '<p class="empty" role="status">Loading your betting history…</p>';
+  historyList.innerHTML = '<p class="empty" role="status">Loading betting history…</p>';
   try {
     const history = await readResponse(await fetch('/api/board?view=history', {
       cache: 'no-store', signal: request.signal,
     }));
     if (request.signal.aborted || !historyPanel.open) return;
-    renderBettingHistory(history.transactions ?? []);
+    historyTransactions = history.transactions ?? [];
+    const names = playersWithBets(history.pairs);
+    names.delete(player);
+    for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
+      historyPlayerInput.add(new Option(name, name));
+    }
+    historyPlayerInput.disabled = false;
+    renderBettingHistory(historyTransactions, player);
   } catch {
     if (request.signal.aborted || !historyPanel.open) return;
-    historyList.innerHTML = '<p class="empty" role="status">Could not load your betting history. Close and reopen this section to retry.</p>';
+    historyList.innerHTML = '<p class="empty" role="status">Could not load betting history. Close and reopen this section to retry.</p>';
   }
 });
 
