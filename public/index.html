@@ -34,7 +34,7 @@
       document.documentElement.classList.add('invest-view');
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=30';
+      stylesheet.href = '/invest.css?v=31';
       document.head.append(stylesheet);
     }
   </script>
@@ -156,7 +156,7 @@
   </main>
   <div class="sticky-balance" id="sticky-balance" role="region" aria-label="Balance at a glance" hidden inert>
     <div class="header-inner sticky-balance-inner">
-      <a class="sticky-balance-link" href="#statement-summary"><span class="sr-only">Your balance </span><strong id="sticky-settled" class="points"></strong></a>
+      <a class="sticky-balance-link" href="#statement-summary"><span class="sticky-balance-label">Balance</span> <strong id="sticky-settled" class="points"></strong></a>
       <span id="sticky-active-bets"></span>
       <span id="sticky-updated" class="sticky-updated"></span>
     </div>
