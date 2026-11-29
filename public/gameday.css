@@ -66,7 +66,7 @@
   color: var(--orange);
   border-bottom-color: var(--bright);
 }
-.gameday-view .balance-head { background: #eee5d5; }
+.gameday-view .balance-head, .gameday-view .rank-table thead th { background: #eee5d5; }
 .gameday-view .balance-item + .balance-item { border-top-color: var(--border); }
 .gameday-view .balance-row:hover, .gameday-view .balance-item[open] { background: var(--white); }
 .gameday-view .balance-head > :not(:first-child),
