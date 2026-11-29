@@ -142,6 +142,7 @@ button.team:enabled:hover { border-color: #aa5209; }
 .settlement-list { margin: 0; padding: 0; list-style: none; }
 .settlement-list li { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 13px 17px; border-top: 1px solid var(--border); }
 .settlement-list .points { white-space: nowrap; }
+#offshore-notes li > strong { text-align: right; }
 .history-intro { padding: 0 17px 14px; color: var(--muted); font-size: .85rem; border-bottom: 1px solid var(--border); }
 .history-total, .history-day-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .history-total { padding: 14px 17px; font-size: .95rem; }
