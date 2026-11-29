@@ -117,7 +117,8 @@ function renderBalances(activePlayers) {
       const points = hasResult ? game.points * perspective : 0;
       const amount = hasResult ? game.outcome === 'push' ? (game.settled ? 'Push' : 'Even live')
         : signedMoney(points) + (game.settled ? '' : ' live') : 'Pending';
-      return '<li><span>' + text(formatDay(game.day, shortDate) + ' · ' + game.away + ' vs. ' + game.home
+      return '<li' + (game.state === 'live' && !game.settled ? ' class="balance-bet-live"' : '')
+        + '><span>' + text(formatDay(game.day, shortDate) + ' · ' + game.away + ' vs. ' + game.home
         + ' · ' + name + ' took ' + side + ' ' + lineLabel(line))
         + '</span>' + (showStatus ? '<strong class="' + pointClass(points) + '">' + text(amount) + '</strong>' : '')
         + '</li>';
