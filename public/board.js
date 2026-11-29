@@ -287,10 +287,9 @@ function renderGames() {
   dayInput.replaceChildren(...days.map(day => new Option(formatDay(day), day)));
   dayInput.value = selectedDay;
   const matches = leagueGames.filter(game => localGameDay(game) === selectedDay);
-  const groups = Map.groupBy(matches, localGameDay);
-  $('games').innerHTML = [...groups].map(([day, games]) => '<h3 class="game-day-title">' + formatDay(day)
-    + '</h3><div class="game-grid">' + games.map(renderGame).join('') + '</div>').join('')
-    || '<p class="empty">No matchups on this board yet.</p>';
+  $('games').innerHTML = matches.length
+    ? '<div class="game-grid">' + matches.map(renderGame).join('') + '</div>'
+    : '<p class="empty">No matchups on this board yet.</p>';
 }
 
 function settlementPlan(standings) {
