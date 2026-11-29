@@ -79,14 +79,14 @@
   color: var(--orange);
   border-bottom-color: var(--orange);
 }
-.statement-view .balance-head { background: var(--white); }
+.statement-view .balance-head, .statement-view .rank-table thead th { background: var(--white); }
 .statement-view .balance-head, .statement-view .balance-row {
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
   overflow-wrap: anywhere;
   font-size: .875rem;
 }
 .statement-view .balance-item + .balance-item { border-top-color: var(--border); }
-.statement-view .pair-title, .statement-view .rank-table th { font-weight: 650; }
+.statement-view .pair-title, .statement-view .rank-table tbody th { font-weight: 650; }
 .statement-view .rank-table td, .statement-view .rank-table th:not(:first-child) { text-align: right; }
 .statement-view .rank-table td, .statement-view .rank-table th,
 .statement-view .settlement-list li { padding-inline: 0; }

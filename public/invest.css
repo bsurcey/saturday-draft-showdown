@@ -109,7 +109,7 @@
 .invest-view .overview p { font-size: 1rem; line-height: 1.5; letter-spacing: -.015em; }
 .invest-view .balance-panel, .invest-view .board-panel { border-radius: 20px; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: #35322d; }
-.invest-view .balance-head { background: #292316; }
+.invest-view .balance-head, .invest-view .rank-table thead th { background: #292316; }
 .invest-view .balance-item + .balance-item { border-top-color: #35322d; }
 .invest-view .balance-row:hover, .invest-view .balance-item[open] { background: #272113; }
 .invest-view .balance-head, .invest-view .balance-row, .invest-view .rank-table { font-variant-numeric: tabular-nums; }
