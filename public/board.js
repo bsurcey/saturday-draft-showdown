@@ -341,7 +341,7 @@ function renderOffshoreNotes() {
     target.innerHTML = '<p class="empty">Stats will appear after the first settled bet.</p>';
     return;
   }
-  const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian,
+  const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
   const rows = [
     ['Bets settled', notes.settled.toLocaleString()],
@@ -359,10 +359,6 @@ function renderOffshoreNotes() {
     ['Biggest day', biggestDay && biggestDay.name + ' · ' + signedMoney(biggestDay.amount),
       biggestDay && formatDay(biggestDay.day, shortDate)],
     ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match],
-    ['Most opponents beaten in one game', biggestWin?.opponents && biggestWin.names.join(' & ')
-      + ' · ' + biggestWin.opponents, biggestWin?.match],
-    ['Biggest split against the group', contrarian && contrarian.names.join(' & ')
-      + ' · ' + contrarian.sideSize + ' vs. ' + contrarian.opponents + ', won', contrarian?.match],
     ['Longest winning streak', longestStreak && longestStreak.name + ' · ' + longestStreak.count
       + (longestStreak.count === 1 ? ' game' : ' games')],
     ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
