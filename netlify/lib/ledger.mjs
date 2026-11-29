@@ -123,6 +123,10 @@ export function transactionHistory(entries, games) {
 export function offshoreNotes(transactions, entries) {
   const rivalries = new Map();
   const matchups = new Map();
+  const sports = new Map();
+  const days = new Map();
+  const teams = new Map();
+  const streaks = new Map();
   const underdogs = new Map(players.map(name => [name, { name, wins: 0, losses: 0 }]));
   for (const bet of transactions) {
     const { id, homePlayer, awayPlayer, homeAmount } = bet;
@@ -136,36 +140,65 @@ export function offshoreNotes(transactions, entries) {
     rivalries.set(pairKey, pair);
 
     const gameId = id.split(':', 2).join(':');
-    const matchup = matchups.get(gameId) ?? { home: new Set(), away: new Set(), bet };
+    const matchup = matchups.get(gameId) ?? { home: new Set(), away: new Set(), count: 0, bet };
     matchup.home.add(homePlayer);
     matchup.away.add(awayPlayer);
+    matchup.count++;
     matchups.set(gameId, matchup);
+
+    sports.set(bet.league, (sports.get(bet.league) ?? 0) + 1);
+    const balances = days.get(bet.day) ?? new Map();
+    balances.set(homePlayer, (balances.get(homePlayer) ?? 0) + homeAmount);
+    balances.set(awayPlayer, (balances.get(awayPlayer) ?? 0) - homeAmount);
+    days.set(bet.day, balances);
   }
 
   let biggestWin = null;
   let closestCover = null;
   let contrarian = null;
+  let biggestUnderdog = null;
+  let longestStreak = null;
   const finals = new Map(entries.filter(entry => entry.final).map(entry => [entry.game.id, entry.final]));
   for (const [gameId, { home, away, bet }] of matchups) {
+    const final = finals.get(gameId);
+    for (const [side, picks] of [['home', home], ['away', away]]) {
+      const team = final[side];
+      const teamKey = bet.league + ':' + (team.id ?? bet[side]);
+      const total = teams.get(teamKey) ?? { name: team.name ?? bet[side], count: 0 };
+      total.count += picks.size;
+      teams.set(teamKey, total);
+    }
+
     if (!bet.homeAmount) continue;
     const homeWon = bet.homeAmount > 0;
     const winners = homeWon ? home : away;
     const opponents = (homeWon ? away : home).size;
-    const winner = homeWon ? bet.home : bet.away;
+    const winningTeam = homeWon ? final.home : final.away;
+    const winner = winningTeam.name ?? winningTeam.abbr;
     const match = bet.away + ' vs. ' + bet.home;
     const names = [...winners].sort();
     const amount = opponents * stake;
-    if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, match };
+    if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, opponents, match };
     if (winners.size < opponents && (!contrarian || opponents / winners.size > contrarian.opponents / contrarian.sideSize)) {
       contrarian = { names, opponents, sideSize: winners.size, match };
     }
 
-    const final = finals.get(gameId);
     const margin = Math.abs(final.home.score - final.away.score + bet.line);
     if (!closestCover || margin < closestCover.margin) closestCover = { winner, margin, match };
 
+    for (const name of homeWon ? away : home) streaks.set(name, 0);
+    for (const name of names) {
+      const count = (streaks.get(name) ?? 0) + 1;
+      streaks.set(name, count);
+      if (!longestStreak || count > longestStreak.count) longestStreak = { name, count };
+    }
+
     if (bet.line === 0) continue;
     const homeUnderdog = bet.line > 0;
+    const spread = Math.abs(bet.line);
+    if (homeUnderdog === homeWon && (!biggestUnderdog || spread > biggestUnderdog.spread)) {
+      biggestUnderdog = { winner, spread, match };
+    }
     for (const name of homeUnderdog ? home : away) {
       const record = underdogs.get(name);
       if (homeUnderdog === homeWon) record.wins++;
@@ -180,8 +213,20 @@ export function offshoreNotes(transactions, entries) {
   const bestUnderdog = [...underdogs.values()].filter(row => row.wins + row.losses >= 5 && row.wins > 0)
     .sort((a, b) => b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses)
       || b.wins - a.wins || a.name.localeCompare(b.name))[0];
-  return { settled: transactions.length, wagered: transactions.length * stake,
-    rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian };
+  const biggestDay = [...days].flatMap(([day, balances]) =>
+    [...balances].map(([name, amount]) => ({ day, name, amount })))
+    .filter(row => row.amount > 0).sort((a, b) => b.amount - a.amount)[0];
+  const mostBetGame = [...matchups.values()].sort((a, b) => b.count - a.count)[0];
+  const favoriteTeam = [...teams.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
+  const popularSport = [...sports].map(([league, count]) => ({ league, count }))
+    .sort((a, b) => b.count - a.count || a.league.localeCompare(b.league))[0];
+
+  return {
+    settled: transactions.length, wagered: transactions.length * stake,
+    rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian,
+    longestStreak, biggestUnderdog, biggestDay, favoriteTeam, popularSport,
+    mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count },
+  };
 }
 
 export function summarize(entries, games, week, { includeTrend = false } = {}) {
