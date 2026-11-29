@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import { devicePlayer, deviceToken, openDevices } from '../lib/device.mjs';
-import { alignGame, dayOf, gameView, groupStats, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
+import { alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, summary } from '../lib/espn.mjs';
 
 const key = 'games-v2';
@@ -160,10 +160,12 @@ async function readBoard(request, store, now) {
     .sort((a, b) => a.start.localeCompare(b.start));
   const errors = [...new Set(todayFeeds.filter((_, index) => feeds[index].status === 'rejected')
     .map(item => item.league))];
+  const transactions = transactionHistory(entries, feedGames);
   return json({
     week, currentWeek, today, displayDay, history, games, players, stake, errors, updatedAt: new Date().toISOString(),
     groupStats: groupStats(entries, feedGames),
-    transactions: params.get('view') === 'history' ? transactionHistory(entries, feedGames) : undefined,
+    offshoreNotes: offshoreNotes(transactions, entries),
+    transactions: params.get('view') === 'history' ? transactions : undefined,
     ...summarize(entries, feedGames, week, { includeTrend: params.get('view') === 'statement' }),
   });
 }

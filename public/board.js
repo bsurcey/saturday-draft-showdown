@@ -334,6 +334,33 @@ function renderSettlements() {
     : '<p class="empty">No payments needed. Everyone is even.</p>';
 }
 
+function renderOffshoreNotes() {
+  const target = $('offshore-notes');
+  const notes = board.offshoreNotes;
+  if (!notes?.settled) {
+    target.innerHTML = '<p class="empty">Stats will appear after the first settled bet.</p>';
+    return;
+  }
+  const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian } = notes;
+  const rows = [
+    ['Bets settled', notes.settled.toLocaleString()],
+    ['Total wagered', '$' + notes.wagered.toLocaleString()],
+    ['Most frequent matchup', rivalry && rivalry.first + ' & ' + rivalry.second + ' · ' + rivalry.count],
+    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match],
+    ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
+    ['Closest cover', closestCover && closestCover.winner + ' · ' + closestCover.margin
+      + (closestCover.margin === 1 ? ' point' : ' points'), closestCover?.match],
+    ['Most lopsided rivalry', lopsided && (lopsided.firstWins > lopsided.secondWins
+      ? lopsided.first + ' over ' + lopsided.second : lopsided.second + ' over ' + lopsided.first)
+      + ' · ' + Math.max(lopsided.firstWins, lopsided.secondWins) + '–' + Math.min(lopsided.firstWins, lopsided.secondWins)],
+    ['Biggest split against the group', contrarian && contrarian.names.join(' & ')
+      + ' · ' + contrarian.sideSize + ' vs. ' + contrarian.opponents + ', won', contrarian?.match],
+  ];
+  target.innerHTML = '<ul class="settlement-list">' + rows.filter(([, value]) => value)
+    .map(([label, value, match]) => '<li><span>' + text(label) + '</span><strong'
+      + (match ? ' title="' + text(match) + '"' : '') + '>' + text(value) + '</strong></li>').join('') + '</ul>';
+}
+
 function namesLabel(rows) {
   const names = rows.map(row => row.name);
   if (names.length < 2) return names[0] ?? '';
@@ -470,7 +497,7 @@ if (statementView && typeof ResizeObserver === 'function') {
 function render({ force = false } = {}) {
   refreshStatus();
   if (!board) return;
-  const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats,
+  const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats, board.offshoreNotes,
     statementView || investView ? board.standings : null, saving]);
   if (!force && signature === lastRender) return;
   lastRender = signature;
@@ -486,6 +513,7 @@ function render({ force = false } = {}) {
   renderBalances(activePlayers);
   renderGames();
   renderSettlements();
+  renderOffshoreNotes();
   renderGroupStats();
   if (statementView || investView) renderBalanceSummary();
   const rankedStandings = board.standings.filter(row => activePlayers.has(row.name))
