@@ -191,6 +191,17 @@ function renderBettingHistory(transactions) {
     + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + history;
 }
 
+function livePickStatus(game, side) {
+  if (game.state !== 'live' || !side
+    || ![game.home.score, game.away.score, game.homeLine].every(Number.isFinite)) return null;
+  const homeMargin = game.home.score - game.away.score + game.homeLine;
+  const margin = side === 'home' ? homeMargin : -homeMargin;
+  return {
+    label: margin > 0 ? 'Winning' : margin < 0 ? 'Losing' : 'Even',
+    className: pointClass(margin),
+  };
+}
+
 function finalPickStatus(game, side, picked) {
   if (picked !== side) return '';
   if (game.state === 'void') return 'pick-push';
@@ -250,6 +261,7 @@ function renderGame(game) {
     && board.currentWeek === board.week;
   const editable = !!player && open && game.homeLine !== null;
   const opponents = opponentCount(game.picks, player);
+  const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
   let state = game.detail;
   if (game.state === 'pre') state = game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD';
   if (game.state === 'live') state = state || 'Live';
@@ -262,7 +274,8 @@ function renderGame(game) {
   return '<article class="game"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong>' + labels[game.league] + '</strong><span>' + text(timing) + '</span></div>'
     + '<div class="teams">' + renderTeam(game, 'away', editable, picked) + renderTeam(game, 'home', editable, picked) + '</div>'
-    + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt ? ' · Line locked' : '') + '</span>'
+    + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt ? ' · Line locked' : '')
+    + (liveResult ? ' · <strong class="live-result ' + liveResult.className + '">' + liveResult.label + '</strong>' : '') + '</span>'
     + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
 }
