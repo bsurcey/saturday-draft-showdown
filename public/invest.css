@@ -95,7 +95,7 @@
 }
 .invest-view .statement-value.neutral { color: var(--ink); }
 .invest-view .statement-caption { display: none; }
-.invest-view .statement-live { display: block; margin-top: 6px; font-size: .95rem; }
+.invest-view .statement-live { margin-top: 6px; font-size: .95rem; }
 
 .invest-view .ledger-title,
 .invest-view h2,
