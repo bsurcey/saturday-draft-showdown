@@ -64,7 +64,7 @@ h1 { font-size: clamp(2rem, 6vw, 3.15rem); line-height: 1.05; letter-spacing: -.
 .balance-summary-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .help-link { color: var(--muted); font-size: .875rem; text-underline-offset: .2em; white-space: nowrap; }
 .help-link:hover { color: var(--ink); }
-.help-link[href="/how-to-play.html"] { color: var(--green); text-decoration: none; }
+.help-link.how-to-play-link { color: var(--green); text-decoration: none; }
 .player-help { justify-self: center; }
 .matchups-help { display: none; }
 html:not(.invest-view, .statement-view) .matchups-help { display: inline; }
