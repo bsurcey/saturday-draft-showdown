@@ -17,7 +17,6 @@ const statementChart = $('statement-chart');
 const time = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
-const compactTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 const dateLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric',
 });
@@ -65,11 +64,9 @@ function weekLabel(day) {
 }
 
 function refreshStatus() {
-  const lastUpdated = board ? time.format(new Date(board.updatedAt)) : '';
-  $('refresh-label').textContent = loadError ? 'Reconnecting…' : lastUpdated ? 'Updated ' + lastUpdated : 'Connecting';
-  if (investView && lastUpdated) {
-    $('sticky-updated').textContent = 'Updated ' + compactTime.format(new Date(board.updatedAt));
-  }
+  const refreshLabel = $('refresh-label');
+  refreshLabel.hidden = Boolean(board && !loadError);
+  refreshLabel.textContent = loadError ? 'Reconnecting…' : board ? '' : 'Connecting';
   const feedIssue = board?.errors?.length
     ? 'Some ESPN scores or spreads are delayed. The board will retry automatically.' : '';
   const notice = saveError || loadError || feedIssue;

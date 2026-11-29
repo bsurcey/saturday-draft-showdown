@@ -131,7 +131,6 @@
 .invest-view .sticky-balance-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
 .invest-view .sticky-balance-label { color: var(--muted); font-size: .75rem; }
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
-.invest-view .sticky-updated { color: var(--muted); font-size: .75rem; }
 @media (prefers-reduced-motion: reduce) {
   .invest-view .sticky-balance { transition: none; }
 }
