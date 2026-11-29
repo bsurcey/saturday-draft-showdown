@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=43">
+  <link rel="stylesheet" href="/board.css?v=44">
   <link rel="stylesheet" href="/statement.css?v=5">
   <link rel="stylesheet" href="/gameday.css?v=4">
   <script>
@@ -34,7 +34,7 @@
       document.documentElement.classList.add('invest-view');
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=33';
+      stylesheet.href = '/invest.css?v=34';
       document.head.append(stylesheet);
     }
   </script>
@@ -52,6 +52,7 @@
       </div>
       <div class="header-status">
         <p class="identity" id="identity" hidden>Playing as <strong id="player-name"></strong></p>
+        <a class="help-link how-to-play-link" href="/how-to-play.html">How to play</a>
         <span class="refresh-label" id="refresh-label">Connecting</span>
       </div>
     </div>
@@ -73,10 +74,7 @@
   <main id="board-content" hidden>
     <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
       <div class="statement-totals">
-        <div class="balance-summary-heading">
-          <h1 id="statement-title">Your balance</h1>
-          <a class="help-link how-to-play-link" href="/how-to-play.html">How to play</a>
-        </div>
+        <h1 id="statement-title">Your balance</h1>
         <p class="statement-value" id="statement-settled">…</p>
         <p class="statement-caption">From completed games</p>
         <p class="statement-live">If scores hold <strong id="statement-live">…</strong></p>
@@ -93,7 +91,6 @@
           <h2 id="matchups-heading">Pick your sides</h2>
           <p>$20 per opponent on the other side.</p>
         </div>
-        <a class="help-link how-to-play-link matchups-help" href="/how-to-play.html">How to play</a>
       </div>
       <div class="filters">
         <div class="segments sport-filter" role="group" aria-label="Sport">
