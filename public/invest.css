@@ -184,7 +184,7 @@
   .invest-view .settlement-list li,
   .invest-view :is(.history-total, .history-day-heading, .history-transaction) {
     display: grid;
-    grid-template-columns: calc(var(--balance-player-column) + var(--balance-owed-column)) minmax(0, 1fr);
+    grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
     padding-inline: 0;
     column-gap: 0;
   }
