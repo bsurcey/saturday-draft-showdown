@@ -61,6 +61,19 @@ h1, h2, p { margin: 0; }
 h1 { font-size: clamp(2rem, 6vw, 3.15rem); line-height: 1.05; letter-spacing: -.045em; }
 .ledger-title, h2 { font-size: clamp(1.6rem, 4vw, 2.15rem); letter-spacing: -.035em; }
 .overview p { margin-top: 7px; color: var(--muted); }
+.balance-summary-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.help-link { color: var(--muted); font-size: .875rem; text-underline-offset: .2em; white-space: nowrap; }
+.help-link:hover { color: var(--ink); }
+.player-help { justify-self: center; }
+.matchups-help { display: none; }
+html:not(.invest-view, .statement-view) .matchups-help { display: inline; }
+.how-to-play { max-width: 680px; }
+.how-to-play .board-panel { padding: 20px; }
+.how-to-play h1 { margin-top: 16px; }
+.how-to-play h2 { margin-bottom: 12px; }
+.how-to-play :is(p, li) { line-height: 1.5; }
+.how-to-play :is(ol, ul) { margin: 0; padding-inline-start: 1.25em; }
+.how-to-play li + li, .how-to-play p + ul { margin-top: 8px; }
 .week-selector { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .balance-panel, .board-panel, .game { background: var(--white); border: 1px solid var(--border); border-radius: 9px; }
 .panel-toolbar, .filters { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
