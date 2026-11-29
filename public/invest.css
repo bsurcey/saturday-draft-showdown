@@ -169,14 +169,16 @@
   .invest-view {
     --balance-player-column: 28%;
     --balance-owed-column: 36%;
+    --balance-column-inset: 16px;
   }
   .invest-view .balance-head, .invest-view .balance-row {
     grid-template-columns: var(--balance-player-column) var(--balance-owed-column) minmax(0, 1fr);
     padding-inline: 0;
     column-gap: 0;
   }
-  .invest-view .balance-head > *, .invest-view .balance-row > * { padding-inline: 16px; }
+  .invest-view .balance-head > *, .invest-view .balance-row > * { padding-inline: var(--balance-column-inset); }
   .invest-view .rank-table { table-layout: fixed; }
+  .invest-view .rank-table :is(th, td) { padding-inline: var(--balance-column-inset); }
   .invest-view .rank-table thead th:first-child { width: var(--balance-player-column); }
   .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
   .invest-view .settlement-list li,
@@ -187,9 +189,22 @@
     column-gap: 0;
   }
   .invest-view .settlement-list li > *,
-  .invest-view :is(.history-total, .history-day-heading, .history-transaction) > * { padding-inline: 16px; }
+  .invest-view :is(.history-total, .history-day-heading, .history-transaction) > * { padding-inline: var(--balance-column-inset); }
   .invest-view #offshore-notes li > strong { text-align: left; }
   .invest-view .history-amount { justify-items: start; text-align: left; }
+}
+
+@media (width > 850px) {
+  .invest-view main {
+    container-type: inline-size;
+    --game-card-gap: 10px;
+    --game-card-footer-inset: 12px;
+    --balance-player-column: calc((100cqw + var(--game-card-gap)) / 3);
+    --balance-owed-column: var(--balance-player-column);
+    --balance-column-inset: var(--game-card-footer-inset);
+  }
+  .invest-view .game-grid { gap: var(--game-card-gap); }
+  .invest-view .game-bottom { padding-inline: var(--game-card-footer-inset); }
 }
 
 @media (max-width: 600px) {
