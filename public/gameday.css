@@ -76,13 +76,6 @@
 .gameday-view #betting-history .history-intro { padding-inline: 16px; }
 
 .gameday-view .filters { margin-bottom: 16px; }
-.gameday-view .game-day-title {
-  font-size: .8125rem;
-  color: var(--muted);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
 .gameday-view .game-grid { gap: 12px; }
 .gameday-view .game { border-top: 2px solid #b7ab94; }
 .gameday-view .game:has(.game-meta.live) { border-top-color: var(--bright); }

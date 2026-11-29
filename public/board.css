@@ -122,7 +122,6 @@ button.team:enabled:hover { border-color: #aa5209; }
 .live-result { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: .8rem; font-weight: 800; white-space: nowrap; }
 .live-result-icon { font-size: 1em; line-height: 1; }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }
-.game-day-title { font-size: 1rem; margin: 15px 0 8px; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px 17px 12px; }
 .board-panel-heading p { margin-top: 4px; color: var(--muted); font-size: .85rem; }

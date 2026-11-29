@@ -92,7 +92,6 @@
 .statement-view .settlement-list li { padding-inline: 0; }
 
 .statement-view .game-grid { display: block; }
-.statement-view .game-day-title { color: var(--muted); margin: 14px 0 8px; font-size: .875rem; }
 .statement-view .game { border-top: 1px solid var(--border); padding-block: 8px; }
 .statement-view .game-meta, .statement-view .game-bottom { padding-inline: 0; font-size: .8125rem; }
 .statement-view .game-meta { padding-block: 2px 6px; }
