@@ -9,6 +9,7 @@
   --white: #fff;
   --green: #185844;
   --red: #902d20;
+  --leaderboard-row-font-size: .925rem;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--paper);
   color: var(--ink);
@@ -129,7 +130,7 @@ button.team:enabled:hover { border-color: #aa5209; }
 .board-panel-heading p { margin-top: 4px; color: var(--muted); font-size: .85rem; }
 .board-panel-heading.history-heading { padding-block: 13.5px; list-style: none; }
 .history-heading::-webkit-details-marker { display: none; }
-.rank-table { border-collapse: collapse; width: 100%; font-size: .925rem; }
+.rank-table { border-collapse: collapse; width: 100%; font-size: var(--leaderboard-row-font-size); }
 .rank-table th, .rank-table td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--border); }
 .rank-table thead th { border-top: 0; }
 .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border); }
@@ -181,6 +182,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   .panel-toolbar .segments button { min-height: 40px; padding: 7px 10px; }
   .balance-head, .balance-row { grid-template-columns: minmax(66px, .75fr) minmax(75px, 1fr) minmax(80px, 1fr); padding-inline: 8px; gap: 6px; }
   .balance-head, .balance-row, .rank-table thead th { font-size: .8rem; }
+  .settlement-list { font-size: var(--leaderboard-row-font-size); }
   .panel-toolbar { flex-direction: column; align-items: stretch; gap: 5px; padding: 8px; }
   .filters { align-items: flex-start; flex-wrap: wrap; }
   .sport-filter {
