@@ -147,7 +147,6 @@
 }
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
 .invest-view .game-meta.live strong { color: var(--bright); }
-.invest-view .game-meta.live strong::before { content: "●"; font-size: .7em; margin-right: 5px; }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
   background: #211c10;
