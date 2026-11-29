@@ -337,28 +337,42 @@ function renderSettlements() {
 function renderOffshoreNotes() {
   const target = $('offshore-notes');
   const notes = board.offshoreNotes;
-  if (!notes?.settled) {
+  if (!notes) {
     target.innerHTML = '<p class="empty">Stats will appear after the first settled bet.</p>';
     return;
   }
-  const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian } = notes;
+  const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian,
+    mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
   const rows = [
     ['Bets settled', notes.settled.toLocaleString()],
     ['Total wagered', '$' + notes.wagered.toLocaleString()],
+    ['Most popular sport', popularSport && labels[popularSport.league] + ' · '
+      + Math.round(popularSport.count / notes.settled * 100) + '%'],
+    ['Most-bet game', mostBetGame && mostBetGame.match + ' · ' + mostBetGame.count
+      + (mostBetGame.count === 1 ? ' bet' : ' bets')],
+    ['Favorite team to bet on', favoriteTeam && favoriteTeam.name + ' · ' + favoriteTeam.count
+      + (favoriteTeam.count === 1 ? ' pick' : ' picks')],
     ['Most frequent matchup', rivalry && rivalry.first + ' & ' + rivalry.second + ' · ' + rivalry.count],
-    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match],
-    ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
-    ['Closest cover', closestCover && closestCover.winner + ' · ' + closestCover.margin
-      + (closestCover.margin === 1 ? ' point' : ' points'), closestCover?.match],
     ['Most lopsided rivalry', lopsided && (lopsided.firstWins > lopsided.secondWins
       ? lopsided.first + ' over ' + lopsided.second : lopsided.second + ' over ' + lopsided.first)
       + ' · ' + Math.max(lopsided.firstWins, lopsided.secondWins) + '–' + Math.min(lopsided.firstWins, lopsided.secondWins)],
+    ['Biggest day', biggestDay && biggestDay.name + ' · ' + signedMoney(biggestDay.amount),
+      biggestDay && formatDay(biggestDay.day, shortDate)],
+    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match],
+    ['Most opponents beaten in one game', biggestWin?.opponents && biggestWin.names.join(' & ')
+      + ' · ' + biggestWin.opponents, biggestWin?.match],
     ['Biggest split against the group', contrarian && contrarian.names.join(' & ')
       + ' · ' + contrarian.sideSize + ' vs. ' + contrarian.opponents + ', won', contrarian?.match],
+    ['Longest winning streak', longestStreak && longestStreak.name + ' · ' + longestStreak.count
+      + (longestStreak.count === 1 ? ' game' : ' games')],
+    ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
+    ['Biggest underdog to cover', biggestUnderdog && biggestUnderdog.winner + ' +' + biggestUnderdog.spread, biggestUnderdog?.match],
+    ['Closest cover', closestCover && closestCover.winner + ' · ' + closestCover.margin
+      + (closestCover.margin === 1 ? ' point' : ' points'), closestCover?.match],
   ];
-  target.innerHTML = '<ul class="settlement-list">' + rows.filter(([, value]) => value)
-    .map(([label, value, match]) => '<li><span>' + text(label) + '</span><strong'
-      + (match ? ' title="' + text(match) + '"' : '') + '>' + text(value) + '</strong></li>').join('') + '</ul>';
+  target.innerHTML = '<ul class="settlement-list">' + rows
+    .map(([label, value, detail]) => '<li><span>' + text(label) + '</span><strong'
+      + (detail ? ' title="' + text(detail) + '"' : '') + '>' + text(value ?? '—') + '</strong></li>').join('') + '</ul>';
 }
 
 function namesLabel(rows) {
