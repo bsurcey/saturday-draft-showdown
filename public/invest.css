@@ -35,6 +35,8 @@
   grid-area: 1 / 1 / 3 / 2;
   width: 100%;
   height: auto;
+}
+.invest-view :is(.brand-logo, .sticky-herb) {
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--bright) url('/herb-header.png') center / auto 83% no-repeat;
@@ -118,16 +120,16 @@
   transition-delay: 0s;
 }
 .invest-view .sticky-balance-inner {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
+  display: grid;
+  grid-template: auto / minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  flex-wrap: wrap;
   gap: 0 8px;
   min-height: 46px;
   padding-block: 0;
   font-size: .875rem;
 }
+.invest-view .sticky-herb { width: 28px; justify-self: start; }
+.invest-view #sticky-active-bets { justify-self: end; text-align: right; }
 .invest-view .sticky-balance-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
 .invest-view .sticky-balance-label { color: var(--muted); font-size: .75rem; }
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
