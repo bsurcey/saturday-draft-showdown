@@ -175,7 +175,7 @@ function renderBettingHistory(transactions) {
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
       return '<li class="history-transaction"><div><strong class="history-pick">' + text(item.pick + ' ' + lineLabel(item.pickLine))
-        + '</strong><span>' + text(historyLabels[item.league] + ' · vs ' + item.other + ' · ' + resultLabel + ' against ' + item.opponent)
+        + '</strong><span>' + text(historyLabels[item.league] + ' · vs. ' + item.other + ' · ' + resultLabel + ' against ' + item.opponent)
         + '</span></div><div class="history-amount"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
         + '</strong><span>Balance ' + signedMoney(item.balance) + '</span></div></li>';
     }).join('');
