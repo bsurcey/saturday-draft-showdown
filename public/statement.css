@@ -117,9 +117,8 @@
 
 @media (min-width: 900px) {
   .statement-view main { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); column-gap: 48px; }
-  .statement-view .statement-summary, .statement-view #betting-history { grid-column: 1 / -1; }
-  .statement-view .ledger-section { grid-column: 2; grid-row: 2; }
-  .statement-view .matchups { grid-column: 1; grid-row: 2; }
+  .statement-view .statement-summary, .statement-view .matchups, .statement-view .ledger-section,
+  .statement-view #standings, .statement-view #betting-history { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .statement-view .header-inner, .statement-view main, .statement-view footer { width: calc(100% - 32px); }
