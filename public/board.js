@@ -274,8 +274,11 @@ function renderGame(game) {
   return '<article class="game"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong>' + labels[game.league] + '</strong><span>' + text(timing) + '</span></div>'
     + '<div class="teams">' + renderTeam(game, 'away', editable, picked) + renderTeam(game, 'home', editable, picked) + '</div>'
-    + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt && game.state === 'pre' ? ' · Line locked' : '')
-    + (liveResult ? ' · <strong class="live-result ' + liveResult.className + '">' + liveResult.label + '</strong>' : '') + '</span>'
+    + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt && game.state === 'pre' ? ' · Line locked' : '') + '</span>'
+    + (liveResult ? '<strong class="live-result ' + liveResult.className + '" aria-label="' + liveResult.label + ' against the spread">'
+      + liveResult.label + (liveResult.label === 'Winning' ? '<span class="live-result-icon" aria-hidden="true">▲</span>'
+        : liveResult.label === 'Losing' ? '<span class="live-result-icon" aria-hidden="true">▼</span>' : '')
+      + '</strong>' : '')
     + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
 }
