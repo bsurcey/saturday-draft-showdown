@@ -155,7 +155,6 @@ export function offshoreNotes(transactions, entries) {
 
   let biggestWin = null;
   let closestCover = null;
-  let contrarian = null;
   let biggestUnderdog = null;
   let longestStreak = null;
   const finals = new Map(entries.filter(entry => entry.final).map(entry => [entry.game.id, entry.final]));
@@ -178,10 +177,7 @@ export function offshoreNotes(transactions, entries) {
     const match = bet.away + ' vs. ' + bet.home;
     const names = [...winners].sort();
     const amount = opponents * stake;
-    if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, opponents, match };
-    if (winners.size < opponents && (!contrarian || opponents / winners.size > contrarian.opponents / contrarian.sideSize)) {
-      contrarian = { names, opponents, sideSize: winners.size, match };
-    }
+    if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, match };
 
     const margin = Math.abs(final.home.score - final.away.score + bet.line);
     if (!closestCover || margin < closestCover.margin) closestCover = { winner, margin, match };
@@ -223,7 +219,7 @@ export function offshoreNotes(transactions, entries) {
 
   return {
     settled: transactions.length, wagered: transactions.length * stake,
-    rivalry, biggestWin, bestUnderdog, closestCover, lopsided, contrarian,
+    rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     longestStreak, biggestUnderdog, biggestDay, favoriteTeam, popularSport,
     mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count },
   };
