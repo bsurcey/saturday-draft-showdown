@@ -179,14 +179,17 @@
   .invest-view .rank-table { table-layout: fixed; }
   .invest-view .rank-table thead th:first-child { width: var(--balance-player-column); }
   .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
-  .invest-view .settlement-list li {
+  .invest-view .settlement-list li,
+  .invest-view :is(.history-total, .history-day-heading, .history-transaction) {
     display: grid;
     grid-template-columns: calc(var(--balance-player-column) + var(--balance-owed-column)) minmax(0, 1fr);
     padding-inline: 0;
     column-gap: 0;
   }
-  .invest-view .settlement-list li > * { padding-inline: 16px; }
+  .invest-view .settlement-list li > *,
+  .invest-view :is(.history-total, .history-day-heading, .history-transaction) > * { padding-inline: 16px; }
   .invest-view #offshore-notes li > strong { text-align: left; }
+  .invest-view .history-amount { justify-items: start; text-align: left; }
 }
 
 @media (max-width: 600px) {
