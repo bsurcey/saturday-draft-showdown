@@ -49,7 +49,6 @@ const pointClass = n => n > 0 ? 'positive' : n < 0 ? 'negative' : 'neutral';
 
 let board;
 let player;
-let activeLeague = 'all';
 let activeDay;
 let updating;
 let saving = false;
@@ -284,14 +283,13 @@ function renderGame(game) {
 }
 
 function renderGames() {
-  const leagueGames = board.games.filter(game => belongsOnActiveBoard(game)
-    && (activeLeague === 'all' || game.league === activeLeague));
   const days = [-2, -1, 0, 1, 2].map(offset => shiftDay(board.today, offset));
   if (!days.includes(activeDay)) activeDay = undefined;
   const selectedDay = activeDay ?? board.today;
   dayInput.replaceChildren(...days.map(day => new Option(formatDay(day), day)));
   dayInput.value = selectedDay;
-  const matches = leagueGames.filter(game => localGameDay(game) === selectedDay);
+  const matches = board.games.filter(game => belongsOnActiveBoard(game)
+    && localGameDay(game) === selectedDay);
   const byStart = (a, b) => Date.parse(a.start) - Date.parse(b.start);
   const hasConfirmedStart = game => game.state === 'pre' && game.timeKnown;
   const live = [];
@@ -623,12 +621,6 @@ async function load() {
   try { await updating; } finally { updating = undefined; }
 }
 
-function setSegment(selector, name, value) {
-  for (const button of document.querySelectorAll(selector)) {
-    button.setAttribute('aria-pressed', String(button.dataset[name] === value));
-  }
-}
-
 function showBoard(name) {
   player = name;
   $('player-name').textContent = name;
@@ -792,17 +784,6 @@ historyPanel.addEventListener('toggle', async () => {
 dayInput.addEventListener('change', () => {
   activeDay = dayInput.value === board?.today ? undefined : dayInput.value;
   if (board) renderGames();
-});
-
-document.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const { league } = button.dataset;
-  if (league) {
-    activeLeague = league;
-    setSegment('[data-league]', 'league', league);
-    if (board) renderGames();
-  }
 });
 
 $('games').addEventListener('click', async event => {
