@@ -76,7 +76,7 @@ html:not(.invest-view, .statement-view, .gameday-view) .how-to-play-link { color
 .faq-group { margin-top: 24px; }
 .faq-group h3 { margin: 0; font-size: 1rem; }
 .faq-group details { border-bottom: 1px solid var(--border); }
-.faq-group summary { padding-block: 12px; font-weight: 600; }
+.faq-group summary { padding-block: 12px; font-weight: 600; list-style: none; }
 .faq-group details p { padding-bottom: 12px; color: var(--muted); line-height: 1.5; }
 .board-faq-content { padding: 0 17px 17px; }
 .board-faq-content .faq-group:first-child { margin-top: 8px; }
@@ -99,10 +99,10 @@ html:not(.invest-view, .statement-view, .gameday-view) .how-to-play-link { color
 .balance-row::-webkit-details-marker { display: none; }
 .balance-row:hover { background: #fafafb; }
 .balance-item + .balance-item { border-top: 1px solid #eceef0; }
-.pair-title, .disclosure-heading { display: flex; align-items: center; gap: 8px; }
-.pair-title::before, .disclosure-heading::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); }
+.pair-title, .disclosure-heading, .faq-group summary { display: flex; align-items: center; gap: 8px; }
+.pair-title::before, .disclosure-heading::before, .faq-group summary::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); }
 details[open] > summary .pair-title::before,
-details[open] > .disclosure-heading::before { transform: rotate(45deg); }
+details[open] > .disclosure-heading::before, .faq-group details[open] > summary::before { transform: rotate(45deg); }
 .positive { color: var(--green); }
 .negative { color: var(--red); }
 .neutral { color: var(--muted); }
@@ -148,7 +148,7 @@ button.team:enabled:hover { border-color: #aa5209; }
 .board-panel-heading { padding: 15px 17px 12px; }
 .board-panel-heading p { margin-top: 4px; color: var(--muted); font-size: .85rem; }
 .board-panel-heading.disclosure-heading { padding-block: 13.5px; list-style: none; }
-.disclosure-heading::-webkit-details-marker { display: none; }
+.disclosure-heading::-webkit-details-marker, .faq-group summary::-webkit-details-marker { display: none; }
 .rank-table { border-collapse: collapse; width: 100%; font-size: var(--leaderboard-row-font-size); }
 .rank-table th, .rank-table td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--border); }
 .rank-table thead th { border-top: 0; }
