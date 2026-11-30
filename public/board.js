@@ -269,11 +269,15 @@ function renderGame(game) {
   if (game.state === 'final') state = state || 'Final';
   if (game.state === 'void') state = state || 'Canceled';
   if (game.state === 'postponed') state = state || 'Postponed';
-  const timing = [state, game.networks?.join(' / ')].filter(Boolean).join(' · ');
+  const networks = (game.networks ?? []).map((network, index) => {
+    const separator = index ? ' / ' : state ? ' · ' : '';
+    return '<span>' + separator + text(network) + '</span>';
+  }).join('');
+  const timing = (state ? '<span class="game-status">' + text(state) + '</span>' : '') + networks;
   const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
     + '$' + opponents * board.stake : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
   return '<article class="game"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
-    + '<strong>' + labels[game.league] + '</strong><span>' + text(timing) + '</span></div>'
+    + '<strong>' + labels[game.league] + '</strong><span class="game-timing">' + timing + '</span></div>'
     + '<div class="teams">'
     + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null)
     + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null) + '</div>'
