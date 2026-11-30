@@ -18,7 +18,7 @@
 }
 
 .invest-view .masthead {
-  background: #000;
+  background: var(--white);
   border-bottom: 1px solid #35322d;
 }
 .invest-view .masthead .header-inner {
