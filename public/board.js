@@ -1,5 +1,5 @@
-const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL' };
-const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL' };
+const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA' };
+const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA' };
 const $ = (id) => document.getElementById(id);
 const nameInput = $('player');
 const playerDialog = $('player-dialog');

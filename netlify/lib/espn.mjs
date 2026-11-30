@@ -4,6 +4,7 @@ export const leagues = {
   ncaaf: { path: 'football/college-football', group: 80, limit: 10 },
   ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: 10 },
   nfl: { path: 'football/nfl', limit: Infinity },
+  nba: { path: 'basketball/nba', limit: 5 },
 };
 
 const followedTeams = {
@@ -86,6 +87,26 @@ const protectedBasketballRivalries = new Set([
   '221:277',   // Pitt / West Virginia
   '41:2599',   // UConn / St. John's
 ]);
+
+const nbaRivalries = new Set([
+  '2:13',   // Celtics / Lakers
+  '2:20',   // Celtics / 76ers
+  '2:14',   // Celtics / Heat
+  '11:18',  // Pacers / Knicks
+  '14:18',  // Heat / Knicks
+  '6:24',   // Mavericks / Spurs
+  '9:23',   // Warriors / Kings
+  '7:16',   // Nuggets / Timberwolves
+]);
+
+// 2026 playoff series, excluding the Play-In. ESPN team IDs, smaller ID first.
+// https://www.nba.com/news/2026-nba-playoffs-schedule
+const nbaPlayoffRematches = {
+  2027: new Set([
+    '18:24', '5:18', '24:25', '5:8', '18:20', '13:25', '16:24',
+    '8:19', '2:20', '1:18', '5:28', '21:25', '22:24', '7:16', '10:13',
+  ]),
+};
 
 const secTeams = new Set([
   '2', '8', '57', '61', '96', '99', '142', '145', '201', '238', '245', '251', '333', '344', '2579', '2633',
@@ -237,6 +258,46 @@ function basketballDivisionOneTeams() {
   });
 }
 
+function nbaStandings(season) {
+  const query = season ? '?season=' + season : '';
+  return load('nba/standings' + query, 'https://site.api.espn.com/apis/v2/sports/basketball/nba/standings' + query,
+    season ? 86400000 : 900000, data => {
+      const conferences = data.children?.map(group => group.standings?.entries) ?? [];
+      if (conferences.length !== 2 || conferences.some(entries => entries?.length !== 15)) {
+        throw new Error('ESPN NBA standings were incomplete');
+      }
+      const entries = conferences.flat();
+      const stat = (entry, name) => entry.stats?.find(item => item.name === name)?.value;
+      return {
+        season: data.season?.year,
+        ready: entries.every(entry => (stat(entry, 'wins') ?? 0) + (stat(entry, 'losses') ?? 0) >= 10),
+        topSix: new Set(entries.filter(entry => {
+          const seed = stat(entry, 'playoffSeed');
+          return seed >= 1 && seed <= 6;
+        }).map(entry => String(entry.team.id))),
+      };
+    });
+}
+
+async function nbaTopSix(season) {
+  const standings = await nbaStandings().catch(() => null);
+  if (standings?.season === season && standings.ready) return standings.topSix;
+  const previous = await nbaStandings(season - 1).catch(() => null);
+  return previous?.season === season - 1 ? previous.topSix : new Set();
+}
+
+function nbaGameScore(game, event, topSix) {
+  const { home, away, homeLine } = game;
+  const matchup = [home.id, away.id].sort((a, b) => Number(a) - Number(b)).join(':');
+  const cupKnockout = event.competitions[0].notes?.some(({ headline }) =>
+    /\bNBA Cup\b.*\b(quarter[ -]?finals?|semi[ -]?finals?|finals?|championship|knockout)\b/i.test(headline));
+  const marquee = nbaRivalries.has(matchup) || nbaPlayoffRematches[event.season?.year]?.has(matchup) || cupKnockout;
+  const spread = Math.abs(homeLine ?? Infinity);
+  const spreadScore = spread <= 4.5 ? 2 : spread <= 7.5 ? 1 : Number.isFinite(spread) && spread >= 10 ? -2 : 0;
+  return (topSix.has(home.id) && topSix.has(away.id) ? 3 : 0)
+    + (marquee ? 3 : 0) + spreadScore + (home.id === '16' || away.id === '16' ? 1 : 0);
+}
+
 export function scoreboard(league, day, today = dayOf(Date.now())) {
   const { path, group } = leagues[league];
   const query = new URLSearchParams({ dates: day.replaceAll('-', ''), limit: '250' });
@@ -246,8 +307,14 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
     nearby ? 18000 : 180000, async data => {
       if (!Array.isArray(data.events)) throw new Error('ESPN scoreboard was incomplete');
       const divisionOneTeams = league === 'ncaam' ? await basketballDivisionOneTeams().catch(() => null) : null;
-      return data.events.map(event => normalize(league, event.id, event.competitions?.[0], event.status, divisionOneTeams))
-        .filter(Boolean);
+      const nbaSeason = league === 'nba' && data.events.find(event => Number.isInteger(event.season?.year))?.season.year;
+      const topSix = nbaSeason ? await nbaTopSix(nbaSeason) : new Set();
+      return data.events.flatMap(event => {
+        const game = normalize(league, event.id, event.competitions?.[0], event.status, divisionOneTeams);
+        if (!game) return [];
+        if (league === 'nba') game.slateScore = nbaGameScore(game, event, topSix);
+        return [game];
+      });
     });
 }
 
@@ -285,10 +352,19 @@ function shouldAddBasketballGame(game) {
     || (away.rank && home.divisionOne === true));
 }
 
-export function featured(games) {
+export function featured(games, pickedNbaByDay = new Map()) {
   const groups = Map.groupBy(games, game => game.league + '/' + game.day);
   return [...groups.values()].flatMap(group => {
     const league = group[0].league;
+    if (league === 'nba') {
+      const picked = pickedNbaByDay.get(group[0].day) ?? new Set();
+      return group.filter(game => !picked.has(game.id) && game.state === 'pre' && game.timeKnown
+        && game.slateScore >= 4)
+        .sort((a, b) => b.slateScore - a.slateScore
+          || Math.abs(a.homeLine ?? Infinity) - Math.abs(b.homeLine ?? Infinity)
+          || a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
+        .slice(0, Math.max(0, leagues.nba.limit - picked.size));
+    }
     const candidates = league === 'ncaam' ? group.filter(isFeaturedBasketball)
       : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game)
         || requestedGames.has(game.id) || isProtectedRivalry(game));

@@ -4,7 +4,7 @@ import { alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result,
 import { featured, hasFollowedTeam, leagues, scoreboard, summary } from '../lib/espn.mjs';
 
 const key = 'games-v2';
-const isGameId = /^(ncaaf|ncaam|nfl):\d{1,15}$/;
+const isGameId = /^(ncaaf|ncaam|nfl|nba):\d{1,15}$/;
 const json = (value, status = 200) => Response.json(value, {
   status, headers: { 'Cache-Control': 'no-store' },
 });
@@ -137,12 +137,20 @@ async function readBoard(request, store, now) {
   const entries = Object.values(data);
   const history = [...new Set(entries.map(entry => entry.week).concat(currentWeek))].sort().reverse();
   const week = history.includes(requestWeek) ? requestWeek : currentWeek;
+  const pickedNbaByDay = new Map();
+  for (const entry of entries) {
+    if (entry.game.league !== 'nba' || !Object.keys(entry.picks).length) continue;
+    const { id, day } = feedGames.get(entry.game.id) ?? entry.game;
+    if (!pickedNbaByDay.has(day)) pickedNbaByDay.set(day, new Set());
+    pickedNbaByDay.get(day).add(id);
+  }
   const board = new Map(week === currentWeek ? featured([...feedGames.values()]
-    .filter(game => game.day >= firstFeedDay && game.day <= lastFeedDay))
+    .filter(game => game.day >= firstFeedDay && game.day <= lastFeedDay), pickedNbaByDay)
     .map(game => [game.id, game]) : []);
 
   for (const entry of entries) {
     const game = gameView(entry, feedGames);
+    if (game.league === 'nba' && !Object.keys(entry.picks).length && !board.has(game.id)) continue;
     const carriesOver = week === currentWeek && (
       board.has(game.id) || (game.day >= firstSlateDay && game.day <= lastSlateDay)
       || (!entry.final && game.state === 'live' && game.day < today)
