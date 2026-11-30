@@ -33,8 +33,8 @@ a { color: inherit; }
 .invest-settlement-note { display: none; }
 .brand-logo { position: relative; display: block; width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--white); }
 .brand-logo img { position: absolute; left: 50%; top: 50%; height: 123%; width: auto; max-width: none; transform: translate(-50%, -50%); filter: grayscale(1) contrast(1.12); }
-.header-status { display: grid; justify-items: end; gap: 4px; flex-shrink: 0; text-align: right; }
-.identity { display: flex; gap: 10px; align-items: center; font-size: .875rem; color: #e0e3e5; }
+.header-status { display: grid; justify-items: end; gap: 4px; flex-shrink: 0; text-align: right; font-size: .875rem; }
+.identity { color: #e0e3e5; }
 .identity[hidden] + .how-to-play-link { display: none; }
 select {
   appearance: none; color: var(--ink); border: 1px solid var(--border); background: var(--white);
@@ -43,7 +43,7 @@ select {
   background-size: 5px 5px; background-repeat: no-repeat;
   background-position: calc(100% - 14px) 53%, calc(100% - 9px) 53%;
 }
-.identity strong { color: var(--white); font-size: 1rem; }
+.identity strong { color: var(--white); }
 .identity-status { width: min(400px, calc(100% - 40px)); margin: 32px auto; text-align: center; color: var(--muted); }
 .identity-status button { margin-top: 12px; }
 .player-dialog { color: var(--ink); width: min(420px, calc(100% - 32px)); border: 1px solid var(--border); border-top: 4px solid var(--bright); border-radius: 10px; padding: 25px; }
@@ -64,7 +64,7 @@ h1 { font-size: clamp(2rem, 6vw, 3.15rem); line-height: 1.05; letter-spacing: -.
 .overview p { margin-top: 7px; color: var(--muted); }
 .help-link { color: var(--muted); font-size: .875rem; text-underline-offset: .2em; white-space: nowrap; }
 .help-link:hover { color: var(--ink); }
-.help-link.how-to-play-link { color: var(--green); text-decoration: none; }
+.help-link.how-to-play-link { color: var(--green); font-size: inherit; text-decoration: none; }
 html:not(.invest-view, .statement-view, .gameday-view) .how-to-play-link { color: #ff9c35; }
 .how-to-play { max-width: 680px; }
 .how-to-play .board-panel { padding: 20px; }
@@ -186,8 +186,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   .header-inner { flex-direction: column; align-items: stretch; gap: 10px; padding-block: 14px; }
   .header-brand { gap: 8px; }
   main { padding-top: 24px; }
-  .identity { gap: 5px; font-size: .75rem; }
-  .identity strong { font-size: .75rem; }
+  .header-status { font-size: .75rem; }
   .brand { font-size: .875rem; white-space: normal; }
   .brand-logo { width: 43px; height: 43px; }
   .week-selector span { display: none; }
