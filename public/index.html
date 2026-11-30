@@ -127,20 +127,6 @@
       <dd>We’ll settle up after the last game that starts on Dec. 31 is final. Fripp shows the amounts, and the group handles payments separately.</dd>
     </dl>
   </dialog>
-  <dialog class="guide-dialog" id="offshore-notes-help-dialog" aria-labelledby="offshore-notes-help-title">
-    <div class="guide-heading">
-      <h2 id="offshore-notes-help-title" tabindex="-1" autofocus>Offshore notes</h2>
-      <form method="dialog">
-        <button class="guide-close" type="submit" aria-label="Close Offshore notes help">×</button>
-      </form>
-    </div>
-    <dl class="guide-content panel-help-content">
-      <dt>What’s counted</dt>
-      <dd>These are group stats from settled bets. Each head-to-head matchup counts as one bet, so a game with two opponents counts twice. Total wagered adds up the $20 stake for each of those bets.</dd>
-      <dt>What the highlights mean</dt>
-      <dd>Rivalries track how often players bet against each other and how those bets went. Winning streaks count games in a row, and closest cover is the smallest margin by which a pick beat the spread.</dd>
-    </dl>
-  </dialog>
   <main id="board-content" hidden>
     <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
       <div class="statement-totals">
@@ -218,15 +204,10 @@
       <div id="settlements"></div>
     </section>
 
-    <section class="board-panel" aria-labelledby="offshore-notes-heading">
-      <div class="board-panel-heading panel-heading-with-info">
-        <h2 id="offshore-notes-heading">Offshore notes</h2>
-        <button class="panel-info" type="button" aria-label="About Offshore notes" aria-haspopup="dialog" aria-controls="offshore-notes-help-dialog">
-          <span aria-hidden="true">i</span>
-        </button>
-      </div>
+    <details class="board-panel">
+      <summary class="board-panel-heading disclosure-heading">Offshore notes</summary>
       <div id="offshore-notes"></div>
-    </section>
+    </details>
 
     <details class="board-panel" id="betting-history">
       <summary class="board-panel-heading disclosure-heading">Betting history</summary>
