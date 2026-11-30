@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=50">
+  <link rel="stylesheet" href="/board.css?v=51">
   <link rel="stylesheet" href="/statement.css?v=6">
   <link rel="stylesheet" href="/gameday.css?v=4">
   <script>
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=50"></script>
+  <script type="module" src="/board.js?v=51"></script>
 </head>
 <body>
   <header class="masthead">
@@ -83,6 +83,22 @@
       <a class="help-link" id="guide-fallback" href="/how-to-play.html" hidden>Open the guide</a>
     </div>
   </dialog>
+  <dialog class="guide-dialog" id="balances-help-dialog" aria-labelledby="balances-help-title">
+    <div class="guide-heading">
+      <h2 id="balances-help-title" tabindex="-1" autofocus>Running balances</h2>
+      <form method="dialog">
+        <button class="guide-close" type="submit" aria-label="Close Running balances help">×</button>
+      </form>
+    </div>
+    <dl class="guide-content balance-help-content">
+      <dt>Owed now</dt>
+      <dd>What you owe each player, or what they owe you, based on settled bets. Even means neither of you owes the other.</dd>
+      <dt id="balances-help-projection">If scores hold</dt>
+      <dd>What your balance with that player would be if your live bets settled at the current scores. A blank means you have no live bets against that player.</dd>
+      <dt>See your bets</dt>
+      <dd>Select a player’s name to see your live, upcoming, and recently settled bets against them.</dd>
+    </dl>
+  </dialog>
   <main id="board-content" hidden>
     <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
       <div class="statement-totals">
@@ -122,8 +138,11 @@
     <div class="ledger-section">
       <p id="notice" role="status" hidden></p>
       <section class="board-panel" aria-labelledby="balances-heading">
-        <div class="board-panel-heading">
+        <div class="board-panel-heading balances-header">
           <h2 id="balances-heading">Running balances</h2>
+          <button class="panel-info" id="balances-help-button" type="button" aria-label="About Running balances" aria-haspopup="dialog" aria-controls="balances-help-dialog">
+            <span aria-hidden="true">i</span>
+          </button>
         </div>
         <div id="balances" aria-busy="true"><p class="empty">Loading balances…</p></div>
       </section>

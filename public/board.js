@@ -732,6 +732,11 @@ guideLink.addEventListener('click', event => {
   });
 });
 
+$('balances-help-projection').textContent = projectedBalanceLabel;
+$('balances-help-button').addEventListener('click', () => {
+  $('balances-help-dialog').showModal();
+});
+
 let historyRequest;
 let historyTransactions = [];
 historyPlayerInput.addEventListener('change', () => {
