@@ -740,6 +740,22 @@ for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
   button.addEventListener('click', () => dialog.showModal());
 }
 
+for (const dialog of document.querySelectorAll('.guide-dialog')) {
+  const isOnBackdrop = event => {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  };
+  let startedOnBackdrop = false;
+  dialog.addEventListener('pointerdown', event => {
+    startedOnBackdrop = isOnBackdrop(event);
+  });
+  dialog.addEventListener('click', event => {
+    if (startedOnBackdrop && isOnBackdrop(event)) dialog.close();
+    startedOnBackdrop = false;
+  });
+}
+
 let historyRequest;
 let historyTransactions = [];
 historyPlayerInput.addEventListener('change', () => {
