@@ -706,6 +706,32 @@ $('player-form').addEventListener('submit', async event => {
   }
 });
 
+const guideLink = $('guide-link');
+const guideDialog = $('guide-dialog');
+let guideRequest;
+guideLink.addEventListener('click', event => {
+  if (typeof guideDialog.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (!guideDialog.open) guideDialog.showModal();
+  if (guideRequest) return;
+  const status = $('guide-status');
+  const fallback = $('guide-fallback');
+  status.textContent = 'Loading guide…';
+  fallback.hidden = true;
+  guideRequest = fetch(guideLink.href).then(async response => {
+    if (!response.ok) throw new Error('Guide unavailable');
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const sections = page.querySelectorAll('main.how-to-play > section');
+    if (!sections.length) throw new Error('Guide sections unavailable');
+    sections.forEach(section => section.classList.remove('board-panel'));
+    $('guide-content').replaceChildren(...sections);
+  }).catch(() => {
+    status.textContent = 'Could not load the guide.';
+    fallback.hidden = false;
+    guideRequest = undefined;
+  });
+});
+
 let historyRequest;
 let historyTransactions = [];
 historyPlayerInput.addEventListener('change', () => {

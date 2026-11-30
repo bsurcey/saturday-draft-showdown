@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=47">
+  <link rel="stylesheet" href="/board.css?v=48">
   <link rel="stylesheet" href="/statement.css?v=6">
   <link rel="stylesheet" href="/gameday.css?v=4">
   <script>
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=48"></script>
+  <script type="module" src="/board.js?v=49"></script>
 </head>
 <body>
   <header class="masthead">
@@ -52,7 +52,7 @@
       </div>
       <div class="header-status">
         <p class="identity" id="identity" hidden>Playing as <strong id="player-name"></strong></p>
-        <a class="help-link how-to-play-link" href="/how-to-play.html">How to play</a>
+        <a class="help-link how-to-play-link" id="guide-link" href="/how-to-play.html" aria-haspopup="dialog">How to play</a>
         <span class="refresh-label" id="refresh-label">Connecting</span>
       </div>
     </div>
@@ -70,6 +70,18 @@
       <p id="player-error" role="alert" hidden></p>
       <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
     </form>
+  </dialog>
+  <dialog class="guide-dialog" id="guide-dialog" aria-labelledby="guide-title">
+    <div class="guide-heading">
+      <h2 id="guide-title">How to play</h2>
+      <form method="dialog">
+        <button class="guide-close" type="submit" aria-label="Close How to play" autofocus>×</button>
+      </form>
+    </div>
+    <div class="guide-content how-to-play" id="guide-content">
+      <p id="guide-status" role="status"></p>
+      <a class="help-link" id="guide-fallback" href="/how-to-play.html" hidden>Open the guide</a>
+    </div>
   </dialog>
   <main id="board-content" hidden>
     <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
