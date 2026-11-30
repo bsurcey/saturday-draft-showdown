@@ -186,7 +186,7 @@ button.team:enabled:hover { border-color: #aa5209; }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px 17px 12px; }
-.balances-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-heading-with-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-info {
   display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px;
   margin-block: -4px; margin-inline-end: -8px; padding: 0; border: 0; border-radius: 50%;
@@ -197,10 +197,10 @@ button.team:enabled:hover { border-color: #aa5209; }
   display: grid; place-items: center; width: 18px; height: 18px;
   border: 1px solid currentColor; border-radius: 50%; font-size: .75rem; font-weight: 700; line-height: 1;
 }
-.balance-help-content { margin: 0; }
-.balance-help-content dt { font-weight: 700; }
-.balance-help-content dd { margin: 4px 0 0; color: var(--muted); line-height: 1.5; }
-.balance-help-content dd + dt { margin-top: 16px; }
+.panel-help-content { margin: 0; }
+.panel-help-content dt { font-weight: 700; }
+.panel-help-content dd { margin: 4px 0 0; color: var(--muted); line-height: 1.5; }
+.panel-help-content dd + dt { margin-top: 16px; }
 .board-panel-heading p { margin-top: 4px; color: var(--muted); font-size: .85rem; }
 .board-panel-heading.disclosure-heading { padding-block: 13.5px; list-style: none; }
 .disclosure-heading::-webkit-details-marker, .faq-group summary::-webkit-details-marker { display: none; }

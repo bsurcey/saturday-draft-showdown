@@ -732,10 +732,13 @@ guideLink.addEventListener('click', event => {
   });
 });
 
-$('balances-help-projection').textContent = projectedBalanceLabel;
-$('balances-help-button').addEventListener('click', () => {
-  $('balances-help-dialog').showModal();
-});
+for (const label of document.querySelectorAll('[data-projected-balance-label]')) {
+  label.textContent = projectedBalanceLabel;
+}
+for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
+  const dialog = $(button.getAttribute('aria-controls'));
+  button.addEventListener('click', () => dialog.showModal());
+}
 
 let historyRequest;
 let historyTransactions = [];

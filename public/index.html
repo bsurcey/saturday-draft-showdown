@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=51">
+  <link rel="stylesheet" href="/board.css?v=52">
   <link rel="stylesheet" href="/statement.css?v=6">
   <link rel="stylesheet" href="/gameday.css?v=4">
   <script>
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=51"></script>
+  <script type="module" src="/board.js?v=52"></script>
 </head>
 <body>
   <header class="masthead">
@@ -90,13 +90,41 @@
         <button class="guide-close" type="submit" aria-label="Close Running balances help">×</button>
       </form>
     </div>
-    <dl class="guide-content balance-help-content">
+    <dl class="guide-content panel-help-content">
       <dt>Owed now</dt>
       <dd>What you owe each player, or what they owe you, based on settled bets. Even means neither of you owes the other.</dd>
-      <dt id="balances-help-projection">If scores hold</dt>
+      <dt data-projected-balance-label>If scores hold</dt>
       <dd>What your balance with that player would be if your live bets settled at the current scores. A blank means you have no live bets against that player.</dd>
       <dt>See your bets</dt>
       <dd>Select a player’s name to see your live, upcoming, and recently settled bets against them.</dd>
+    </dl>
+  </dialog>
+  <dialog class="guide-dialog" id="standings-help-dialog" aria-labelledby="standings-help-title">
+    <div class="guide-heading">
+      <h2 id="standings-help-title" tabindex="-1" autofocus>Overall leaderboard</h2>
+      <form method="dialog">
+        <button class="guide-close" type="submit" aria-label="Close Overall leaderboard help">×</button>
+      </form>
+    </div>
+    <dl class="guide-content panel-help-content">
+      <dt>Owed net</dt>
+      <dd>Each player’s total across all opponents, based on settled bets. A positive balance means they’re owed money. A negative balance means they owe money. The leaderboard is sorted by this total.</dd>
+      <dt data-projected-balance-label>If scores hold</dt>
+      <dd>What each player’s total would be if their live bets settled at the current scores. A blank means that player has no live bets.</dd>
+    </dl>
+  </dialog>
+  <dialog class="guide-dialog" id="settlement-help-dialog" aria-labelledby="settlement-help-title">
+    <div class="guide-heading">
+      <h2 id="settlement-help-title" tabindex="-1" autofocus>How we’d settle up</h2>
+      <form method="dialog">
+        <button class="guide-close" type="submit" aria-label="Close How we’d settle up help">×</button>
+      </form>
+    </div>
+    <dl class="guide-content panel-help-content">
+      <dt>Who pays whom</dt>
+      <dd>This shows how the group could settle today based on completed bets. It combines everyone’s balances to keep the number of payments down, so you might pay someone you never bet against.</dd>
+      <dt>When we pay</dt>
+      <dd>We’ll settle up after the last game that starts on Dec. 31 is final. Fripp shows the amounts, and the group handles payments separately.</dd>
     </dl>
   </dialog>
   <main id="board-content" hidden>
@@ -138,9 +166,9 @@
     <div class="ledger-section">
       <p id="notice" role="status" hidden></p>
       <section class="board-panel" aria-labelledby="balances-heading">
-        <div class="board-panel-heading balances-header">
+        <div class="board-panel-heading panel-heading-with-info">
           <h2 id="balances-heading">Running balances</h2>
-          <button class="panel-info" id="balances-help-button" type="button" aria-label="About Running balances" aria-haspopup="dialog" aria-controls="balances-help-dialog">
+          <button class="panel-info" type="button" aria-label="About Running balances" aria-haspopup="dialog" aria-controls="balances-help-dialog">
             <span aria-hidden="true">i</span>
           </button>
         </div>
@@ -149,8 +177,11 @@
     </div>
 
     <section class="board-panel" id="standings" aria-labelledby="standings-heading">
-      <div class="board-panel-heading">
+      <div class="board-panel-heading panel-heading-with-info">
         <h2 id="standings-heading">Overall leaderboard</h2>
+        <button class="panel-info" type="button" aria-label="About Overall leaderboard" aria-haspopup="dialog" aria-controls="standings-help-dialog">
+          <span aria-hidden="true">i</span>
+        </button>
       </div>
       <div id="ranks"></div>
     </section>
@@ -164,8 +195,11 @@
     </section>
 
     <section class="board-panel" aria-labelledby="settlement-heading">
-      <div class="board-panel-heading">
+      <div class="board-panel-heading panel-heading-with-info">
         <h2 id="settlement-heading">How we’d settle up</h2>
+        <button class="panel-info" type="button" aria-label="About How we’d settle up" aria-haspopup="dialog" aria-controls="settlement-help-dialog">
+          <span aria-hidden="true">i</span>
+        </button>
       </div>
       <div id="settlements"></div>
     </section>
