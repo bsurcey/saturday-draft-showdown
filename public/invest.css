@@ -11,6 +11,9 @@
   --orange: #cf0;
   --green: #cf0;
   --red: #ff6b5b;
+  --live-win-background: #292e13;
+  --live-loss-background: #351713;
+  --live-push-background: #211c10;
   font-family: Figtree, Helvetica, Arial, sans-serif;
 }
 

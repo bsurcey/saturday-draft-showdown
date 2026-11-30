@@ -166,6 +166,15 @@ button.team:enabled:hover { border-color: #aa5209; }
 .team.selected.pick-loss .spread { color: var(--red); }
 .team.selected.pick-push { background: var(--white); border-color: var(--muted); }
 .team.selected.pick-push .spread { color: var(--muted); }
+.team[data-live-outcome="win"] { --live-pick-color: var(--green); --live-pick-background: var(--live-win-background); }
+.team[data-live-outcome="loss"] { --live-pick-color: var(--red); --live-pick-background: var(--live-loss-background); }
+.team[data-live-outcome="push"] { --live-pick-color: var(--muted); --live-pick-background: var(--live-push-background, var(--white)); }
+.teams .team.selected[data-live-outcome] {
+  background: var(--live-pick-background, color-mix(in srgb, var(--white) 90%, var(--live-pick-color)));
+  border-color: var(--live-pick-color);
+  box-shadow: none;
+}
+.teams .team.selected[data-live-outcome] .spread { color: var(--live-pick-color); }
 .team-logo { width: 23px; height: 23px; object-fit: contain; }
 .team-name { font-weight: 700; }
 .team-name small { font-weight: 600; color: var(--muted); margin-right: 3px; }
@@ -174,8 +183,6 @@ button.team:enabled:hover { border-color: #aa5209; }
 .spread { font-weight: 750; min-width: 36px; text-align: right; color: var(--orange); }
 .side-players { color: var(--muted); font-size: .78rem; display: block; font-weight: 500; }
 .game-bottom { margin-top: auto; min-height: 40px; padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .8rem; }
-.live-result { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: .8rem; font-weight: 800; white-space: nowrap; }
-.live-result-icon { font-size: 1em; line-height: 1; }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px 17px 12px; }
