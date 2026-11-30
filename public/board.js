@@ -739,6 +739,27 @@ historyPanel.addEventListener('toggle', async () => {
   }
 });
 
+const faqPanel = $('board-faq');
+let faqRequest;
+faqPanel.addEventListener('toggle', () => {
+  if (!faqPanel.open || faqRequest) return;
+  const status = $('board-faq-status');
+  const guide = $('board-faq-guide');
+  status.textContent = 'Loading FAQ…';
+  guide.hidden = true;
+  faqRequest = fetch(guide.href).then(async response => {
+    if (!response.ok) throw new Error('FAQ guide unavailable');
+    const guidePage = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const groups = guidePage.querySelectorAll('#faq > .faq-group');
+    if (!groups.length) throw new Error('FAQ answers unavailable');
+    $('board-faq-content').replaceChildren(...groups);
+  }).catch(() => {
+    status.textContent = 'Could not load the FAQ. Close and reopen this section to retry.';
+    guide.hidden = false;
+    faqRequest = undefined;
+  });
+});
+
 dayInput.addEventListener('change', () => {
   activeDay = dayInput.value === board?.today ? undefined : dayInput.value;
   if (board) renderGames();

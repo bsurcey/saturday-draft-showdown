@@ -21,8 +21,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=45">
-  <link rel="stylesheet" href="/statement.css?v=5">
+  <link rel="stylesheet" href="/board.css?v=46">
+  <link rel="stylesheet" href="/statement.css?v=6">
   <link rel="stylesheet" href="/gameday.css?v=4">
   <script>
     const view = new URLSearchParams(location.search).get('view');
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=46"></script>
+  <script type="module" src="/board.js?v=47"></script>
 </head>
 <body>
   <header class="masthead">
@@ -147,12 +147,20 @@
     </section>
 
     <details class="board-panel" id="betting-history">
-      <summary class="board-panel-heading history-heading">Betting history</summary>
+      <summary class="board-panel-heading disclosure-heading">Betting history</summary>
       <label class="history-intro" for="history-player">
         <span class="sr-only">Player</span>
         <select id="history-player" disabled></select>
       </label>
       <div id="betting-history-list"></div>
+    </details>
+
+    <details class="board-panel" id="board-faq">
+      <summary class="board-panel-heading disclosure-heading">FAQ</summary>
+      <div id="board-faq-content" class="board-faq-content">
+        <p id="board-faq-status" role="status"></p>
+        <a id="board-faq-guide" class="help-link" href="/how-to-play.html#faq">Open the FAQ guide</a>
+      </div>
     </details>
   </main>
   <div class="sticky-balance" id="sticky-balance" role="region" aria-label="Balance at a glance" hidden inert>
@@ -166,7 +174,6 @@
     <a class="draft-archive-link" href="/draft-archive.html">Original Fripp football tracker</a>
     <a class="statement-classic" href="/?view=classic">Fripp Classic</a>
     <span>Scores and spreads via ESPN</span>
-    <a class="footer-faq" href="/how-to-play.html#faq" aria-label="Frequently asked questions">FAQ</a>
   </footer>
 </body>
 </html>

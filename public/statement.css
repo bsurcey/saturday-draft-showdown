@@ -117,7 +117,7 @@
 @media (min-width: 900px) {
   .statement-view main { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); column-gap: 48px; }
   .statement-view .statement-summary, .statement-view .matchups, .statement-view .ledger-section,
-  .statement-view #standings, .statement-view #betting-history,
+  .statement-view #standings, .statement-view main > details.board-panel,
   .statement-view [aria-labelledby="settlement-heading"],
   .statement-view [aria-labelledby="offshore-notes-heading"] { grid-column: 1 / -1; }
 }
