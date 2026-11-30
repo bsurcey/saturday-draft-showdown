@@ -105,9 +105,9 @@
   padding-block: 0;
   font-size: .875rem;
 }
-.invest-view .sticky-herb { width: 28px; justify-self: start; }
+.invest-view .sticky-herb { width: 28px; justify-self: center; }
 .invest-view #sticky-active-bets { justify-self: end; text-align: right; }
-.invest-view .sticky-balance-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
+.invest-view .sticky-balance-link { display: inline-flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
 .invest-view .sticky-balance-label { color: var(--muted); font-size: .75rem; }
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
