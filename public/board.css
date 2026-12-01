@@ -276,6 +276,9 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   background: transparent;
 }
 .header-icon:hover { background: rgb(128 128 128 / 16%); }
+/* Bring the glyphs together while keeping separate 44px hit areas. */
+.header-actions > :first-child svg { transform: translateX(4px); }
+.header-actions > :last-child svg { transform: translateX(-4px); }
 .invest-view .header-icon { color: var(--muted); }
 .invest-view .alerts-bell[data-enabled="true"] { color: var(--bright); }
 .alerts-dialog { max-width: 440px; }
