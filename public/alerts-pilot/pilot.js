@@ -6,6 +6,8 @@ const status = document.querySelector('#status');
 const enable = document.querySelector('#enable');
 const test = document.querySelector('#test');
 const disable = document.querySelector('#disable');
+const delayedTest = document.querySelector('#delayed-test');
+const localTest = document.querySelector('#local-test');
 const supported = 'serviceWorker' in navigator && 'PushManager' in window
   && 'Notification' in window;
 
@@ -32,7 +34,7 @@ async function request(action, extra = {}) {
 
 function showControls() {
   enable.hidden = Boolean(subscription);
-  test.hidden = !subscription;
+  test.hidden = delayedTest.hidden = localTest.hidden = !subscription;
   disable.hidden = !subscription;
 }
 
@@ -75,16 +77,31 @@ enable.addEventListener('click', async () => {
   }
 });
 
-test.addEventListener('click', async () => {
-  test.disabled = disable.disabled = true;
-  status.textContent = 'Sending in 8 seconds. You can lock your phone now.';
+async function testPush(delayed) {
+  test.disabled = delayedTest.disabled = localTest.disabled = disable.disabled = true;
+  status.textContent = delayed ? 'Sending in 8 seconds. You can lock your phone now.' : 'Sending push…';
   try {
-    await request('test', { subscription: subscription.toJSON() });
-    status.textContent = 'Test alert sent. Check Notification Center.';
+    await request('test', { subscription: subscription.toJSON(), delayed });
+    status.textContent = 'Push service accepted the alert. Check Notification Center.';
   } catch (error) {
     status.textContent = error.message || 'The test alert couldn’t be sent.';
   } finally {
-    test.disabled = disable.disabled = false;
+    test.disabled = delayedTest.disabled = localTest.disabled = disable.disabled = false;
+  }
+}
+
+test.addEventListener('click', () => testPush(false));
+delayedTest.addEventListener('click', () => testPush(true));
+
+localTest.addEventListener('click', async () => {
+  try {
+    await registration.showNotification('Fripp Offshore', {
+      body: 'This device can display Fripp notifications.',
+      icon: '/app-icon-lime-192.png',
+    });
+    status.textContent = 'Display check requested. Look for the banner or check Notification Center.';
+  } catch {
+    status.textContent = 'This device couldn’t display the notification. Check notification permissions.';
   }
 });
 

@@ -18,9 +18,9 @@
     form { display: grid; gap: 10px; }
     input { min-height: 44px; border-radius: 8px; padding: 8px 12px; font: inherit; }
     #controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    #disable { color: var(--ink); background: transparent; border: 0; padding: 10px; }
+    #disable, #local-test { color: var(--ink); background: transparent; border: 0; padding: 10px; }
   </style>
-  <script type="module" src="/alerts-pilot/pilot.js"></script>
+  <script type="module" src="/alerts-pilot/pilot.js?v=2"></script>
 </head>
 <body>
   <main>
@@ -33,7 +33,9 @@
     </form>
     <div id="controls" hidden>
       <button class="primary" id="enable" type="button">Enable alerts</button>
-      <button class="primary" id="test" type="button" hidden>Send test alert</button>
+      <button class="primary" id="test" type="button" hidden>Send push now</button>
+      <button class="primary" id="delayed-test" type="button" hidden>Test after 8 seconds</button>
+      <button id="local-test" type="button" hidden>Check notification display</button>
       <button id="disable" type="button" hidden>Turn off alerts</button>
     </div>
     <p id="status" role="status" aria-live="polite"></p>

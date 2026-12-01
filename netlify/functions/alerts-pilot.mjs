@@ -6,6 +6,14 @@ import webPush from 'web-push';
 const inviteHash = Buffer.from('6239a6ad6cbacf0b8b7dc28abeeaec3a79ad9cf9a22e3a68eaedb40c8ad8bbf5', 'hex');
 const origin = 'https://sparkling-gumption-3bcec8.netlify.app';
 const keyName = 'vapid';
+const testMessage = JSON.stringify({
+  web_push: 8030,
+  notification: {
+    title: 'Fripp Offshore',
+    body: 'Your private test alert made it.',
+    navigate: origin + '/alerts-pilot/',
+  },
+});
 
 const json = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store' },
@@ -52,9 +60,10 @@ export function makePilotHandler(
     try {
       const keys = await getKeys(openStore());
       if (body.action === 'unlock') return json({ publicKey: keys.publicKey });
-      await wait(8000);
-      await send(body.subscription, '{}', {
-        TTL: 120,
+      if (body.delayed === true) await wait(8000);
+      await send(body.subscription, testMessage, {
+        TTL: 300,
+        urgency: 'high',
         timeout: 5000,
         vapidDetails: { subject: origin, ...keys },
       });
@@ -63,7 +72,13 @@ export function makePilotHandler(
       if ([404, 410].includes(error.statusCode)) {
         return json({ error: 'This device’s subscription expired. Turn alerts off and enable them again.' }, 410);
       }
-      return json({ error: 'The test alert couldn’t be sent. Try again in a moment.' }, 502);
+      let reason;
+      try { reason = JSON.parse(error.body)?.reason; } catch { /* Some push services return plain text. */ }
+      if (reason === 'VapidPkHashMismatch') {
+        return json({ error: 'This device has an old subscription. Turn alerts off and enable them again.' }, 410);
+      }
+      const detail = Number.isInteger(error.statusCode) ? ' (push service HTTP ' + error.statusCode + ')' : '';
+      return json({ error: 'The test alert couldn’t be sent' + detail + '. Try again in a moment.' }, 502);
     }
   };
 }
