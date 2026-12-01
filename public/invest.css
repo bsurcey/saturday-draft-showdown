@@ -87,14 +87,14 @@
   opacity: 0;
   transform: translateY(-100%);
   visibility: hidden;
-  transition: transform 240ms cubic-bezier(.2, .7, .2, 1), opacity 180ms ease, visibility 0s 240ms;
+  transition: transform 160ms cubic-bezier(.45, 0, .8, .4), opacity 140ms ease-in, visibility 0s 160ms;
 }
 .invest-view #board-content[hidden] + .sticky-balance { display: none; }
 .invest-view .sticky-balance.is-visible {
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
-  transition-delay: 0s;
+  transition: transform 300ms cubic-bezier(.16, 1, .3, 1), opacity 180ms ease-out;
 }
 .invest-view .sticky-balance-inner {
   display: grid;
@@ -105,13 +105,27 @@
   padding-block: 0;
   font-size: .875rem;
 }
-.invest-view .sticky-herb { width: 28px; justify-self: center; }
+.invest-view .sticky-herb {
+  width: 28px;
+  justify-self: center;
+  opacity: .65;
+  transform: translateY(-4px) scale(.88);
+  transition: transform 120ms ease-in, opacity 120ms ease-in;
+}
+.invest-view .sticky-balance.is-visible .sticky-herb {
+  opacity: 1;
+  transform: none;
+  transition: transform 240ms cubic-bezier(.2, .8, .25, 1.25) 45ms, opacity 160ms ease-out 45ms;
+}
 .invest-view #sticky-active-bets { justify-self: end; text-align: right; }
 .invest-view .sticky-balance-link { display: inline-flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
 .invest-view .sticky-balance-label { color: var(--muted); font-size: .75rem; }
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
-  .invest-view .sticky-balance { transition: none; }
+  .invest-view .sticky-balance,
+  .invest-view .sticky-balance.is-visible,
+  .invest-view .sticky-herb,
+  .invest-view .sticky-balance.is-visible .sticky-herb { transition: none; }
 }
 
 .invest-view .ledger-title,
