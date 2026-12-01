@@ -163,6 +163,7 @@
   color: var(--muted);
 }
 .invest-view .segments button:hover, .invest-view select:hover { border-color: var(--bright); color: var(--ink); background-color: #252013; }
+.invest-view :is(#game-day, #history-player):focus-visible { border-color: var(--bright); outline: none; }
 .invest-view .segments button[aria-pressed="true"], .invest-view .primary {
   border-color: var(--bright);
   color: #110e08;
