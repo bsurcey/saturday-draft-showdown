@@ -2,10 +2,10 @@ import { getStore } from '@netlify/blobs';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import webPush from 'web-push';
+import { getPushKeys, validSubscription } from '../lib/push.mjs';
 
 const inviteHash = Buffer.from('6239a6ad6cbacf0b8b7dc28abeeaec3a79ad9cf9a22e3a68eaedb40c8ad8bbf5', 'hex');
 const origin = 'https://sparkling-gumption-3bcec8.netlify.app';
-const keyName = 'vapid';
 const testMessage = JSON.stringify({
   web_push: 8030,
   notification: {
@@ -18,25 +18,6 @@ const testMessage = JSON.stringify({
 const json = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store' },
 });
-
-function validSubscription(subscription) {
-  const { endpoint, keys } = subscription ?? {};
-  if (typeof endpoint !== 'string' || endpoint.length > 2048) return false;
-  const url = URL.parse(endpoint);
-  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password || url.hash) return false;
-  const supported = /^(?:[a-z0-9-]+\.)*push\.apple\.com$/i.test(url.hostname)
-    || ['fcm.googleapis.com', 'updates.push.services.mozilla.com'].includes(url.hostname);
-  return supported && /^[A-Za-z0-9_-]{87}$/.test(keys?.p256dh ?? '')
-    && /^[A-Za-z0-9_-]{22}$/.test(keys?.auth ?? '');
-}
-
-async function getKeys(store) {
-  const existing = await store.get(keyName, { type: 'json' });
-  if (existing) return existing;
-  const keys = webPush.generateVAPIDKeys();
-  const saved = await store.setJSON(keyName, keys, { onlyIfNew: true });
-  return saved.modified ? keys : store.get(keyName, { type: 'json' });
-}
 
 export function makePilotHandler(
   openStore = () => getStore({ name: 'fripp-alert-pilot', consistency: 'strong' }),
@@ -58,7 +39,7 @@ export function makePilotHandler(
       return json({ error: 'Enable alerts on this device first.' }, 400);
     }
     try {
-      const keys = await getKeys(openStore());
+      const keys = await getPushKeys(openStore());
       if (body.action === 'unlock') return json({ publicKey: keys.publicKey });
       if (body.delayed === true) await wait(8000);
       await send(body.subscription, testMessage, {

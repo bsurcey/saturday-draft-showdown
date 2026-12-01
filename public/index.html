@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=55">
+  <link rel="stylesheet" href="/board.css?v=56">
   <link rel="stylesheet" href="/statement.css?v=6">
   <link rel="stylesheet" href="/gameday.css?v=4">
   <script>
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=56"></script>
+  <script type="module" src="/board.js?v=57"></script>
 </head>
 <body>
   <header class="masthead">
@@ -54,6 +54,9 @@
         <p class="identity" id="identity" hidden>Playing as <strong id="player-name"></strong></p>
         <a class="help-link how-to-play-link" id="guide-link" href="/how-to-play.html" aria-haspopup="dialog">How to play</a>
         <span class="refresh-label" id="refresh-label">Connecting</span>
+        <button type="button" class="alerts-bell" id="alerts-bell" aria-label="Alerts" aria-haspopup="dialog" hidden>
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        </button>
       </div>
     </div>
   </header>
@@ -70,6 +73,26 @@
       <p id="player-error" role="alert" hidden></p>
       <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
     </form>
+  </dialog>
+  <dialog class="guide-dialog alerts-dialog" id="alerts-dialog" aria-labelledby="alerts-title">
+    <div class="guide-heading">
+      <h2 id="alerts-title" tabindex="-1" autofocus>Alerts</h2>
+      <form method="dialog"><button class="guide-close" type="submit" aria-label="Close alerts">×</button></form>
+    </div>
+    <div class="guide-content">
+      <p id="alerts-status" role="status"></p>
+      <fieldset id="alerts-preferences" hidden>
+        <legend class="sr-only">Choose alerts for this device</legend>
+        <label><span>Bet matched<small>Someone takes the other side of your pick.</small></span><input type="checkbox" role="switch" name="matched"></label>
+        <label><span>Bet settled<small>Your result and net amount when the game goes final.</small></span><input type="checkbox" role="switch" name="settled"></label>
+        <label><span>Game about to start<small>A reminder before a game where you have a matched bet.</small></span><input type="checkbox" role="switch" name="starting"></label>
+        <label><span>Last chance to pick<small>A reminder before picks close if others have picked and you haven’t.</small></span><input type="checkbox" role="switch" name="lastChance"></label>
+      </fieldset>
+      <div class="alerts-actions" id="alerts-actions" hidden>
+        <button class="primary" type="button" id="alerts-save">Enable alerts</button>
+        <button type="button" class="alerts-off" id="alerts-off" hidden>Turn off alerts</button>
+      </div>
+    </div>
   </dialog>
   <dialog class="guide-dialog" id="guide-dialog" aria-labelledby="guide-title">
     <div class="guide-heading">

@@ -1,3 +1,5 @@
+import { setAlertsAvailable } from './alerts.js?v=1';
+
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA' };
 const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA' };
 const $ = (id) => document.getElementById(id);
@@ -629,6 +631,7 @@ function showBoard(name) {
   player = name;
   $('player-name').textContent = name;
   $('identity').hidden = false;
+  setAlertsAvailable(true);
   $('identity-status').hidden = true;
   $('board-content').hidden = false;
   $('board-footer').hidden = false;
@@ -649,6 +652,7 @@ async function checkIdentity() {
     }
     player = undefined;
     $('identity').hidden = true;
+    setAlertsAvailable(false);
     $('identity-status').hidden = true;
     $('board-content').hidden = true;
     $('board-footer').hidden = true;
@@ -662,6 +666,7 @@ async function checkIdentity() {
   } catch (error) {
     player = undefined;
     $('identity').hidden = true;
+    setAlertsAvailable(false);
     $('board-content').hidden = true;
     $('board-footer').hidden = true;
     if (playerDialog.open) playerDialog.close();

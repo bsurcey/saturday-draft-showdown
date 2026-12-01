@@ -16,3 +16,11 @@
   from = "/api/player"
   to = "/.netlify/functions/player"
   status = 200
+
+[functions."send-alerts"]
+  schedule = "*/5 * * * *"
+
+[[redirects]]
+  from = "/api/alerts"
+  to = "/.netlify/functions/alert-settings"
+  status = 200

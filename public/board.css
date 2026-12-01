@@ -264,3 +264,36 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   .history-day-heading, .history-total { padding-inline: 12px; }
   .game-grid { grid-template-columns: 1fr; }
 }
+
+.alerts-bell {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -5px -9px -5px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+}
+.alerts-bell:hover { background: rgb(128 128 128 / 16%); }
+.invest-view .alerts-bell { color: var(--muted); }
+.invest-view .alerts-bell[data-enabled="true"] { color: var(--bright); }
+.alerts-dialog { max-width: 440px; }
+.alerts-dialog fieldset { border: 0; padding: 0; margin: 0; }
+.alerts-dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.alerts-dialog label small { display: block; margin-top: 3px; color: var(--muted); line-height: 1.4; }
+.alerts-dialog input { accent-color: var(--bright); flex: 0 0 auto; width: 23px; height: 23px; margin: 0; }
+.alerts-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.alerts-off { min-height: 44px; background: transparent; border: 0; color: var(--muted); }
+#alerts-status { color: var(--muted); line-height: 1.5; }
+#alerts-status:empty { display: none; }
