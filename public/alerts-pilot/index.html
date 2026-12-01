@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="invest-view">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1c180d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Fripp Alert Test</title>
+  <link rel="manifest" href="/alerts-pilot/pilot.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon-lime.png">
+  <link rel="stylesheet" href="/board.css?v=55">
+  <link rel="stylesheet" href="/invest.css?v=39">
+  <style>
+    main { max-width: 440px; padding: 36px 0; }
+    h1 { margin-bottom: 18px; }
+    p { margin: 16px 0; line-height: 1.5; }
+    form { display: grid; gap: 10px; }
+    input { min-height: 44px; border-radius: 8px; padding: 8px 12px; font: inherit; }
+    #controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    #disable { color: var(--ink); background: transparent; border: 0; padding: 10px; }
+  </style>
+  <script type="module" src="/alerts-pilot/pilot.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Fripp Alert Test</h1>
+    <p id="install-note" hidden>On iPhone, add this page to your Home Screen and open it from there before enabling alerts.</p>
+    <form id="invite-form">
+      <label for="invite">Private invite code</label>
+      <input id="invite" type="password" autocomplete="off" required>
+      <button class="primary" type="submit">Unlock test</button>
+    </form>
+    <div id="controls" hidden>
+      <button class="primary" id="enable" type="button">Enable alerts</button>
+      <button class="primary" id="test" type="button" hidden>Send test alert</button>
+      <button id="disable" type="button" hidden>Turn off alerts</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

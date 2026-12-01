@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "@netlify/blobs": "11.1.12"
+    "@netlify/blobs": "11.1.12",
+    "web-push": "3.6.7"
   }
 }
