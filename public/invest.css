@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@300&display=swap");
+
 .invest-view {
   color-scheme: dark;
   --paper: #110e08;
@@ -134,7 +136,10 @@
 }
 .invest-view .ledger-title, .invest-view .matchups h2 { font-size: clamp(2.25rem, 5vw, 3.25rem); }
 .invest-view .board-panel h2 { font-size: clamp(1.875rem, 4vw, 2.5rem); }
-.invest-view :is(.ledger-title, .matchups h2, .board-panel h2) { font-weight: 200; }
+.invest-view :is(.ledger-title, .matchups h2, .board-panel h2) {
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-weight: 300;
+}
 .invest-view .overview p { font-size: 1rem; line-height: 1.5; letter-spacing: -.015em; }
 .invest-view .balance-panel, .invest-view .board-panel { border-radius: 20px; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: #35322d; }
