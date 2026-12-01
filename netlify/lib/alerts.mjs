@@ -1,7 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { result, stake } from './ledger.mjs';
 
-export const defaults = { matched: true, settled: true, starting: false, lastChance: false };
+export const defaults = { matched: true, settled: true, lastChance: false };
 export const openAlerts = () => getStore({ name: 'fripp-alerts', consistency: 'strong' });
 export const openGames = () => getStore({ name: 'fripp-points', consistency: 'strong' });
 export const readGames = async store => Object.values(await store.get('games-v2', { type: 'json' }) ?? {});
@@ -45,8 +45,6 @@ export function gameAlerts(entry, current, subscriber, now) {
   const pick = side ? pickLabel(game[side].name, side === 'home' ? line : -line) : '';
   const pro = game.league === 'nba' || game.league === 'nfl';
   const opponentTeam = (pro ? 'the ' : '') + game[opposite].name;
-  const basketball = game.league === 'nba' || game.league === 'ncaam';
-  const start = basketball ? 'tipoff' : 'kickoff';
   const name = game.away.name + ' at ' + game.home.name;
   const remaining = Date.parse(current?.start ?? game.start) - now;
   const alerts = [];
@@ -76,22 +74,19 @@ export function gameAlerts(entry, current, subscriber, now) {
       body: 'You’re on ' + pick + ' for ' + amount + '.',
     });
   }
-  if (current?.state === 'pre' && current.timeKnown && remaining > 0 && remaining <= 2 * fiveMinutes) {
-    if (opponents.length && preferences.starting) {
-      alerts.push({
-        type: 'starting',
-        title: (basketball ? '🏀' : '🏈') + ' Almost ' + start,
-        body: 'You’ve got ' + amount + ' on ' + pick + ' against ' + opponentTeam + '.',
-      });
-    }
-    const pickers = Object.keys(picks);
-    if (!side && preferences.lastChance && pickers.length) {
-      alerts.push({
-        type: 'lastChance',
-        title: '⏳ Last call for ' + game.away.name + '–' + game.home.name,
-        body: playerNames(pickers) + (pickers.length === 1 ? ' is' : ' are') + ' already in. Picks lock at ' + start + '.',
-      });
-    }
-  }
   return alerts;
+}
+
+export function dailyPickAlert(entries, current, player, day, now) {
+  const count = entries.filter(({ game, picks }) => {
+    const status = current.get(game.id);
+    return !picks[player] && status?.state === 'pre' && status.timeKnown
+      && status.day === day && Date.parse(status.start) > now;
+  }).length;
+  if (!count) return null;
+  return {
+    type: 'lastChance',
+    title: '⏳ ' + count + (count === 1 ? ' game still open today' : ' games still open today'),
+    body: 'Someone has already picked. Get your picks in before game time.',
+  };
 }
