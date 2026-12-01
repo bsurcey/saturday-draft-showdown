@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@300..700&display=swap");
+
 :root {
   color-scheme: light;
   --ink: #1a1d20;
@@ -10,7 +12,9 @@
   --green: #185844;
   --red: #902d20;
   --leaderboard-row-font-size: .925rem;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   background: var(--paper);
   color: var(--ink);
 }
@@ -181,6 +185,7 @@ button.team:enabled:hover { border-color: #aa5209; }
 .team-logo { width: 23px; height: 23px; object-fit: contain; }
 .team-name { font-weight: 700; }
 .team-name small { font-weight: 600; color: var(--muted); margin-right: 3px; }
+.score, .spread, .game-clock { font-family: var(--font-mono); }
 .score, .spread, .points { font-variant-numeric: tabular-nums; }
 .score { font-weight: 800; }
 .spread { font-weight: 750; min-width: 36px; text-align: right; color: var(--orange); }

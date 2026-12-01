@@ -275,7 +275,10 @@ function renderGame(game) {
     const separator = index ? ' / ' : state ? ' · ' : '';
     return '<span>' + separator + text(network) + '</span>';
   }).join('');
-  const timing = (state ? '<span class="game-status">' + text(state) + '</span>' : '') + networks;
+  const statusText = ['pre', 'live'].includes(game.state)
+    ? text(state).replace(/\b\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+)\b/, '<span class="game-clock">$&</span>')
+    : text(state);
+  const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
   const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
     + '$' + opponents * board.stake : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
   return '<article class="game"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'

@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap");
-
 .invest-view {
   color-scheme: dark;
   --paper: #110e08;
@@ -14,7 +12,6 @@
   --live-win-background: #292e13;
   --live-loss-background: #351713;
   --live-push-background: #211c10;
-  font-family: Figtree, Helvetica, Arial, sans-serif;
 }
 
 .invest-view .masthead {

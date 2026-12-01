@@ -8,7 +8,6 @@
   --orange: #9b3c11;
   --green: #245947;
   --red: #9a3228;
-  --display: Georgia, "Times New Roman", serif;
 }
 
 .gameday-view .header-inner,
@@ -25,7 +24,7 @@
 .gameday-view .brand-logo { border: 1px solid var(--border); border-radius: 50%; background: #fff; }
 .gameday-view .brand {
   color: var(--ink);
-  font: 700 clamp(1.125rem, 3vw, 2rem)/1.05 var(--display);
+  font: 700 clamp(1.125rem, 3vw, 2rem)/1.05 var(--font-sans);
   letter-spacing: -.055em;
 }
 .gameday-view .season-note { margin-top: 6px; color: var(--muted); font-size: .8125rem; }
@@ -42,7 +41,6 @@
   margin-bottom: 16px;
 }
 .gameday-view .ledger-title, .gameday-view h2 {
-  font-family: var(--display);
   font-size: clamp(1.875rem, 4vw, 2.75rem);
   line-height: 1.06;
   letter-spacing: -.055em;
