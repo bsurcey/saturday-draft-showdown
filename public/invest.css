@@ -240,6 +240,8 @@
 }
 
 @media (width > 850px) {
+  .invest-view .statement-value { font-size: clamp(4.0625rem, 11.25vw, 6.25rem); }
+
   .invest-view main {
     container-type: inline-size;
     --game-card-gap: 10px;
