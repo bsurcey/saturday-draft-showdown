@@ -252,7 +252,7 @@
 }
 
 @media (max-width: 600px) {
-  .invest-view .statement-value { font-size: clamp(5.1rem, 20.4vw, 6rem); }
+  .invest-view .statement-value { font-size: clamp(5.865rem, 23.46vw, 6.9rem); }
   .invest-view .segments button { padding-inline: 8px; }
   .invest-view .team { min-height: 44px; }
 }
