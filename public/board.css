@@ -275,10 +275,25 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   color: inherit;
   background: transparent;
 }
-.header-icon:hover { background: rgb(128 128 128 / 16%); }
-/* Bring the glyphs together while keeping separate 44px hit areas. */
-.header-actions > :first-child svg { transform: translateX(4px); }
-.header-actions > :last-child svg { transform: translateX(-4px); }
+/* Center the highlight and icon together within each 44px hit area. */
+.header-icon > svg, .header-icon::before {
+  grid-area: 1 / 1;
+  transform: translateX(var(--header-icon-offset));
+}
+.alerts-bell { --header-icon-offset: 4px; }
+#guide-link { --header-icon-offset: -4px; }
+.header-icon::before {
+  content: "";
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .header-icon:hover::before { background: rgb(128 128 128 / 16%); }
+}
+.header-icon:focus-visible { outline: none; }
+.header-icon:focus-visible::before { outline: 2px solid var(--bright); outline-offset: 1px; }
 .invest-view .header-icon { color: var(--muted); }
 .invest-view .alerts-bell[data-enabled="true"] { color: var(--bright); }
 .alerts-dialog { max-width: 440px; }
