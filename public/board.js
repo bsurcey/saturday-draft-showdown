@@ -219,7 +219,10 @@ function renderTeam(game, side, editable, picked, liveResult) {
   const names = Object.entries(game.picks ?? {}).filter(([, pick]) => pick === side).map(([name]) => name);
   const spread = game.homeLine === null ? null : side === 'home' ? game.homeLine : -game.homeLine;
   const pickStatus = finalPickStatus(game, side, picked);
-  const classes = 'team' + (picked === side ? ' selected' : '') + (pickStatus ? ' ' + pickStatus : '');
+  const selected = picked === side;
+  const classes = 'team' + (selected ? ' selected' : '')
+    + (selected && game.state === 'pre' ? ' pick-pending' : '')
+    + (pickStatus ? ' ' + pickStatus : '');
   const resultLabel = liveResult ? '<span class="sr-only">' + liveResult.label + ' against the spread.</span>'
     : pickStatus ? '<span class="sr-only">Your pick '
     + (pickStatus === 'pick-win' ? 'won' : pickStatus === 'pick-loss' ? 'lost' : 'pushed')
