@@ -298,8 +298,15 @@ function renderGames() {
   const days = [-2, -1, 0, 1, 2].map(offset => shiftDay(board.today, offset));
   if (!days.includes(activeDay)) activeDay = undefined;
   const selectedDay = activeDay ?? board.today;
-  dayInput.replaceChildren(...days.map(day => new Option(formatDay(day), day)));
-  dayInput.value = selectedDay;
+  if (dayInput.options[0]?.value !== days[0]) {
+    const relativeLabels = [null, 'Yesterday', 'Today', 'Tomorrow', null];
+    dayInput.replaceChildren(...days.map((day, index) => {
+      const relative = relativeLabels[index];
+      const label = relative ? relative + ' · ' + formatDay(day, shortDate) : formatDay(day);
+      return new Option(label, day);
+    }));
+  }
+  if (dayInput.value !== selectedDay) dayInput.value = selectedDay;
   const matches = board.games.filter(game => belongsOnActiveBoard(game)
     && localGameDay(game) === selectedDay);
   const byStart = (a, b) => Date.parse(a.start) - Date.parse(b.start);

@@ -172,6 +172,47 @@
 .invest-view .primary { padding-inline: 32px; }
 .invest-view select { padding-inline: 16px 32px; }
 
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .invest-view #game-day,
+  .invest-view #game-day::picker(select) {
+    appearance: base-select;
+  }
+  .invest-view #game-day {
+    align-items: center;
+    gap: 12px;
+    padding-inline: 16px;
+    background-image: none;
+  }
+  .invest-view #game-day::picker-icon {
+    color: var(--muted);
+  }
+  .invest-view #game-day::picker(select) {
+    margin-block: 6px;
+    padding: 4px;
+    background: #28251f;
+    color: var(--ink);
+    border: 1px solid #524c41;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+    font: 500 .9375rem var(--font-sans);
+  }
+  .invest-view #game-day option {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 7px;
+  }
+  .invest-view #game-day option:checked {
+    background: #39352d;
+  }
+  .invest-view #game-day option:is(:hover, :focus-visible) {
+    background: #463f34;
+  }
+  .invest-view #game-day option::checkmark {
+    color: var(--bright);
+  }
+}
+
+
 .invest-view .game { border-radius: 14px; }
 .invest-view .game:has(.game-meta.live) {
   border-color: #59651f;
