@@ -1,4 +1,4 @@
-import { setAlertsAvailable } from './alerts.js?v=1';
+import { setAlertsAvailable } from './alerts.js?v=2';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA' };
 const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA' };

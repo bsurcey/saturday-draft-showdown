@@ -14,10 +14,32 @@ const supported = (!ios || navigator.standalone || matchMedia('(display-mode: st
 let registration;
 let subscription;
 let settings;
+let syncedTimeZone;
+
+function syncAlertTimeZone() {
+  if (!supported || bell.hidden || Notification.permission !== 'granted') return;
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  if (!timeZone || timeZone === syncedTimeZone) return;
+  syncedTimeZone = timeZone;
+  fetch('/api/alerts', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ timeZone }),
+  }).then(response => {
+    if (!response.ok && syncedTimeZone === timeZone) syncedTimeZone = undefined;
+  }).catch(() => {
+    if (syncedTimeZone === timeZone) syncedTimeZone = undefined;
+  });
+}
 
 export function setAlertsAvailable(available) {
   bell.hidden = !available;
+  if (available) syncAlertTimeZone();
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) syncAlertTimeZone();
+});
 
 async function request(method, body) {
   const response = await fetch('/api/alerts', {
@@ -83,7 +105,8 @@ save.addEventListener('click', async () => {
       subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
     }
     const selected = Object.fromEntries(fields.map(field => [field.name, field.checked]));
-    settings = { ...settings, ...await request('PUT', { subscription: subscription.toJSON(), preferences: selected }) };
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    settings = { ...settings, ...await request('PUT', { subscription: subscription.toJSON(), preferences: selected, timeZone }) };
     updateControls();
     status.textContent = 'Alert preferences saved for this device.';
   } catch (error) {

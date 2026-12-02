@@ -77,16 +77,28 @@ export function gameAlerts(entry, current, subscriber, now) {
   return alerts;
 }
 
-export function dailyPickAlert(entries, current, player, day, now) {
-  const count = entries.filter(({ game, picks }) => {
-    const status = current.get(game.id);
-    return !picks[player] && status?.state === 'pre' && status.timeKnown
-      && status.day === day && Date.parse(status.start) > now;
-  }).length;
-  if (!count) return null;
+export function validTimeZone(value) {
+  if (typeof value !== 'string' || !value || value.length > 100) return null;
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
+export function dailyPickAlert(games, player, timeZone, now) {
+  const open = games.filter(game => !game.picks?.[player] && game.state === 'pre'
+    && game.timeKnown && Number.isFinite(game.homeLine) && Date.parse(game.start) > now);
+  if (!open.length) return null;
+  const first = Math.min(...open.map(game => Date.parse(game.start)));
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: validTimeZone(timeZone) ?? 'America/New_York',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'shortGeneric',
+  });
+  const time = formatter.format(new Date(first)).replace(/:00\b/, '').replace(/\sAM\b/, ' a.m.').replace(/\sPM\b/, ' p.m.');
   return {
     type: 'lastChance',
-    title: '⏳ ' + count + (count === 1 ? ' game still open today' : ' games still open today'),
-    body: 'Someone has already picked. Get your picks in before game time.',
+    title: '⏳ ' + open.length + (open.length === 1 ? ' game open' : ' games open'),
+    body: 'First available game starts at ' + time + '.',
   };
 }

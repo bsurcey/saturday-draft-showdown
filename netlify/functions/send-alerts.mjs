@@ -1,17 +1,16 @@
 import webPush from 'web-push';
 import { dailyPickAlert, finalWindow, fiveMinutes, gameAlerts, openAlerts, openGames, opposingCount, readGames } from '../lib/alerts.mjs';
-import { scoreboard, summary } from '../lib/espn.mjs';
+import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { getPushKeys } from '../lib/push.mjs';
 
 const origin = 'https://sparkling-gumption-3bcec8.netlify.app';
 const isFinal = game => ['final', 'void'].includes(game?.state);
-const centralHour = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Chicago', hour: '2-digit', hourCycle: 'h23',
-});
 const deliveryKey = (device, tag) => 'delivery/' + device.id + '/' + tag;
+const reminderLead = 9 * fiveMinutes;
+const minimumLead = 6 * fiveMinutes;
 
-async function currentGames(entries, subscribers, dailyGameIds, now, store) {
+async function currentGames(entries, subscribers, now, store) {
   const games = new Map();
   const pending = [];
   const feeds = new Map();
@@ -26,7 +25,7 @@ async function currentGames(entries, subscribers, dailyGameIds, now, store) {
     const elapsed = now - Date.parse(game.start);
     const interestedInFinal = elapsed >= 0 && Object.entries(picks).some(([player, side]) =>
       settledPlayers.has(player) && opposingCount(picks, side));
-    if (!interestedInFinal && !dailyGameIds.has(game.id)) return;
+    if (!interestedInFinal) return;
 
     const cached = interestedInFinal && await store.get('final/' + game.id, { type: 'json' });
     if (cached) {
@@ -54,6 +53,36 @@ async function currentGames(entries, subscribers, dailyGameIds, now, store) {
   return games;
 }
 
+async function dailySlate(store, entries, day, now) {
+  const key = 'reminder-window/' + day;
+  let start = await store.get(key, { type: 'json' });
+  if (start && start - now < minimumLead) return [];
+
+  const feeds = await Promise.all(Object.keys(leagues).map(league => scoreboard(league, day, day)));
+  const feed = feeds.flat().filter(game => game.day === day);
+  const feedById = new Map(feed.map(game => [game.id, game]));
+  const picked = entries.filter(entry => (feedById.get(entry.game.id)?.day ?? entry.game.day) === day);
+  const pickedNba = new Set(picked.filter(entry => entry.game.league === 'nba').map(entry => entry.game.id));
+  const pickedNbaByDay = new Map([[day, pickedNba]]);
+  const slate = new Map(featured(feed, pickedNbaByDay).map(game => [game.id, game]));
+  for (const entry of picked) {
+    const game = entry.final ?? feedById.get(entry.game.id);
+    if (game) slate.set(game.id, { ...game, picks: entry.picks, homeLine: entry.line });
+  }
+
+  if (!start) {
+    // Keep the opening window tied to the first start even after it disappears from the pick board.
+    const schedule = [...slate.values(), ...featured(feed, pickedNbaByDay, { includeStartedNba: true })];
+    const first = Math.min(...schedule.filter(game => game.timeKnown
+      && ['pre', 'live', 'final'].includes(game.state)).map(game => Date.parse(game.start)));
+    if (!Number.isFinite(first) || first - now > reminderLead) return [];
+    const saved = await store.setJSON(key, first, { onlyIfNew: true });
+    start = saved.modified ? first : await store.get(key, { type: 'json' });
+  }
+  const lead = start - now;
+  return lead >= minimumLead && lead <= reminderLead ? [...slate.values()] : [];
+}
+
 async function deliver(store, keys, device, subject, alert, now, send) {
   const id = deliveryKey(device, subject + '/' + alert.type);
   const receipt = await store.getWithMetadata(id, { type: 'json' });
@@ -69,7 +98,7 @@ async function deliver(store, keys, device, subject, alert, now, send) {
   try {
     await send(current.subscription, JSON.stringify({ web_push: 8030, notification }), {
       timeout: 4000, TTL: alert.type === 'settled' ? 3600 : 300,
-      urgency: alert.type === 'lastChance' ? 'normal' : 'high',
+      urgency: 'high',
       vapidDetails: { subject: origin, ...keys },
     });
   } catch (error) {
@@ -93,22 +122,24 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     Object.keys(picks).length && Date.parse(game.start) >= now - finalWindow);
   const day = dayOf(now);
   const dailySubject = 'daily-' + day;
-  const upcoming = Number(centralHour.format(now)) >= 10
-    ? entries.filter(({ game, final }) => !final && game.day === day && Date.parse(game.start) > now)
-    : [];
   const dailyDevices = (await Promise.all(devices
-    .filter(device => device.preferences.lastChance && upcoming.some(({ picks }) => !picks[device.player]))
+    .filter(device => device.preferences.lastChance)
     .map(async device => {
       const receipt = await store.get(deliveryKey(device, dailySubject + '/lastChance'), { type: 'json' });
       return receipt?.done ? null : device;
     }))).filter(Boolean);
-  const dailyGames = upcoming.filter(({ picks }) => dailyDevices.some(device => !picks[device.player]));
-  const current = await currentGames(entries, devices, new Set(dailyGames.map(({ game }) => game.id)), now, store);
+  const [current, dailyGames] = await Promise.all([
+    currentGames(entries, devices, now, store),
+    dailyDevices.length ? dailySlate(store, entries, day, now).catch(error => {
+      console.warn('Daily pick slate unavailable:', error.name);
+      return [];
+    }) : [],
+  ]);
   const jobs = devices.flatMap(device => entries.flatMap(entry =>
     gameAlerts(entry, current.get(entry.game.id), device, now)
       .map(alert => ({ device, subject: entry.game.id, alert }))));
   for (const device of dailyDevices) {
-    const alert = dailyPickAlert(dailyGames, current, device.player, day, now);
+    const alert = dailyPickAlert(dailyGames, device.player, device.timeZone, now);
     if (alert) jobs.push({ device, subject: dailySubject, alert });
   }
   if (!jobs.length) return;

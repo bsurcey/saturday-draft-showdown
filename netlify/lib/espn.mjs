@@ -352,13 +352,14 @@ function shouldAddBasketballGame(game) {
     || (away.rank && home.divisionOne === true));
 }
 
-export function featured(games, pickedNbaByDay = new Map()) {
+export function featured(games, pickedNbaByDay = new Map(), { includeStartedNba = false } = {}) {
   const groups = Map.groupBy(games, game => game.league + '/' + game.day);
   return [...groups.values()].flatMap(group => {
     const league = group[0].league;
     if (league === 'nba') {
       const picked = pickedNbaByDay.get(group[0].day) ?? new Set();
-      return group.filter(game => !picked.has(game.id) && game.state === 'pre' && game.timeKnown
+      return group.filter(game => !picked.has(game.id) && game.timeKnown
+        && (game.state === 'pre' || (includeStartedNba && ['live', 'final'].includes(game.state)))
         && game.slateScore >= 4)
         .sort((a, b) => b.slateScore - a.slateScore
           || Math.abs(a.homeLine ?? Infinity) - Math.abs(b.homeLine ?? Infinity)

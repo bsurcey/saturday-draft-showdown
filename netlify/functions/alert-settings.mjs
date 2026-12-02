@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { defaults, enrollmentBaseline, openAlerts, openGames, readGames } from '../lib/alerts.mjs';
+import { defaults, enrollmentBaseline, openAlerts, openGames, readGames, validTimeZone } from '../lib/alerts.mjs';
 import { devicePlayer, deviceToken, openDevices } from '../lib/device.mjs';
 import { getPushKeys, validSubscription } from '../lib/push.mjs';
 
@@ -10,7 +10,7 @@ const json = (body, status = 200) => Response.json(body, {
 export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, games = openGames) {
   return async request => {
     const { method, headers } = request;
-    if (!['GET', 'PUT', 'DELETE'].includes(method)) return json({ error: 'Method not allowed.' }, 405);
+    if (!['GET', 'PUT', 'PATCH', 'DELETE'].includes(method)) return json({ error: 'Method not allowed.' }, 405);
     if (method !== 'GET' && headers.get('origin') !== new URL(request.url).origin) {
       return json({ error: 'Open alert settings in Fripp.' }, 403);
     }
@@ -24,6 +24,18 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
       if (method === 'DELETE') {
         await store.delete(key);
         return json({ enabled: false });
+      }
+
+      if (method === 'PATCH') {
+        const body = await request.json().catch(() => null);
+        const timeZone = validTimeZone(body?.timeZone);
+        if (!timeZone) return json({ error: 'Invalid time zone.' }, 400);
+        const current = await store.getWithMetadata(key, { type: 'json' });
+        if (current?.data.player === player && current.data.timeZone !== timeZone) {
+          const saved = await store.setJSON(key, { ...current.data, timeZone }, { onlyIfMatch: current.etag });
+          if (!saved.modified) return json({ error: 'Alert settings changed. Try again.' }, 409);
+        }
+        return new Response(null, { status: 204 });
       }
 
       const saved = await store.get(key, { type: 'json' });
@@ -44,7 +56,8 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
         id: randomUUID(), player, baseline: enrollmentBaseline(await readGames(games()), player, Date.now()),
       };
       const { endpoint, keys: { p256dh, auth } } = body.subscription;
-      await store.setJSON(key, { ...record, preferences, subscription: { endpoint, keys: { p256dh, auth } } });
+      const timeZone = validTimeZone(body.timeZone) ?? record.timeZone ?? null;
+      await store.setJSON(key, { ...record, preferences, timeZone, subscription: { endpoint, keys: { p256dh, auth } } });
       return json({ enabled: true, preferences });
     } catch (error) {
       console.error('Alert settings failed:', error.name);
