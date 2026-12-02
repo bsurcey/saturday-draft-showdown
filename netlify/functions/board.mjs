@@ -66,8 +66,9 @@ async function savePick(request, store, deviceStore, now) {
 
   await change(store, data => {
     if (Date.parse(game.start) <= Date.now()) throw fail('This game has started.', 409);
-    const existing = data[game.id];
-    if (existing?.final) throw fail('Picks are closed for this matchup.', 409);
+    const saved = data[game.id];
+    if (saved?.final) throw fail('Picks are closed for this matchup.', 409);
+    const existing = saved && Object.keys(saved.picks).length ? saved : null;
     const aligned = existing ? alignGame(displayGame, existing.game) : displayGame;
     if (!aligned) throw fail('The matchup changed. Check the board and pick again.', 409);
     const sameOrder = aligned.home.id === displayGame.home.id;
@@ -76,10 +77,15 @@ async function savePick(request, store, deviceStore, now) {
     if (side && (!Number.isFinite(body.line) || line === null || line !== (sameOrder ? body.line : -body.line))) {
       throw fail('The spread changed. Check the updated line and pick again.', 409);
     }
-    if ((existing?.picks[player] ?? null) === side) return data;
+    if ((existing?.picks[player] ?? null) === side && (existing || !saved)) return data;
     const picks = { ...existing?.picks };
     if (side) picks[player] = side;
     else delete picks[player];
+    if (!Object.keys(picks).length) {
+      const next = { ...data };
+      delete next[game.id];
+      return next;
+    }
     const entry = existing ?? { game: aligned, week: currentWeek, line, lockedAt: new Date().toISOString() };
     return { ...data, [game.id]: { ...entry, picks } };
   });
@@ -158,8 +164,16 @@ async function readBoard(request, store, now) {
     if (entry.week !== week && !carriesOver) continue;
     const networks = [game.networks, feedGames.get(entry.game.id)?.networks, entry.game.networks]
       .find(list => list?.length) ?? [];
+    // Older records can retain a locked spread after every pick was cleared.
+    const unlocked = !entry.final && !Object.keys(entry.picks).length
+      && ((game.state === 'pre' && !game.timeKnown)
+        || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now));
     board.set(entry.game.id, {
-      ...game, networks, homeLine: entry.line, lockedAt: entry.lockedAt, picks: entry.picks,
+      ...game,
+      networks,
+      homeLine: unlocked ? alignGame(feedGames.get(game.id), entry.game)?.homeLine ?? null : entry.line,
+      lockedAt: unlocked ? null : entry.lockedAt,
+      picks: entry.picks,
     });
   }
 
