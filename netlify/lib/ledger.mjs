@@ -165,7 +165,7 @@ export function offshoreNotes(transactions, entries) {
     for (const [side, picks] of [['home', home], ['away', away]]) {
       const team = final[side];
       const teamKey = bet.league + ':' + (team.id ?? bet[side]);
-      const total = teams.get(teamKey) ?? { name: team.name ?? bet[side], count: 0, losses: 0 };
+      const total = teams.get(teamKey) ?? { name: team.name ?? bet[side], league: bet.league, count: 0, losses: 0 };
       total.count += picks.size;
       if ((side === 'home' ? bet.homeAmount : -bet.homeAmount) < 0) total.losses += picks.size;
       teams.set(teamKey, total);
@@ -178,15 +178,16 @@ export function offshoreNotes(transactions, entries) {
     const winningTeam = homeWon ? final.home : final.away;
     const winner = winningTeam.name ?? winningTeam.abbr;
     const match = bet.away + ' vs. ' + bet.home;
+    const { league } = bet;
     const names = [...winners].sort();
     const amount = opponents.size * stake;
-    if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, match };
+    if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, match, league };
     if (names.length === 1 && opponents.size > 1 && (!loneWolf || amount > loneWolf.amount)) {
-      loneWolf = { name: names[0], opponents: [...opponents].sort(), amount, match };
+      loneWolf = { name: names[0], opponents: [...opponents].sort(), amount, match, league };
     }
 
     const margin = Math.abs(final.home.score - final.away.score + bet.line);
-    if (!closestCover || margin < closestCover.margin) closestCover = { winner, margin, match };
+    if (!closestCover || margin < closestCover.margin) closestCover = { winner, margin, match, league };
 
     for (const name of opponents) streaks.set(name, 0);
     for (const name of names) {
@@ -199,12 +200,12 @@ export function offshoreNotes(transactions, entries) {
     const homeUnderdog = bet.line > 0;
     const spread = Math.abs(bet.line);
     if (homeUnderdog === homeWon && (!biggestUnderdog || spread > biggestUnderdog.spread)) {
-      biggestUnderdog = { winner, spread, match };
+      biggestUnderdog = { winner, spread, match, league };
     }
     const losingTeam = homeWon ? final.away : final.home;
     if (homeUnderdog === homeWon && winningTeam.score > losingTeam.score
         && (!biggestUpset || spread > biggestUpset.spread)) {
-      biggestUpset = { winner, spread, match };
+      biggestUpset = { winner, spread, match, league };
     }
     for (const name of homeUnderdog ? home : away) {
       const record = underdogs.get(name);
@@ -251,7 +252,7 @@ export function offshoreNotes(transactions, entries) {
     rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     longestStreak, biggestUnderdog, biggestDay, favoriteTeam, popularSport,
     loneWolf, tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
-    mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count },
+    mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count, league: mostBetGame.bet.league },
   };
 }
 
