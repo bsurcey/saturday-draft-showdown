@@ -179,7 +179,12 @@
   min-inline-size: 0;
 }
 .invest-view :is(#game-day, #history-player) {
+  --picker-chevron: linear-gradient(45deg, transparent 42%, var(--muted) 43% 57%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--muted) 43% 57%, transparent 58%);
   border-radius: 12px;
+  background-image: var(--picker-chevron);
+  background-size: 7px 7px;
+  background-position: right 22px center, right 16px center;
 }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -194,7 +199,14 @@
     background-image: none;
   }
   .invest-view :is(#game-day, #history-player)::picker-icon {
-    color: var(--muted);
+    content: "";
+    flex: 0 0 13px;
+    inline-size: 13px;
+    block-size: 9px;
+    background-image: var(--picker-chevron);
+    background-size: 7px 7px;
+    background-position: left center, right center;
+    background-repeat: no-repeat;
   }
   .invest-view :is(#game-day, #history-player)::picker(select) {
     box-sizing: border-box;
