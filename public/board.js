@@ -371,6 +371,7 @@ function renderOffshoreNotes() {
     return;
   }
   const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
+    loneWolf, tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
     mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
   const rows = [
     ['Bets settled', notes.settled.toLocaleString()],
@@ -381,17 +382,27 @@ function renderOffshoreNotes() {
       + (mostBetGame.count === 1 ? ' bet' : ' bets')],
     ['Favorite team to bet on', favoriteTeam && favoriteTeam.name + ' · ' + favoriteTeam.count
       + (favoriteTeam.count === 1 ? ' pick' : ' picks')],
+    ['Team that burned us', losingTeam && losingTeam.name + ' · ' + losingTeam.losses
+      + (losingTeam.losses === 1 ? ' losing pick' : ' losing picks')],
     ['Most frequent matchup', rivalry && rivalry.first + ' & ' + rivalry.second + ' · ' + rivalry.count],
+    ['Rivalry deadlock', tightestRivalry && tightestRivalry.first + ' & ' + tightestRivalry.second + ' · '
+      + tightestRivalry.firstWins + '–' + tightestRivalry.secondWins + ' in ' + tightestRivalry.count + ' bets'],
     ['Most lopsided rivalry', lopsided && (lopsided.firstWins > lopsided.secondWins
       ? lopsided.first + ' over ' + lopsided.second : lopsided.second + ' over ' + lopsided.first)
       + ' · ' + Math.max(lopsided.firstWins, lopsided.secondWins) + '–' + Math.min(lopsided.firstWins, lopsided.secondWins)],
-    ['Biggest day', biggestDay && biggestDay.name + ' · ' + signedMoney(biggestDay.amount),
-      biggestDay && formatDay(biggestDay.day, shortDate)],
-    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match],
+    ['Hot right now', activeStreak && activeStreak.name + ' · ' + activeStreak.count
+      + (activeStreak.count === 1 ? ' straight win' : ' straight wins')],
     ['Longest winning streak', longestStreak && longestStreak.name + ' · ' + longestStreak.count
       + (longestStreak.count === 1 ? ' game' : ' games')],
+    ['Biggest comeback', comeback && comeback.name + ' · ' + signedMoney(comeback.amount) + ' from ' + signedMoney(comeback.low),
+      comeback && 'From the lowest end-of-day balance to ' + signedMoney(comeback.balance) + ' today'],
+    ['Biggest day', biggestDay && biggestDay.name + ' · ' + signedMoney(biggestDay.amount),
+      biggestDay && formatDay(biggestDay.day, shortDate)],
     ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
+    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match],
+    ['Lone wolf', loneWolf && loneWolf.name + ' · $' + loneWolf.amount + ' vs. ' + loneWolf.opponents.join(', '), loneWolf?.match],
     ['Biggest underdog to cover', biggestUnderdog && biggestUnderdog.winner + ' +' + biggestUnderdog.spread, biggestUnderdog?.match],
+    ['Biggest outright upset', biggestUpset && biggestUpset.winner + ' +' + biggestUpset.spread, biggestUpset?.match],
     ['Closest cover', closestCover && closestCover.winner + ' · ' + closestCover.margin
       + (closestCover.margin === 1 ? ' point' : ' points'), closestCover?.match],
   ];
