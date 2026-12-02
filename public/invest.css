@@ -212,34 +212,32 @@
   }
 }
 
-@supports (appearance: base-select) and selector(select:open::picker(select)) and (transition-behavior: allow-discrete) {
+@supports (appearance: base-select) and selector(select:open::picker(select)) {
   @media (prefers-reduced-motion: no-preference) {
     .invest-view :is(#game-day, #history-player)::picker(select) {
       opacity: 0;
-      transform: translateY(-5px) scaleY(.96);
+      transform: translateY(-12px) scaleY(.64);
       transform-origin: center top;
       pointer-events: none;
-      transition: opacity 115ms ease-in, transform 115ms ease-in,
-        display 115ms allow-discrete, overlay 115ms allow-discrete;
+      transition: opacity 210ms ease-in, transform 210ms cubic-bezier(.45, 0, .75, .45),
+        display 210ms allow-discrete, overlay 210ms allow-discrete;
     }
     .invest-view :is(#game-day, #history-player):open::picker(select) {
       opacity: 1;
       transform: none;
       pointer-events: auto;
-      transition: opacity 180ms ease-out, transform 180ms cubic-bezier(.2, .75, .25, 1),
-        display 180ms allow-discrete, overlay 180ms allow-discrete;
-    }
-    @starting-style {
-      .invest-view :is(#game-day, #history-player):open::picker(select) {
-        opacity: 0;
-        transform: translateY(-5px) scaleY(.96);
-      }
+      transition: none;
+      animation: dropdown-unfold 320ms cubic-bezier(.22, .75, .25, 1);
     }
     .invest-view :is(#game-day, #history-player)::picker-icon {
-      transition: rotate 150ms ease-out;
+      transition: rotate 240ms ease-out;
     }
     .invest-view :is(#game-day, #history-player):open::picker-icon {
       rotate: 180deg;
+    }
+    @keyframes dropdown-unfold {
+      from { opacity: .45; transform: translateY(-14px) scaleY(.62); }
+      to { opacity: 1; transform: none; }
     }
   }
 }
