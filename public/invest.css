@@ -185,6 +185,7 @@
   background-image: var(--picker-chevron);
   background-size: 7px 7px;
   background-position: right 22px center, right 16px center;
+  background-repeat: no-repeat;
 }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
