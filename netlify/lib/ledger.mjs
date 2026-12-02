@@ -157,7 +157,6 @@ export function offshoreNotes(transactions, entries) {
   let closestCover = null;
   let biggestUnderdog = null;
   let biggestUpset = null;
-  let loneWolf = null;
   let longestStreak = null;
   const finals = new Map(entries.filter(entry => entry.final).map(entry => [entry.game.id, entry.final]));
   for (const [gameId, { home, away, bet }] of matchups) {
@@ -182,9 +181,6 @@ export function offshoreNotes(transactions, entries) {
     const names = [...winners].sort();
     const amount = opponents.size * stake;
     if (!biggestWin || amount > biggestWin.amount) biggestWin = { names, amount, match, league };
-    if (names.length === 1 && opponents.size > 1 && (!loneWolf || amount > loneWolf.amount)) {
-      loneWolf = { name: names[0], opponents: [...opponents].sort(), amount, match, league };
-    }
 
     const margin = Math.abs(final.home.score - final.away.score + bet.line);
     if (!closestCover || margin < closestCover.margin) closestCover = { winner, margin, match, league };
@@ -251,7 +247,7 @@ export function offshoreNotes(transactions, entries) {
     settled: transactions.length, wagered: transactions.length * stake,
     rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     longestStreak, biggestUnderdog, biggestDay, favoriteTeam, popularSport,
-    loneWolf, tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
     mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count, league: mostBetGame.bet.league },
   };
 }

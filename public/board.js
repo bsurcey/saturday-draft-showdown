@@ -381,7 +381,7 @@ function renderOffshoreNotes() {
     return;
   }
   const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
-    loneWolf, tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
     mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
   const rows = [
     ['Bets settled', notes.settled.toLocaleString()],
@@ -410,7 +410,6 @@ function renderOffshoreNotes() {
       biggestDay && formatDay(biggestDay.day, shortDate)],
     ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
     ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, offshoreMatchDetail(biggestWin)],
-    ['Lone wolf', loneWolf && loneWolf.name + ' · $' + loneWolf.amount + ' vs. ' + loneWolf.opponents.join(', '), offshoreMatchDetail(loneWolf)],
     ['Biggest underdog to cover', biggestUnderdog && biggestUnderdog.winner + ' +' + biggestUnderdog.spread
       + collegeSportSuffix(biggestUnderdog.league), offshoreMatchDetail(biggestUnderdog)],
     ['Biggest outright upset', biggestUpset && biggestUpset.winner + ' +' + biggestUpset.spread
