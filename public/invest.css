@@ -174,7 +174,7 @@
 
 .invest-view .filters > label[for="game-day"],
 .invest-view :is(#game-day, #history-player) {
-  inline-size: 18rem;
+  inline-size: 16rem;
   max-inline-size: 100%;
   min-inline-size: 0;
 }
