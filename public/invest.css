@@ -173,7 +173,7 @@
 .invest-view select { padding-inline: 16px 32px; }
 
 .invest-view :is(#game-day, #history-player) {
-  inline-size: min(14rem, 100%);
+  inline-size: min(17.5rem, 100%);
   border-radius: 12px;
 }
 
