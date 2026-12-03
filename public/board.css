@@ -188,8 +188,8 @@ button.team:enabled:hover { border-color: #aa5209; }
 .score, .spread, .game-clock { font-family: var(--font-mono); }
 .score, .spread, .points { font-variant-numeric: tabular-nums; }
 .score { font-weight: 800; }
-.score.spread-winner { color: var(--green); }
 .spread { font-weight: 750; min-width: 36px; text-align: right; color: var(--orange); }
+.game .teams .team .spread.spread-winner { color: var(--green); }
 .side-players { color: var(--muted); font-size: .78rem; display: block; font-weight: 500; }
 .game-bottom { margin-top: auto; min-height: 40px; padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .8rem; }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }

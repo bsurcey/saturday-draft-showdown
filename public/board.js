@@ -231,9 +231,8 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const content = (team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + resultLabel + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
-    + '<span class="score' + (coveredSpread ? ' spread-winner' : '') + '">'
-    + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
-    + '<span class="spread">' + lineLabel(spread) + '</span>';
+    + '<span class="score">' + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
+    + '<span class="spread' + (coveredSpread ? ' spread-winner' : '') + '">' + lineLabel(spread) + '</span>';
   const liveOutcome = liveResult ? ' data-live-outcome="' + liveResult.outcome + '"' : '';
   if (!editable) return '<div class="' + classes + '"' + liveOutcome + '>' + content + '</div>';
   return '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + game.id
