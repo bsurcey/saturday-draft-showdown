@@ -106,7 +106,8 @@ export function validTimeZone(value) {
 }
 
 export function dailyPickAlert(games, player, timeZone, now) {
-  const open = games.filter(game => !game.picks?.[player] && game.state === 'pre'
+  if (games.some(game => game.picks?.[player])) return null;
+  const open = games.filter(game => game.state === 'pre'
     && game.timeKnown && Number.isFinite(game.homeLine) && Date.parse(game.start) > now);
   if (!open.length) return null;
   const first = Math.min(...open.map(game => Date.parse(game.start)));

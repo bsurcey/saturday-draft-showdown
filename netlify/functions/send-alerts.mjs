@@ -66,8 +66,9 @@ async function dailySlate(store, entries, day, now) {
   const pickedNbaByDay = new Map([[day, pickedNba]]);
   const slate = new Map(featured(feed, pickedNbaByDay).map(game => [game.id, game]));
   for (const entry of picked) {
-    const game = entry.final ?? feedById.get(entry.game.id);
-    if (game) slate.set(game.id, { ...game, picks: entry.picks, homeLine: entry.line });
+    // A saved pick still counts if the score feed is missing its game.
+    const game = entry.final ?? feedById.get(entry.game.id) ?? { state: 'unknown' };
+    slate.set(entry.game.id, { ...game, picks: entry.picks, homeLine: entry.line });
   }
 
   if (!start) {
