@@ -103,9 +103,16 @@ export function matchedPickAlert(opponent, matches) {
     }
     return { type: 'matched', title: '🤝 ' + opponent + ' took ' + opponentTeam, body: stakeCopy };
   }
+  const games = matches.length + ' games';
+  let title = '🤝 You and ' + opponent + ' have action on ' + games;
+  if (matches.every(({ opponentSpread }) => Number.isFinite(opponentSpread) && opponentSpread > 0)) {
+    title = '🤝 ' + opponent + ' took the points in ' + games;
+  } else if (matches.every(({ opponentSpread }) => Number.isFinite(opponentSpread) && opponentSpread < 0)) {
+    title = '🤝 ' + opponent + ' laid the points in ' + games;
+  }
   return {
     type: 'matched',
-    title: '🤝 You and ' + opponent + ' have action on ' + matches.length + ' games',
+    title,
     body: 'You’re on ' + playerList.format(matches.map(match => match.pick)) + '. $' + stake + ' each.',
   };
 }
