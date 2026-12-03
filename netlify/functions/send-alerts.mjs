@@ -1,5 +1,5 @@
 import webPush from 'web-push';
-import { dailyPickAlert, finalWindow, fiveMinutes, gameAlerts, openAlerts, openGames, opposingCount, readGames } from '../lib/alerts.mjs';
+import { dailyPickAlert, finalWindow, fiveMinutes, gameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { getPushKeys } from '../lib/push.mjs';
@@ -86,7 +86,8 @@ async function dailySlate(store, entries, day, now) {
 async function deliver(store, keys, device, subject, alert, now, send) {
   const id = deliveryKey(device, subject + '/' + alert.type);
   const receipt = await store.getWithMetadata(id, { type: 'json' });
-  if (receipt && (receipt.data.done || receipt.data.claimedAt > now - 2 * fiveMinutes)) return;
+  if (receipt?.data.done) return true;
+  if (receipt && receipt.data.claimedAt > now - 2 * fiveMinutes) return false;
   const current = await store.get(device.key, { type: 'json' });
   if (current?.id !== device.id || !current.preferences[alert.type]) return;
   const condition = receipt ? { onlyIfMatch: receipt.etag } : { onlyIfNew: true };
@@ -108,7 +109,35 @@ async function deliver(store, keys, device, subject, alert, now, send) {
       return;
     }
   }
-  await store.setJSON(id, { done: true }, { onlyIfMatch: claim.etag });
+  const completed = await store.setJSON(id, { done: true }, { onlyIfMatch: claim.etag });
+  return completed.modified;
+}
+
+async function deliverMatchedBatch(store, keys, device, opponent, matches, now, send) {
+  const key = 'matched-batch/' + device.id + '/' + opponent;
+  const previous = await store.getWithMetadata(key, { type: 'json' });
+  const { through = 0, pendingUntil } = previous?.data ?? {};
+  const unreported = matches.filter(match => match.at > through);
+  if (!unreported.length) return;
+
+  // Keep a fixed cutoff so a retry and the next batch remain separate.
+  const until = pendingUntil ?? Math.min(...unreported.map(match => match.at)) + fiveMinutes;
+  if (until > now) return;
+  let etag = previous?.etag;
+  if (!pendingUntil) {
+    const saved = await store.setJSON(key, { through, pendingUntil: until },
+      etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+    if (!saved.modified) return;
+    etag = saved.etag;
+  }
+
+  const batch = unreported.filter(match => match.at <= until).sort((a, b) => a.at - b.at);
+  if (batch.length) {
+    const subject = 'matched-' + opponent + '-' + until;
+    const delivered = await deliver(store, keys, device, subject, matchedPickAlert(opponent, batch), now, send);
+    if (!delivered) return;
+  }
+  await store.setJSON(key, { through: until }, { onlyIfMatch: etag });
 }
 
 export async function runAlerts(store, gamesStore, now = Date.now(), send = (...args) => webPush.sendNotification(...args)) {
@@ -135,19 +164,33 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
       return [];
     }) : [],
   ]);
-  const jobs = devices.flatMap(device => entries.flatMap(entry =>
-    gameAlerts(entry, current.get(entry.game.id), device, now)
-      .map(alert => ({ device, subject: entry.game.id, alert }))));
+  const jobs = [];
+  for (const device of devices) {
+    const matchesByOpponent = new Map();
+    for (const entry of entries) {
+      const game = current.get(entry.game.id);
+      for (const alert of gameAlerts(entry, game, device, now)) {
+        jobs.push(keys => deliver(store, keys, device, entry.game.id, alert, now, send));
+      }
+      if (!device.preferences.matched) continue;
+      for (const match of matchedPicks(entry, game, device, now)) {
+        if (!matchesByOpponent.has(match.opponent)) matchesByOpponent.set(match.opponent, []);
+        matchesByOpponent.get(match.opponent).push(match);
+      }
+    }
+    for (const [opponent, matches] of matchesByOpponent) {
+      jobs.push(keys => deliverMatchedBatch(store, keys, device, opponent, matches, now, send));
+    }
+  }
   for (const device of dailyDevices) {
     const alert = dailyPickAlert(dailyGames, device.player, device.timeZone, now);
-    if (alert) jobs.push({ device, subject: dailySubject, alert });
+    if (alert) jobs.push(keys => deliver(store, keys, device, dailySubject, alert, now, send));
   }
   if (!jobs.length) return;
   const keys = await getPushKeys(store);
   for (let index = 0; index < jobs.length; index += 16) {
     if (Date.now() - now > 23_000) break;
-    await Promise.allSettled(jobs.slice(index, index + 16).map(({ device, subject, alert }) =>
-      deliver(store, keys, device, subject, alert, now, send)));
+    await Promise.allSettled(jobs.slice(index, index + 16).map(job => job(keys)));
   }
 }
 

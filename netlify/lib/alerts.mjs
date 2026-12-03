@@ -11,10 +11,6 @@ export const finalWindow = 12 * 60 * 60_000;
 const otherSide = side => side === 'home' ? 'away' : 'home';
 const playerList = new Intl.ListFormat('en-US');
 
-function playerNames(names) {
-  return playerList.format(names.length > 3 ? [...names.slice(0, 2), (names.length - 2) + ' others'] : names);
-}
-
 function pickLabel(team, line) {
   if (!Number.isFinite(line)) return team;
   if (line === 0) return team + ' PK';
@@ -66,15 +62,38 @@ export function gameAlerts(entry, current, subscriber, now) {
     return alerts;
   }
 
-  if (opponents.length && preferences.matched && !baseline.matched.includes(game.id)
-      && remaining >= -fiveMinutes && (!current || ['pre', 'live'].includes(current.state))) {
-    alerts.push({
-      type: 'matched',
-      title: '🤝 ' + playerNames(opponents) + ' took ' + opponentTeam,
-      body: 'You’re on ' + pick + ' for ' + amount + '.',
-    });
-  }
   return alerts;
+}
+
+export function matchedPicks(entry, current, { player, enrolledAt = 0 }, now) {
+  const { game, picks, pickTimes, line } = entry;
+  const side = picks[player];
+  if (!side || !pickTimes || Date.parse(current?.start ?? game.start) < now - 3 * fiveMinutes
+    || !['pre', 'live'].includes(current?.state ?? game.state)) return [];
+  const opposite = otherSide(side);
+  const pick = pickLabel(game[side].name, side === 'home' ? line : -line);
+  const pro = game.league === 'nba' || game.league === 'nfl';
+  const opponentTeam = (pro ? 'the ' : '') + game[opposite].name;
+  const matches = [];
+  for (const [opponent, opponentSide] of Object.entries(picks)) {
+    if (opponentSide !== opposite) continue;
+    const at = Math.max(pickTimes[player] ?? 0, pickTimes[opponent] ?? 0);
+    if (at > enrolledAt && at > now - finalWindow) matches.push({ opponent, at, pick, opponentTeam });
+  }
+  return matches;
+}
+
+export function matchedPickAlert(opponent, matches) {
+  if (matches.length === 1) {
+    const [{ pick, opponentTeam }] = matches;
+    return { type: 'matched', title: '🤝 ' + opponent + ' took ' + opponentTeam,
+      body: 'You’re on ' + pick + ' for $' + stake + '.' };
+  }
+  return {
+    type: 'matched',
+    title: '🤝 ' + opponent + ' matched ' + matches.length + ' bets',
+    body: 'You’re on ' + playerList.format(matches.map(match => match.pick)) + '. $' + stake + ' each.',
+  };
 }
 
 export function validTimeZone(value) {

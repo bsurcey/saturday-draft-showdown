@@ -79,15 +79,21 @@ async function savePick(request, store, deviceStore, now) {
     }
     if ((existing?.picks[player] ?? null) === side && (existing || !saved)) return data;
     const picks = { ...existing?.picks };
-    if (side) picks[player] = side;
-    else delete picks[player];
+    const pickTimes = { ...existing?.pickTimes };
+    if (side) {
+      picks[player] = side;
+      pickTimes[player] = Date.now();
+    } else {
+      delete picks[player];
+      delete pickTimes[player];
+    }
     if (!Object.keys(picks).length) {
       const next = { ...data };
       delete next[game.id];
       return next;
     }
     const entry = existing ?? { game: aligned, week: currentWeek, line, lockedAt: new Date().toISOString() };
-    return { ...data, [game.id]: { ...entry, picks } };
+    return { ...data, [game.id]: { ...entry, picks, pickTimes } };
   });
 
   return json({ saved: true });

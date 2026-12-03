@@ -52,8 +52,10 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
       }
       const preferences = Object.fromEntries(Object.keys(defaults).map(name => [name, body.preferences[name]]));
       const sameSubscription = existing?.subscription.endpoint === body.subscription.endpoint;
+      const enrolledAt = Date.now();
       const record = sameSubscription ? existing : {
-        id: randomUUID(), player, baseline: enrollmentBaseline(await readGames(games()), player, Date.now()),
+        id: randomUUID(), player, enrolledAt,
+        baseline: enrollmentBaseline(await readGames(games()), player, enrolledAt),
       };
       const { endpoint, keys: { p256dh, auth } } = body.subscription;
       const timeZone = validTimeZone(body.timeZone) ?? record.timeZone ?? null;
