@@ -203,7 +203,11 @@ export function makeBoardHandler(openStore = () => getStore({ name: 'fripp-point
   return async request => {
     const now = Date.now();
     try {
-      if (request.method === 'GET') return await readBoard(request, openStore(), now);
+      if (request.method === 'GET') {
+        const player = await devicePlayer(openDeviceStore(), request);
+        if (!player) return json({ error: 'Sign in to open the Fripp board.' }, 401);
+        return await readBoard(request, openStore(), now);
+      }
       if (request.method === 'POST') return await savePick(request, openStore(), openDeviceStore(), now);
       return json({ error: 'Method not allowed.' }, 405);
     } catch (error) {

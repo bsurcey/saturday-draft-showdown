@@ -659,6 +659,10 @@ async function load() {
       render();
       scrollToReminderGame();
     } catch (err) {
+      if (err.status === 401) {
+        await checkIdentity();
+        return;
+      }
       loadError = err.message;
       refreshStatus();
       if (!board) {

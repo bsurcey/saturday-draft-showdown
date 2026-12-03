@@ -6,8 +6,6 @@ const windowMs = 15 * 60_000;
 const maxAttempts = 8;
 const pinKey = player => 'pin/' + player;
 
-// Enable the PIN flow for Brad while he tests it on the live board.
-export const pinPlayers = ['Brad'];
 export const pinMode = async (store, player) => await store.get(pinKey(player)) ? 'enter' : 'create';
 
 export async function checkPin(store, player, pin, mode, now = Date.now()) {

@@ -1,6 +1,5 @@
 import { getStore } from '@netlify/blobs';
 import { players } from './ledger.mjs';
-import { pinPlayers } from './pin.mjs';
 
 const deviceCookieName = '__Host-fripp-device';
 const pinCookieName = '__Host-fripp-pin';
@@ -34,7 +33,7 @@ export async function savedPlayer(store, token) {
 export async function devicePlayer(store, request, name) {
   const token = deviceToken(request);
   const player = name ?? await savedPlayer(store, token);
-  if (!pinPlayers.includes(player)) return player;
+  if (!player) return null;
   const proof = readToken(request, pinCookieName);
   return proof && await store.get(pinSessionKey(proof)) === token ? player : null;
 }
