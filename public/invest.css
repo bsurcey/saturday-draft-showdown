@@ -178,7 +178,7 @@
   max-inline-size: 100%;
   min-inline-size: 0;
 }
-.invest-view :is(#game-day, #history-player) {
+.invest-view :is(#game-day, #history-player, #player) {
   --picker-chevron: linear-gradient(45deg, transparent 42%, var(--muted) 43% 57%, transparent 58%),
     linear-gradient(-45deg, transparent 42%, var(--muted) 43% 57%, transparent 58%);
   border-radius: 12px;
@@ -189,17 +189,17 @@
 }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
-  .invest-view :is(#game-day, #history-player),
-  .invest-view :is(#game-day, #history-player)::picker(select) {
+  .invest-view :is(#game-day, #history-player, #player),
+  .invest-view :is(#game-day, #history-player, #player)::picker(select) {
     appearance: base-select;
   }
-  .invest-view :is(#game-day, #history-player) {
+  .invest-view :is(#game-day, #history-player, #player) {
     align-items: center;
     gap: 12px;
     padding-inline: 16px;
     background-image: none;
   }
-  .invest-view :is(#game-day, #history-player)::picker-icon {
+  .invest-view :is(#game-day, #history-player, #player)::picker-icon {
     content: "";
     flex: 0 0 13px;
     inline-size: 13px;
@@ -207,7 +207,7 @@
     background-color: var(--muted);
     clip-path: polygon(0 22%, 9% 9%, 50% 66%, 91% 9%, 100% 22%, 50% 91%);
   }
-  .invest-view :is(#game-day, #history-player)::picker(select) {
+  .invest-view :is(#game-day, #history-player, #player)::picker(select) {
     box-sizing: border-box;
     inline-size: anchor-size(width);
     margin-block: 6px;
@@ -219,26 +219,30 @@
     box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
     font: 500 .9375rem var(--font-sans);
   }
-  .invest-view :is(#game-day, #history-player) option {
+  .invest-view :is(#game-day, #history-player, #player) option {
     min-height: 44px;
     padding: 8px 16px 8px 12px;
     white-space: normal;
     border-radius: 7px;
   }
-  .invest-view :is(#game-day, #history-player) option:checked {
+  .invest-view #player option {
+    min-height: 38px;
+    padding-block: 6px;
+  }
+  .invest-view :is(#game-day, #history-player, #player) option:checked {
     background: #39352d;
   }
-  .invest-view :is(#game-day, #history-player) option:is(:hover, :focus-visible) {
+  .invest-view :is(#game-day, #history-player, #player) option:is(:hover, :focus-visible) {
     background: #463f34;
   }
-  .invest-view :is(#game-day, #history-player) option::checkmark {
+  .invest-view :is(#game-day, #history-player, #player) option::checkmark {
     color: var(--bright);
   }
 }
 
 @supports (appearance: base-select) and selector(select:open::picker(select)) {
   @media (prefers-reduced-motion: no-preference) {
-    .invest-view :is(#game-day, #history-player)::picker(select) {
+    .invest-view :is(#game-day, #history-player, #player)::picker(select) {
       opacity: 0;
       transform: translateY(-12px) scaleY(.64);
       transform-origin: center top;
@@ -246,17 +250,17 @@
       transition: opacity 210ms ease-in, transform 210ms cubic-bezier(.45, 0, .75, .45),
         display 210ms allow-discrete, overlay 210ms allow-discrete;
     }
-    .invest-view :is(#game-day, #history-player):open::picker(select) {
+    .invest-view :is(#game-day, #history-player, #player):open::picker(select) {
       opacity: 1;
       transform: none;
       pointer-events: auto;
       transition: none;
       animation: dropdown-unfold 320ms cubic-bezier(.22, .75, .25, 1);
     }
-    .invest-view :is(#game-day, #history-player)::picker-icon {
+    .invest-view :is(#game-day, #history-player, #player)::picker-icon {
       transition: rotate 240ms ease-out;
     }
-    .invest-view :is(#game-day, #history-player):open::picker-icon {
+    .invest-view :is(#game-day, #history-player, #player):open::picker-icon {
       rotate: 180deg;
     }
     @keyframes dropdown-unfold {

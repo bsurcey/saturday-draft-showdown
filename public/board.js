@@ -692,7 +692,9 @@ async function checkIdentity() {
     $('board-content').hidden = true;
     $('board-footer').hidden = true;
     nameInput.length = 1;
-    for (const name of identity.players) nameInput.add(new Option(name, name));
+    for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
     nameInput.value = '';
     confirmPlayer.disabled = true;
     confirmPlayer.textContent = 'Continue';
