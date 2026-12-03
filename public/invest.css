@@ -169,7 +169,12 @@
   background-color: #252013;
 }
 .invest-view :is(#game-day, #history-player, #player):focus-visible {
-  outline-color: var(--muted);
+  outline: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .invest-view :is(#game-day, #history-player, #player):focus-visible:not(:open) {
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
 }
 .invest-view :is(#game-day, #history-player, #player):open {
   border-color: var(--bright);
