@@ -153,6 +153,8 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .game { display: flex; flex-direction: column; min-width: 0; }
 .game-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 11px 12px 8px; color: var(--muted); font-size: .8rem; }
 .game-meta strong { color: var(--ink); font-size: .8rem; letter-spacing: .01em; }
+.game-league { flex-shrink: 0; white-space: nowrap; }
+.game-sport-emoji { margin-inline-end: 5px; font-size: .9em; line-height: 1; }
 .live strong { color: #9b301f; }
 /* Keep the first line of whole network names, including their separators. */
 .game-timing {

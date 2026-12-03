@@ -1,6 +1,7 @@
 import { setAlertsAvailable } from './alerts.js?v=2';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA' };
+const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀' };
 const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA' };
 const $ = (id) => document.getElementById(id);
 const nameInput = $('player');
@@ -287,7 +288,9 @@ function renderGame(game) {
   const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
     + '$' + opponents * board.stake : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
-    + '<strong>' + labels[game.league] + '</strong><span class="game-timing">' + timing + '</span></div>'
+    + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">'
+    + sportEmojis[game.league] + '</span>' + labels[game.league] + '</strong>'
+    + '<span class="game-timing">' + timing + '</span></div>'
     + '<div class="teams">'
     + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null, finalOutcome)
     + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null, finalOutcome) + '</div>'
