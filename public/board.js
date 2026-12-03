@@ -735,6 +735,7 @@ $('player-form').addEventListener('submit', async event => {
       body: JSON.stringify({ player: name }),
     }));
     showBoard(identity.player);
+    openGuide();
   } catch (error) {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
@@ -750,7 +751,12 @@ let guideRequest;
 guideLink.addEventListener('click', event => {
   if (typeof guideDialog.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (!guideDialog.open) guideDialog.showModal();
+  openGuide();
+});
+
+function openGuide() {
+  if (typeof guideDialog.showModal !== 'function' || guideDialog.open) return;
+  guideDialog.showModal();
   if (guideRequest) return;
   const status = $('guide-status');
   const fallback = $('guide-fallback');
@@ -768,7 +774,7 @@ guideLink.addEventListener('click', event => {
     fallback.hidden = false;
     guideRequest = undefined;
   });
-});
+}
 
 for (const label of document.querySelectorAll('[data-projected-balance-label]')) {
   label.textContent = projectedBalanceLabel;
