@@ -182,5 +182,6 @@ export function pickReminderAlert(games, player, window, weekday, now) {
     : 'Be the first to pick.';
   const firstGame = open.find(game => Date.parse(game.start) === first);
   if (!firstGame) return null;
-  return { type: 'lastChance', title: label + timing, body, gameId: firstGame.id };
+  const emoji = football ? '🏈' : '🏀';
+  return { type: 'lastChance', title: emoji + ' ' + label + timing, body, gameId: firstGame.id };
 }
