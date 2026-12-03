@@ -203,34 +203,36 @@ function livePickStatus(game, side) {
   };
 }
 
-function finalPickStatus(game, side, picked) {
-  if (picked !== side) return '';
-  if (game.state === 'void') return 'pick-push';
+function finalSpreadOutcome(game) {
+  if (game.state === 'void') return 'push';
   if (game.state !== 'final'
-    || ![game.home.score, game.away.score, game.homeLine].every(Number.isFinite)) return '';
+    || ![game.home.score, game.away.score, game.homeLine].every(Number.isFinite)) return null;
   const margin = game.home.score - game.away.score + game.homeLine;
-  if (margin === 0) return 'pick-push';
-  const winner = margin > 0 ? 'home' : 'away';
-  return winner === side ? 'pick-win' : 'pick-loss';
+  return margin === 0 ? 'push' : margin > 0 ? 'home' : 'away';
 }
 
-function renderTeam(game, side, editable, picked, liveResult) {
+function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const team = game[side];
   const names = Object.entries(game.picks ?? {}).filter(([, pick]) => pick === side).map(([name]) => name);
   const spread = game.homeLine === null ? null : side === 'home' ? game.homeLine : -game.homeLine;
-  const pickStatus = finalPickStatus(game, side, picked);
   const selected = picked === side;
+  const coveredSpread = finalOutcome === side;
+  const pickStatus = selected && finalOutcome
+    ? finalOutcome === 'push' ? 'pick-push' : coveredSpread ? 'pick-win' : 'pick-loss'
+    : '';
   const classes = 'team' + (selected ? ' selected' : '')
     + (selected && game.state === 'pre' ? ' pick-pending' : '')
     + (pickStatus ? ' ' + pickStatus : '');
   const resultLabel = liveResult ? '<span class="sr-only">' + liveResult.label + ' against the spread.</span>'
     : pickStatus ? '<span class="sr-only">Your pick '
     + (pickStatus === 'pick-win' ? 'won' : pickStatus === 'pick-loss' ? 'lost' : 'pushed')
-    + ' against the spread.</span>' : '';
+    + ' against the spread.</span>'
+    : coveredSpread ? '<span class="sr-only">Won against the spread.</span>' : '';
   const content = (team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + resultLabel + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
-    + '<span class="score">' + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
+    + '<span class="score' + (coveredSpread ? ' spread-winner' : '') + '">'
+    + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
     + '<span class="spread">' + lineLabel(spread) + '</span>';
   const liveOutcome = liveResult ? ' data-live-outcome="' + liveResult.outcome + '"' : '';
   if (!editable) return '<div class="' + classes + '"' + liveOutcome + '>' + content + '</div>';
@@ -268,6 +270,7 @@ function renderGame(game) {
   const editable = !!player && open && game.homeLine !== null;
   const opponents = opponentCount(game.picks, player);
   const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
+  const finalOutcome = finalSpreadOutcome(game);
   let state = game.detail;
   if (game.state === 'pre') state = game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD';
   if (game.state === 'live') state = state || 'Live';
@@ -287,8 +290,8 @@ function renderGame(game) {
   return '<article class="game"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong>' + labels[game.league] + '</strong><span class="game-timing">' + timing + '</span></div>'
     + '<div class="teams">'
-    + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null)
-    + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null) + '</div>'
+    + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null, finalOutcome)
+    + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null, finalOutcome) + '</div>'
     + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt && game.state === 'pre' ? ' · Line locked' : '') + '</span>'
     + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
