@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=65">
+  <link rel="stylesheet" href="/board.css?v=66">
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=6">
   <script>
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=70"></script>
+  <script type="module" src="/board.js?v=71"></script>
 </head>
 <body>
   <header class="masthead">
@@ -74,6 +74,17 @@
       <p id="choose-description">Choose your own name. This browser will remember it for future visits.</p>
       <label for="player">Your name</label>
       <select id="player" required autofocus><option value="">Choose your name</option></select>
+      <div class="player-pin-fields" id="player-pin-fields" hidden>
+        <p id="player-pin-help"></p>
+        <label for="player-pin">Four-digit PIN</label>
+        <input id="player-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+          aria-describedby="player-pin-help" disabled>
+        <div class="player-pin-fields" id="player-pin-repeat-fields" hidden>
+          <label for="player-pin-repeat">Confirm PIN</label>
+          <input id="player-pin-repeat" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+            autocomplete="new-password" disabled>
+        </div>
+      </div>
       <p id="player-error" role="alert" hidden></p>
       <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
     </form>

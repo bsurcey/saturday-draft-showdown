@@ -17,7 +17,7 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
 
     try {
       const token = deviceToken(request);
-      const player = await devicePlayer(devices(), token);
+      const player = await devicePlayer(devices(), request);
       if (!player) return json({ error: 'Choose your player name before enabling alerts.' }, 401);
       const store = alerts();
       const key = 'device/' + createHash('sha256').update(token).digest('hex');

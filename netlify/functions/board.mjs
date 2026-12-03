@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs';
-import { devicePlayer, deviceToken, openDevices } from '../lib/device.mjs';
+import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, summary } from '../lib/espn.mjs';
 
@@ -39,7 +39,7 @@ async function savePick(request, store, deviceStore, now) {
   if (!body || !isGameId.test(body.id) || !['home', 'away', null].includes(body.side)) {
     throw fail('Choose a matchup and a side.', 400);
   }
-  const player = await devicePlayer(deviceStore, deviceToken(request));
+  const player = await devicePlayer(deviceStore, request);
   if (!player) throw fail('Confirm your name on this browser before making picks.', 401);
   if (body.player !== player) throw fail('The saved player changed. Check the name before picking again.', 403);
 

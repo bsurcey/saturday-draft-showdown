@@ -1,9 +1,11 @@
-import { deviceCookie, devicePlayer, deviceToken, openDevices } from '../lib/device.mjs';
+import { deviceCookie, devicePlayer, deviceToken, openDevices, pinCookie, pinSessionKey, savedPlayer } from '../lib/device.mjs';
 import { players } from '../lib/ledger.mjs';
+import { checkPin, pinMode, pinPlayers } from '../lib/pin.mjs';
 
-function json(body, status = 200, token) {
-  const headers = { 'Cache-Control': 'no-store' };
-  if (token) headers['Set-Cookie'] = deviceCookie(token);
+function json(body, status = 200, token, proof) {
+  const headers = new Headers({ 'Cache-Control': 'no-store' });
+  if (proof) headers.set('Set-Cookie', pinCookie(proof));
+  else if (token) headers.set('Set-Cookie', deviceCookie(token));
   return Response.json(body, { status, headers });
 }
 
@@ -12,8 +14,12 @@ export function makePlayerHandler(openStore = openDevices) {
     const token = deviceToken(request);
     try {
       if (request.method === 'GET') {
-        const player = await devicePlayer(openStore(), token);
-        return json({ player, players }, 200, token ?? crypto.randomUUID());
+        const store = openStore();
+        const saved = await savedPlayer(store, token);
+        const player = saved && await devicePlayer(store, request, saved);
+        if (player) return json({ player, players }, 200, token);
+        const pinModes = Object.fromEntries(await Promise.all(pinPlayers.map(async name => [name, await pinMode(store, name)])));
+        return json({ player: null, players, pinModes, lockedPlayer: saved }, 200, token ?? crypto.randomUUID());
       }
       if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
       if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
@@ -26,12 +32,25 @@ export function makePlayerHandler(openStore = openDevices) {
       if (!players.includes(body?.player)) return json({ error: 'Choose your name to continue.' }, 400);
 
       const store = openStore();
-      const { modified } = await store.set(token, body.player, { onlyIfNew: true });
-      const player = modified ? body.player : await devicePlayer(store, token);
-      if (player !== body.player) {
-        return json({ player, error: 'This browser already has a player. Reload to continue.' }, 409);
+      const saved = await savedPlayer(store, token);
+      const name = body.player;
+      if (saved && saved !== name) {
+        return json({ error: 'This browser already has a player. Reload to continue.' }, 409);
       }
-      return json({ player }, 200, token);
+      let proof;
+      if (pinPlayers.includes(name)) {
+        const error = await checkPin(store, name, body.pin, body.pinMode);
+        if (error) return json({ error: error.error, pinMode: await pinMode(store, name) }, error.status);
+        proof = crypto.randomUUID();
+      }
+      if (!saved) {
+        const { modified } = await store.set(token, name, { onlyIfNew: true });
+        if (!modified && await savedPlayer(store, token) !== name) {
+          return json({ error: 'This browser already has a player. Reload to continue.' }, 409);
+        }
+      }
+      if (proof) await store.set(pinSessionKey(proof), token);
+      return json({ player: name }, 200, token, proof);
     } catch (error) {
       console.error('Fripp player:', error);
       return json({ error: 'Player lookup is temporarily unavailable. Please try again.' }, 503);

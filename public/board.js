@@ -7,6 +7,10 @@ const $ = (id) => document.getElementById(id);
 const nameInput = $('player');
 const playerDialog = $('player-dialog');
 const confirmPlayer = $('confirm-player');
+const playerPin = $('player-pin');
+const repeatPin = $('player-pin-repeat');
+let pinModes = {};
+let lockedPlayer;
 const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
@@ -718,11 +722,13 @@ async function checkIdentity() {
     for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
       nameInput.add(new Option(name, name));
     }
-    nameInput.value = '';
-    confirmPlayer.disabled = true;
-    confirmPlayer.textContent = 'Continue';
-    $('player-error').hidden = true;
+    pinModes = identity.pinModes ?? {};
+    lockedPlayer = identity.lockedPlayer;
+    nameInput.value = lockedPlayer ?? '';
+    nameInput.disabled = Boolean(lockedPlayer);
+    updatePlayerForm();
     if (!playerDialog.open) playerDialog.showModal();
+    if (lockedPlayer) playerPin.focus();
   } catch (error) {
     player = undefined;
     $('identity').hidden = true;
@@ -738,32 +744,67 @@ async function checkIdentity() {
 
 playerDialog.addEventListener('cancel', event => event.preventDefault());
 $('retry-identity').addEventListener('click', checkIdentity);
-nameInput.addEventListener('change', () => {
-  confirmPlayer.disabled = !nameInput.value;
-  confirmPlayer.textContent = nameInput.value ? 'Continue as ' + nameInput.value : 'Continue';
+function updatePlayerForm() {
+  const name = nameInput.value;
+  const mode = pinModes[name];
+  const create = mode === 'create';
+  $('choose-title').textContent = lockedPlayer ? (create ? 'Set up your PIN' : 'Enter your PIN') : 'Who’s picking?';
+  $('player-pin-fields').hidden = !mode;
+  $('player-pin-repeat-fields').hidden = !create;
+  $('player-pin-help').textContent = create
+    ? 'Create a four-digit PIN so only you can pick under your name. Fripp remembers you here, so you’ll only need the PIN in a new browser or on a new device.'
+    : 'Enter the four-digit PIN you created. If you need help, contact Brad.';
+  playerPin.autocomplete = create ? 'new-password' : 'current-password';
+  playerPin.disabled = !mode;
+  playerPin.required = Boolean(mode);
+  repeatPin.disabled = !create;
+  repeatPin.required = create;
+  playerPin.value = '';
+  repeatPin.value = '';
+  confirmPlayer.disabled = !name;
+  confirmPlayer.textContent = create ? 'Save PIN' : name ? 'Continue as ' + name : 'Continue';
   $('player-error').hidden = true;
-});
+}
+
+nameInput.addEventListener('change', updatePlayerForm);
 
 $('player-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (confirmPlayer.disabled) return;
   const name = nameInput.value;
+  const mode = pinModes[name];
   const errorMessage = $('player-error');
+  if (mode === 'create' && playerPin.value !== repeatPin.value) {
+    errorMessage.textContent = 'Those PINs don’t match. Try again.';
+    errorMessage.hidden = false;
+    repeatPin.focus();
+    return;
+  }
   nameInput.disabled = true;
   confirmPlayer.disabled = true;
   errorMessage.hidden = true;
   try {
-    const identity = await readResponse(await fetch('/api/player', {
+    const response = await fetch('/api/player', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ player: name }),
-    }));
+      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }) }),
+    });
+    if (response.status === 409 && mode) {
+      const conflict = await response.clone().json().catch(() => null);
+      if (conflict?.pinMode && conflict.pinMode !== mode) {
+        pinModes[name] = conflict.pinMode;
+        updatePlayerForm();
+      }
+    }
+    const identity = await readResponse(response);
+    playerPin.value = '';
+    repeatPin.value = '';
     showBoard(identity.player);
-    openGuide();
+    if (!lockedPlayer && mode !== 'enter') openGuide();
   } catch (error) {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
   } finally {
-    nameInput.disabled = false;
+    nameInput.disabled = Boolean(lockedPlayer);
     confirmPlayer.disabled = !nameInput.value;
   }
 });

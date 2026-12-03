@@ -57,6 +57,12 @@ select {
 .player-dialog p { color: var(--muted); line-height: 1.45; }
 .player-dialog label { font-weight: 700; margin-top: 4px; }
 .player-dialog select { width: 100%; min-height: 44px; }
+.player-pin-fields:not([hidden]) { display: grid; gap: 8px; }
+.player-pin-fields input {
+  width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: 1rem;
+}
+.player-pin-fields input:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
 .player-dialog #player-error { color: var(--red); }
 .primary { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 6px; color: var(--white); background: var(--ink); font-weight: 750; }
 .primary:disabled { opacity: .55; }
