@@ -204,10 +204,8 @@
     flex: 0 0 13px;
     inline-size: 13px;
     block-size: 9px;
-    background-image: var(--picker-chevron);
-    background-size: 7px 7px;
-    background-position: left center, right center;
-    background-repeat: no-repeat;
+    background-color: var(--muted);
+    clip-path: polygon(0 22%, 9% 9%, 50% 66%, 91% 9%, 100% 22%, 50% 91%);
   }
   .invest-view :is(#game-day, #history-player)::picker(select) {
     box-sizing: border-box;
