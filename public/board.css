@@ -169,7 +169,9 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   text-align: left; min-height: 40px; padding: 4px 7px; border: 1px solid var(--border); background: #f8f9fa;
   border-radius: 5px; color: var(--ink); width: 100%; font-size: .9rem;
 }
-button.team:enabled:hover { border-color: #aa5209; }
+@media (hover: hover) and (pointer: fine) {
+  button.team:enabled:hover { border-color: #aa5209; }
+}
 .team.selected { background: #fff1e2; border-color: #b85400; }
 .team.selected.pick-loss { background: #fff0ed; border-color: var(--red); }
 .team.selected.pick-loss .spread { color: var(--red); }

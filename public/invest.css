@@ -308,13 +308,15 @@
 .invest-view .team.selected .spread { color: var(--bright); }
 .invest-view .team.selected.pick-loss { background: #351713; border-color: var(--red); }
 .invest-view .team.selected.pick-loss .spread { color: var(--red); }
-.invest-view button.team:enabled:hover { border-color: var(--bright); }
 .invest-view .team.selected:is(.pick-pending, .pick-push, [data-live-outcome="push"]) {
   background: #312e29;
   border-color: #9b9488;
 }
 .invest-view .team.selected:is(.pick-pending, .pick-push, [data-live-outcome="push"]) .spread { color: #f0ece3; }
-.invest-view button.team.selected.pick-pending:enabled:hover { border-color: #b4ada1; }
+@media (hover: hover) and (pointer: fine) {
+  .invest-view button.team:enabled:hover { border-color: var(--bright); }
+  .invest-view button.team.selected.pick-pending:enabled:hover { border-color: #b4ada1; }
+}
 .invest-view .team-name { font-weight: 650; }
 .invest-view .clear { font-weight: 600; }
 

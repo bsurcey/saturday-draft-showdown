@@ -109,7 +109,9 @@
   border-radius: 6px;
 }
 .statement-view .team.selected { background: #35271f; border-color: #826246; }
-.statement-view button.team:enabled:hover { border-color: var(--orange); }
+@media (hover: hover) and (pointer: fine) {
+  .statement-view button.team:enabled:hover { border-color: var(--orange); }
+}
 .statement-view .score { font-size: 1.0625rem; text-align: right; }
 .statement-view .spread { color: var(--muted); }
 .statement-view .team.selected .spread { color: var(--orange); }

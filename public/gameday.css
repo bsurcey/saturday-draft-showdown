@@ -89,7 +89,9 @@
 }
 .gameday-view .team + .team { border-top-color: var(--border); }
 .gameday-view .team.selected { background: #f7e5d4; border-color: #e0ae89; box-shadow: inset 3px 0 var(--bright); }
-.gameday-view button.team:enabled:hover { border-color: var(--bright); }
+@media (hover: hover) and (pointer: fine) {
+  .gameday-view button.team:enabled:hover { border-color: var(--bright); }
+}
 .gameday-view .score { text-align: right; font-size: 1.0625rem; }
 .gameday-view .spread { color: var(--muted); }
 .gameday-view .team.selected .spread { color: var(--orange); }
