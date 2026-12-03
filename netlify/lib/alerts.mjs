@@ -37,32 +37,38 @@ export function gameAlerts(entry, current, subscriber, now) {
   const side = picks[player];
   const opposite = otherSide(side);
   const opponents = side ? Object.keys(picks).filter(name => picks[name] === opposite) : [];
-  const amount = '$' + opponents.length * stake;
-  const pick = side ? pickLabel(game[side].name, side === 'home' ? line : -line) : '';
-  const pro = game.league === 'nba' || game.league === 'nfl';
-  const opponentTeam = (pro ? 'the ' : '') + game[opposite].name;
-  const name = game.away.name + ' at ' + game.home.name;
+  if (!opponents.length || !preferences.settled || baseline.settled.includes(game.id)) return [];
   const remaining = Date.parse(current?.start ?? game.start) - now;
-  const alerts = [];
-  const outcome = current && ['final', 'void'].includes(current.state) ? result(current, line) : null;
-  if (outcome) {
-    if (opponents.length && preferences.settled && !baseline.settled.includes(game.id) && remaining >= -finalWindow) {
-      if (outcome === 'push') {
-        const title = current.state === 'void' ? '🤷 Bet voided' : '🤷 It’s a push';
-        alerts.push({ type: 'settled', title, body: 'No change to your balance from ' + name + '.' });
-      } else {
-        const won = outcome === side;
-        alerts.push({
-          type: 'settled',
-          title: (won ? '💰 You won ' : '📉 You lost ') + amount,
-          body: pick + (won ? ' covered against ' : ' didn’t cover against ') + opponentTeam + '.',
-        });
-      }
-    }
-    return alerts;
+  if (!(remaining >= -finalWindow) || !['final', 'void'].includes(current?.state)) return [];
+  const outcome = result(current, line);
+  if (!outcome) return [];
+
+  const type = 'settled';
+  const amount = '$' + opponents.length * stake;
+  if (current.state === 'void') {
+    const name = game.away.name + ' at ' + game.home.name;
+    return [{ type, title: '🤷 Bet voided', body: 'No change to your balance from ' + name + '.' }];
   }
 
-  return alerts;
+  const spread = side === 'home' ? line : -line;
+  const pick = pickLabel(game[side].name, spread);
+  const margin = current[side].score - current[opposite].score;
+  const winner = margin > 0 ? side : opposite;
+  const score = margin === 0 ? 'The game ended tied.' : game[winner].name + ' won by ' + Math.abs(margin) + '.';
+  if (outcome === 'push') {
+    return [{ type, title: '🤷 It’s a push',
+      body: score + ' You had ' + pick + '. No change to your balance.' }];
+  }
+  if (outcome === side) {
+    return [{ type, title: '💰 Your ticket cashed', body: pick + ' covered. You won ' + amount + '.' }];
+  }
+  if (margin + spread === -0.5) {
+    return [{ type, title: '📉 Lost by the hook',
+      body: score + ' You had ' + pick + ' and lost ' + amount + '.' }];
+  }
+  const pro = game.league === 'nba' || game.league === 'nfl';
+  const opponentTeam = (pro ? 'the ' : '') + game[opposite].name;
+  return [{ type, title: '📉 You lost ' + amount, body: pick + ' didn’t cover against ' + opponentTeam + '.' }];
 }
 
 export function matchedPicks(entry, current, { player, enrolledAt = 0 }, now) {
@@ -71,27 +77,35 @@ export function matchedPicks(entry, current, { player, enrolledAt = 0 }, now) {
   if (!side || !pickTimes || Date.parse(current?.start ?? game.start) < now - 3 * fiveMinutes
     || !['pre', 'live'].includes(current?.state ?? game.state)) return [];
   const opposite = otherSide(side);
-  const pick = pickLabel(game[side].name, side === 'home' ? line : -line);
+  const spread = side === 'home' ? line : -line;
+  const pick = pickLabel(game[side].name, spread);
+  const opponentSpread = -spread;
+  const opponentPick = pickLabel(game[opposite].name, opponentSpread);
   const pro = game.league === 'nba' || game.league === 'nfl';
   const opponentTeam = (pro ? 'the ' : '') + game[opposite].name;
   const matches = [];
   for (const [opponent, opponentSide] of Object.entries(picks)) {
     if (opponentSide !== opposite) continue;
     const at = Math.max(pickTimes[player] ?? 0, pickTimes[opponent] ?? 0);
-    if (at > enrolledAt && at > now - finalWindow) matches.push({ opponent, at, pick, opponentTeam });
+    if (at > enrolledAt && at > now - finalWindow) matches.push({ opponent, at, pick, opponentTeam, opponentPick, opponentSpread });
   }
   return matches;
 }
 
 export function matchedPickAlert(opponent, matches) {
   if (matches.length === 1) {
-    const [{ pick, opponentTeam }] = matches;
-    return { type: 'matched', title: '🤝 ' + opponent + ' took ' + opponentTeam,
-      body: 'You’re on ' + pick + ' for $' + stake + '.' };
+    const [{ pick, opponentTeam, opponentPick, opponentSpread }] = matches;
+    const stakeCopy = 'You’re on ' + pick + ' for $' + stake + '.';
+    if (Number.isFinite(opponentSpread) && opponentSpread !== 0) {
+      const action = opponentSpread > 0 ? ' took the points' : ' laid the points';
+      return { type: 'matched', title: '🤝 ' + opponent + action,
+        body: opponent + ' is on ' + opponentPick + '. ' + stakeCopy };
+    }
+    return { type: 'matched', title: '🤝 ' + opponent + ' took ' + opponentTeam, body: stakeCopy };
   }
   return {
     type: 'matched',
-    title: '🤝 ' + opponent + ' matched ' + matches.length + ' bets',
+    title: '🤝 You and ' + opponent + ' have action on ' + matches.length + ' games',
     body: 'You’re on ' + playerList.format(matches.map(match => match.pick)) + '. $' + stake + ' each.',
   };
 }
