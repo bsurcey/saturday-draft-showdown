@@ -286,7 +286,7 @@ function renderGame(game) {
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
   const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
     + '$' + opponents * board.stake : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
-  return '<article class="game"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
+  return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong>' + labels[game.league] + '</strong><span class="game-timing">' + timing + '</span></div>'
     + '<div class="teams">'
     + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null, finalOutcome)
@@ -650,6 +650,7 @@ async function load() {
       board = next;
       loadError = '';
       render();
+      scrollToReminderGame();
     } catch (err) {
       loadError = err.message;
       refreshStatus();
@@ -663,6 +664,23 @@ async function load() {
   })();
   try { await updating; } finally { updating = undefined; }
 }
+
+function scrollToReminderGame() {
+  const match = /^#pick-((?:nfl|ncaaf|ncaam|nba)(?::|%3A)\d+)$/i.exec(location.hash);
+  if (!match || !player || !board) return;
+  const gameId = decodeURIComponent(match[1]);
+  const game = board.games.find(item => item.id === gameId);
+  if (game) {
+    activeDay = localGameDay(game);
+    renderGames();
+  }
+  const target = $('pick-' + gameId) ?? $('matchups-heading');
+  history.replaceState(history.state, '', location.pathname + location.search);
+  const offset = stickyBalance.offsetHeight;
+  window.scrollBy(0, target.getBoundingClientRect().top - offset - 12);
+}
+
+window.addEventListener('hashchange', scrollToReminderGame);
 
 function showBoard(name) {
   player = name;

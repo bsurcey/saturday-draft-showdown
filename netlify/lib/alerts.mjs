@@ -105,20 +105,61 @@ export function validTimeZone(value) {
   }
 }
 
-export function dailyPickAlert(games, player, timeZone, now) {
+const centralHour = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23',
+});
+const sportLabels = { ncaaf: 'college football', ncaam: 'college hoops', nfl: 'NFL', nba: 'NBA' };
+
+export function pickReminderWindow(game, weekday) {
+  if (weekday !== 0 && weekday !== 6) return 'daily';
+  const hour = Number(centralHour.format(new Date(game.start)));
+  if (hour >= 18) return weekday === 0 ? 'night' : 'primetime';
+  if (hour < (weekday === 6 ? 14 : 15)) return 'early';
+  return weekday === 6 ? 'afternoon' : 'late';
+}
+
+function sundayNightFootball(game, window, weekday) {
+  return weekday === 0 && window === 'night' && game.league === 'nfl'
+    && (game.networks?.includes('NBC') || Number(centralHour.format(new Date(game.start))) >= 19);
+}
+
+function prominence(game, window, weekday) {
+  if (sundayNightFootball(game, window, weekday)) return 3;
+  if (game.home?.rank && game.away?.rank) return 3;
+  if (game.home?.rank || game.away?.rank || game.slateScore >= 6) return 2;
+  return 1;
+}
+
+export function pickReminderAlert(games, player, window, weekday, now) {
   if (games.some(game => game.picks?.[player])) return null;
-  const open = games.filter(game => game.state === 'pre'
-    && game.timeKnown && Number.isFinite(game.homeLine) && Date.parse(game.start) > now);
+  const scheduled = games.filter(game => game.timeKnown
+    && (['live', 'final'].includes(game.state) || (game.state === 'pre' && Number.isFinite(game.homeLine))));
+  const first = Math.min(...scheduled.map(game => Date.parse(game.start)));
+  const lead = first - now;
+  if (lead <= 2 * fiveMinutes || lead > 3 * fiveMinutes) return null;
+
+  const open = scheduled.filter(game => game.state === 'pre' && Date.parse(game.start) >= first);
   if (!open.length) return null;
-  const first = Math.min(...open.map(game => Date.parse(game.start)));
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: validTimeZone(timeZone) ?? 'America/New_York',
-    hour: 'numeric', minute: '2-digit', timeZoneName: 'shortGeneric',
-  });
-  const time = formatter.format(new Date(first)).replace(/:00\b/, '').replace(/\sAM\b/, ' a.m.').replace(/\sPM\b/, ' p.m.');
-  return {
-    type: 'lastChance',
-    title: '⏳ ' + open.length + (open.length === 1 ? ' game open' : ' games open'),
-    body: 'First available game starts at ' + time + '.',
-  };
+  const sports = [...Map.groupBy(open, game => game.league)].map(([league, games]) => ({
+    league, games, prominence: Math.max(...games.map(game => prominence(game, window, weekday))),
+  })).sort((a, b) => b.prominence - a.prominence || b.games.length - a.games.length
+    || a.games[0].start.localeCompare(b.games[0].start) || a.league.localeCompare(b.league));
+  const featured = sports[0];
+  const football = featured.league === 'nfl' || featured.league === 'ncaaf';
+  const nightFootball = featured.games.some(game => sundayNightFootball(game, window, weekday));
+  const windowLabel = window === 'daily' ? '' : ' ' + window;
+  const label = nightFootball ? 'Sunday Night Football' : 'The ' + sportLabels[featured.league] + windowLabel + ' slate';
+  const minutes = Math.ceil(lead / 60_000);
+  const beginsFirst = featured.games.some(game => Date.parse(game.start) === first);
+  const timing = beginsFirst ? (football ? ' kicks off' : ' tips off') + ' in ' + minutes + ' min' : '';
+
+  const names = [...new Set(open.flatMap(game => Object.keys(game.picks ?? {})))];
+  const listed = names.slice(0, 3);
+  if (names.length > 3) listed.push((names.length - 3) + (names.length === 4 ? ' other' : ' others'));
+  const body = names.length
+    ? playerList.format(listed) + (names.length === 1 ? ' is in.' : ' are in.')
+    : 'Be the first to pick.';
+  const firstGame = open.find(game => Date.parse(game.start) === first);
+  if (!firstGame) return null;
+  return { type: 'lastChance', title: label + timing, body, gameId: firstGame.id };
 }
