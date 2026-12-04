@@ -216,7 +216,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   border: 1px solid var(--border); border-radius: 12px;
   box-shadow: 0 6px 20px rgb(0 0 0 / 30%); font-size: .875rem;
 }
-.line-movement-popover h2 { margin: 0 0 8px; font-size: inherit; font-weight: 650; }
+#line-movement-title { margin: 0 0 8px; font-size: inherit; font-weight: 700; }
 .line-movement-values {
   display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0;
 }
