@@ -982,9 +982,9 @@ function positionLineMovement() {
   }
   const below = anchor.bottom + gap;
   const above = anchor.top - height - gap;
-  const placeBelow = below + height <= viewportHeight - edge || above < edge;
-  const top = placeBelow ? below : above;
-  lineMovement.dataset.placement = placeBelow ? 'below' : 'above';
+  const placeAbove = above >= edge;
+  const top = placeAbove ? above : below;
+  lineMovement.dataset.placement = placeAbove ? 'above' : 'below';
   lineMovement.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
   lineMovement.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
 }

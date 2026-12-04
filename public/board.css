@@ -214,7 +214,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   max-height: calc(100% - 16px); overflow: auto; padding: 12px 14px;
   background: var(--white); color: var(--ink);
   border: 1px solid var(--border); border-radius: 12px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 30%); font-size: .875rem;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 65%), 0 3px 8px rgb(0 0 0 / 45%); font-size: .875rem;
 }
 #line-movement-title { margin: 0 0 8px; font-size: inherit; font-weight: 700; }
 .line-movement-values {
