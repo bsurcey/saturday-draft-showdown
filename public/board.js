@@ -1003,12 +1003,20 @@ window.addEventListener('scroll', () => {
   if (lineMovementTrigger) lineMovement.hidePopover();
 }, { passive: true });
 
+// Native outside dismissal can close the popover before the click handler runs.
+let lineMovementAtPointerDown;
+window.addEventListener('pointerdown', () => {
+  lineMovementAtPointerDown = lineMovementTrigger;
+}, { capture: true });
+
 $('games').addEventListener('click', async event => {
+  const previousTrigger = event.detail > 0 ? lineMovementAtPointerDown : undefined;
+  lineMovementAtPointerDown = undefined;
   const details = event.target.closest('button[data-line-details]');
   if (details) {
     event.preventDefault();
-    if (lineMovementTrigger === details) {
-      lineMovement.hidePopover();
+    if (lineMovementTrigger === details || previousTrigger === details) {
+      if (lineMovementTrigger) lineMovement.hidePopover();
     } else if (updateLineMovement(details.dataset.lineDetails)) {
       lineMovementTrigger?.setAttribute('aria-expanded', 'false');
       lineMovementTrigger = details;
@@ -1019,7 +1027,12 @@ $('games').addEventListener('click', async event => {
     return;
   }
   const button = event.target.closest('button[data-game]');
-  if (!button || saving) return;
+  if (!button) return;
+  if (lineMovementTrigger || previousTrigger) {
+    if (lineMovementTrigger) lineMovement.hidePopover();
+    return;
+  }
+  if (saving) return;
   const game = board.games.find(item => item.id === button.dataset.game);
   if (!game || !player) return;
   saveError = '';
