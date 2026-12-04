@@ -226,11 +226,32 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 }
 .line-movement-popover p { margin: 8px 0 0; color: var(--muted); font-size: .75rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .line-movement-popover:popover-open { animation: line-movement-enter 140ms ease-out; }
+  .line-movement-popover {
+    --dropdown-enter-offset: -14px;
+    --dropdown-exit-offset: -12px;
+    opacity: 0;
+    transform: translateY(var(--dropdown-exit-offset)) scaleY(.64);
+    transform-origin: center top;
+    pointer-events: none;
+    transition: opacity 210ms ease-in, transform 210ms cubic-bezier(.45, 0, .75, .45),
+      display 210ms allow-discrete, overlay 210ms allow-discrete;
+  }
+  .line-movement-popover[data-placement="above"] {
+    --dropdown-enter-offset: 14px;
+    --dropdown-exit-offset: 12px;
+    transform-origin: center bottom;
+  }
+  .line-movement-popover:popover-open {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition: none;
+    animation: dropdown-unfold 320ms cubic-bezier(.22, .75, .25, 1);
+  }
 }
-@keyframes line-movement-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes dropdown-unfold {
+  from { opacity: .45; transform: translateY(var(--dropdown-enter-offset, -14px)) scaleY(.62); }
+  to { opacity: 1; transform: none; }
 }
 .cover-margin { margin-inline-start: auto; text-align: end; font-weight: 600; }
 .cover-win { color: var(--green); }

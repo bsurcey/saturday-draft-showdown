@@ -970,7 +970,8 @@ function updateLineMovement(gameId) {
 function positionLineMovement() {
   if (!lineMovementTrigger) return;
   const anchor = lineMovementTrigger.getBoundingClientRect();
-  const { width, height } = lineMovement.getBoundingClientRect();
+  const width = lineMovement.offsetWidth;
+  const height = lineMovement.offsetHeight;
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
   const edge = 8;
@@ -981,7 +982,9 @@ function positionLineMovement() {
   }
   const below = anchor.bottom + gap;
   const above = anchor.top - height - gap;
-  const top = below + height <= viewportHeight - edge || above < edge ? below : above;
+  const placeBelow = below + height <= viewportHeight - edge || above < edge;
+  const top = placeBelow ? below : above;
+  lineMovement.dataset.placement = placeBelow ? 'below' : 'above';
   lineMovement.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
   lineMovement.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
 }
