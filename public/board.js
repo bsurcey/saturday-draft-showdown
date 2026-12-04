@@ -15,6 +15,8 @@ const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const dayInput = $('game-day');
+const lineMovement = $('line-movement-popover');
+let lineMovementTrigger;
 const statementView = document.documentElement.classList.contains('statement-view');
 const investView = document.documentElement.classList.contains('invest-view');
 const balanceSummary = $('statement-summary');
@@ -316,8 +318,8 @@ function renderGame(game) {
     + '$' + opponents * board.stake : locked ? ''
       : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
   const lineDetails = locked ? (status ? ' · ' : '')
-    + '<button class="line-details" type="button" aria-haspopup="dialog" aria-controls="line-movement-dialog"'
-    + ' data-line-details="' + text(game.id) + '">Line locked</button>' : '';
+    + '<button class="line-details" type="button" aria-haspopup="dialog" aria-expanded="false"'
+    + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">Line locked</button>' : '';
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">'
     + sportEmojis[game.league] + '</span>' + labels[game.league] + '</strong>'
@@ -362,10 +364,23 @@ function renderGames() {
   completed.sort((a, b) => byStart(b, a));
 
   const groups = [['Live now', live], ['Upcoming', upcoming], ['Completed', completed]];
+  const focusedLineDetails = lineMovementTrigger && document.activeElement === lineMovementTrigger;
   $('games').innerHTML = groups.filter(([, games]) => games.length)
     .map(([label, games]) => '<section class="game-group"><h3>' + label + '</h3><div class="game-grid">'
       + games.map(renderGame).join('') + '</div></section>').join('')
     || '<p class="empty">No matchups on this board yet.</p>';
+  if (lineMovementTrigger) {
+    const replacement = document.getElementById('pick-' + lineMovementTrigger.dataset.lineDetails)
+      ?.querySelector('[data-line-details]');
+    if (replacement && updateLineMovement(replacement.dataset.lineDetails)) {
+      lineMovementTrigger = replacement;
+      replacement.setAttribute('aria-expanded', 'true');
+      if (focusedLineDetails) replacement.focus({ preventScroll: true });
+      positionLineMovement();
+    } else {
+      lineMovement.hidePopover();
+    }
+  }
 }
 
 function settlementPlan(standings) {
@@ -934,7 +949,7 @@ dayInput.addEventListener('change', () => {
   if (board) renderGames();
 });
 
-function openLineMovement(gameId) {
+function updateLineMovement(gameId) {
   const game = board?.games.find(item => item.id === gameId);
   if (game?.state !== 'pre' || !game.lockedAt || !Number.isFinite(game.homeLine)) return;
 
@@ -949,13 +964,50 @@ function openLineMovement(gameId) {
   const note = $('line-movement-note');
   note.hidden = !pick;
   note.textContent = pick ? 'Your pick still uses ' + locked + '.' : '';
-  $('line-movement-dialog').showModal();
+  return true;
 }
+
+function positionLineMovement() {
+  if (!lineMovementTrigger) return;
+  const anchor = lineMovementTrigger.getBoundingClientRect();
+  const { width, height } = lineMovement.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const edge = 8;
+  const gap = 6;
+  if (anchor.bottom <= 0 || anchor.top >= viewportHeight) {
+    lineMovement.hidePopover();
+    return;
+  }
+  const below = anchor.bottom + gap;
+  const above = anchor.top - height - gap;
+  const top = below + height <= viewportHeight - edge || above < edge ? below : above;
+  lineMovement.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
+  lineMovement.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
+}
+
+lineMovement.addEventListener('beforetoggle', event => {
+  if (event.newState === 'closed') {
+    lineMovementTrigger?.setAttribute('aria-expanded', 'false');
+    lineMovementTrigger = undefined;
+  }
+});
+window.addEventListener('resize', positionLineMovement);
+window.addEventListener('scroll', positionLineMovement, { passive: true });
 
 $('games').addEventListener('click', async event => {
   const details = event.target.closest('button[data-line-details]');
   if (details) {
-    openLineMovement(details.dataset.lineDetails);
+    event.preventDefault();
+    if (lineMovementTrigger === details) {
+      lineMovement.hidePopover();
+    } else if (updateLineMovement(details.dataset.lineDetails)) {
+      lineMovementTrigger?.setAttribute('aria-expanded', 'false');
+      lineMovementTrigger = details;
+      details.setAttribute('aria-expanded', 'true');
+      if (!lineMovement.matches(':popover-open')) lineMovement.showPopover({ source: details });
+      positionLineMovement();
+    }
     return;
   }
   const button = event.target.closest('button[data-game]');

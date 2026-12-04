@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=70">
+  <link rel="stylesheet" href="/board.css?v=71">
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=6">
   <script>
@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=75"></script>
+  <script type="module" src="/board.js?v=76"></script>
 </head>
 <body>
   <header class="masthead">
@@ -120,23 +120,16 @@
       <a class="help-link" id="guide-fallback" href="/how-to-play.html" hidden>Open the guide</a>
     </div>
   </dialog>
-  <dialog class="guide-dialog line-movement-dialog" id="line-movement-dialog" aria-labelledby="line-movement-title">
-    <div class="guide-heading">
-      <h2 id="line-movement-title" tabindex="-1" autofocus>Line movement</h2>
-      <form method="dialog">
-        <button class="guide-close" type="submit" aria-label="Close line movement">×</button>
-      </form>
-    </div>
-    <div class="guide-content">
-      <dl class="line-movement-values">
-        <dt>Fripp locked at</dt>
-        <dd id="line-movement-locked"></dd>
-        <dt>Current market</dt>
-        <dd id="line-movement-current"></dd>
-      </dl>
-      <p id="line-movement-note" hidden></p>
-    </div>
-  </dialog>
+  <div class="line-movement-popover" id="line-movement-popover" popover="auto" role="dialog" aria-labelledby="line-movement-title">
+    <h2 id="line-movement-title"></h2>
+    <dl class="line-movement-values">
+      <dt>Fripp locked at</dt>
+      <dd id="line-movement-locked"></dd>
+      <dt>Current market</dt>
+      <dd id="line-movement-current"></dd>
+    </dl>
+    <p id="line-movement-note" hidden></p>
+  </div>
   <dialog class="guide-dialog" id="balances-help-dialog" aria-labelledby="balances-help-title">
     <div class="guide-heading">
       <h2 id="balances-help-title" tabindex="-1" autofocus>Running balances</h2>

@@ -208,11 +208,30 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   padding: 4px 0; border: 0; background: none; color: var(--orange); font: inherit;
   text-decoration: none; white-space: nowrap;
 }
-.line-movement-dialog { max-width: 340px; }
-.line-movement-values {
-  display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0;
+.line-movement-popover {
+  position: fixed; inset: auto; margin: 0;
+  box-sizing: border-box; width: 224px; max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px); overflow: auto; padding: 12px 14px;
+  background: var(--white); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 30%); font-size: .875rem;
 }
-.line-movement-values dd { margin: 0; font-weight: 650; text-align: end; }
+.line-movement-popover h2 { margin: 0 0 8px; font-size: inherit; font-weight: 650; }
+.line-movement-values {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0;
+}
+.line-movement-values dt { color: var(--muted); }
+.line-movement-values dd {
+  margin: 0; font-weight: 650; text-align: end; font-variant-numeric: tabular-nums;
+}
+.line-movement-popover p { margin: 8px 0 0; color: var(--muted); font-size: .75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .line-movement-popover:popover-open { animation: line-movement-enter 140ms ease-out; }
+}
+@keyframes line-movement-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .cover-margin { margin-inline-start: auto; text-align: end; font-weight: 600; }
 .cover-win { color: var(--green); }
 .cover-loss { color: var(--red); }
