@@ -388,16 +388,16 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRa
 }
 
 export function featured(games, pickedNbaByDay = new Map(),
-  { includeStartedNba = false, netRanks } = {}) {
+  { includeStartedNba = false, netRanks, incompleteSportsDays = [] } = {}) {
   const groups = [...Map.groupBy(games, game => game.league + '/' + game.day).values()];
   const otherSports = new Map();
-  const mixedDays = new Set();
+  const mixedDays = new Set(incompleteSportsDays);
   for (const group of groups) {
     const { league, day } = group[0];
     if (league === 'ncaam') continue;
     const selected = featuredGroup(group, pickedNbaByDay, includeStartedNba);
     otherSports.set(group, selected);
-    if (!netRanks || mixedDays.has(day)) continue;
+    if (mixedDays.has(day)) continue;
     const scheduled = league === 'nba' && !includeStartedNba
       ? [...featuredGroup(group, pickedNbaByDay, true), ...selected] : selected;
     const picked = pickedNbaByDay.get(day);

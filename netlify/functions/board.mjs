@@ -160,11 +160,15 @@ async function readBoard(request, store, now) {
   const candidates = week === currentWeek ? [...feedGames.values()]
     .filter(game => game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
   const netRanks = await basketballNetRankings(candidates);
-  const board = new Map(featured(candidates, pickedNbaByDay, { netRanks }).map(game => [game.id, game]));
+  // Keep the stricter slate until every other-sport feed has confirmed a quiet day.
+  const incompleteSportsDays = todayFeeds.filter(({ league }, index) =>
+    league !== 'ncaam' && feeds[index].status === 'rejected').map(({ day }) => day);
+  const board = new Map(featured(candidates, pickedNbaByDay, { netRanks, incompleteSportsDays })
+    .map(game => [game.id, game]));
 
   for (const entry of entries) {
     const game = gameView(entry, feedGames);
-    if (game.league === 'nba' && !Object.keys(entry.picks).length && !board.has(game.id)) continue;
+    if (['nba', 'ncaam'].includes(game.league) && !Object.keys(entry.picks).length && !board.has(game.id)) continue;
     const carriesOver = week === currentWeek && (
       board.has(game.id) || (game.day >= firstSlateDay && game.day <= lastSlateDay)
       || (!entry.final && game.state === 'live' && game.day < today)

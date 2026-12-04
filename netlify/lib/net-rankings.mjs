@@ -20,7 +20,7 @@ function schoolKey(name) {
 }
 
 export function netRank(ranks, team) {
-  return ranks.get(schoolKey(team.school ?? team.name ?? '')) ?? ranks.get(schoolKey(team.name ?? ''));
+  return ranks?.get(schoolKey(team.school ?? team.name ?? '')) ?? ranks?.get(schoolKey(team.name ?? ''));
 }
 
 export function parseNetRankings(html, now = Date.now()) {
