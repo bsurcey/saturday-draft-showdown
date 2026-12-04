@@ -993,10 +993,15 @@ lineMovement.addEventListener('beforetoggle', event => {
   if (event.newState === 'closed') {
     lineMovementTrigger?.setAttribute('aria-expanded', 'false');
     lineMovementTrigger = undefined;
+  } else {
+    lineMovement.removeAttribute('data-scroll-dismissed');
   }
 });
 window.addEventListener('resize', positionLineMovement);
-window.addEventListener('scroll', positionLineMovement, { passive: true });
+window.addEventListener('scroll', () => {
+  lineMovement.toggleAttribute('data-scroll-dismissed', true);
+  if (lineMovementTrigger) lineMovement.hidePopover();
+}, { passive: true });
 
 $('games').addEventListener('click', async event => {
   const details = event.target.closest('button[data-line-details]');

@@ -236,6 +236,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
     transition: opacity 210ms ease-in, transform 210ms cubic-bezier(.45, 0, .75, .45),
       display 210ms allow-discrete, overlay 210ms allow-discrete;
   }
+  .line-movement-popover[data-scroll-dismissed] { transition: none; }
   .line-movement-popover[data-placement="above"] {
     --dropdown-enter-offset: 14px;
     --dropdown-exit-offset: 12px;
