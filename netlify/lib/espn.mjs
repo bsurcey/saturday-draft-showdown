@@ -173,6 +173,8 @@ function normalizeTeam(competitor, divisionOneTeams) {
   const team = competitor.team ?? {};
   const id = String(team.id ?? competitor.id);
   const rank = Number(competitor.curatedRank?.current);
+  const record = Array.isArray(competitor.records) && competitor.records.find(item =>
+    item?.type === 'total' || item?.name === 'overall')?.summary;
   const logo = /^[a-z0-9:/_.-]+$/i.test(team.logo ?? '') && team.logo?.startsWith('https://a.espncdn.com/')
     ? team.logo : '';
   return {
@@ -181,6 +183,7 @@ function normalizeTeam(competitor, divisionOneTeams) {
     abbr: team.abbreviation ?? team.shortDisplayName ?? competitor.id,
     logo,
     rank: rank > 0 && rank <= 25 ? rank : null,
+    ...(typeof record === 'string' && /^\d+-\d+(?:-\d+)?$/.test(record) && { record }),
     score: parseLine(competitor.score),
     ...(divisionOneTeams && { divisionOne: divisionOneTeams.has(id) }),
   };

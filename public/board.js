@@ -235,6 +235,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     : coveredSpread ? '<span class="sr-only">Won against the spread.</span>' : '';
   const content = (team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
+    + (team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
     + resultLabel + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
     + '<span class="score">' + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
     + '<span class="spread' + (coveredSpread ? ' spread-winner' : '') + '">' + lineLabel(spread) + '</span>';

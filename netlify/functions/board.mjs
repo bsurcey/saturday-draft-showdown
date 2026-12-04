@@ -174,10 +174,13 @@ async function readBoard(request, store, now) {
     const unlocked = !entry.final && !Object.keys(entry.picks).length
       && ((game.state === 'pre' && !game.timeKnown)
         || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now));
+    const feed = alignGame(feedGames.get(game.id), entry.game);
     board.set(entry.game.id, {
       ...game,
+      home: { ...game.home, record: game.home.record ?? feed?.home.record },
+      away: { ...game.away, record: game.away.record ?? feed?.away.record },
       networks,
-      homeLine: unlocked ? alignGame(feedGames.get(game.id), entry.game)?.homeLine ?? null : entry.line,
+      homeLine: unlocked ? feed?.homeLine ?? null : entry.line,
       lockedAt: unlocked ? null : entry.lockedAt,
       picks: entry.picks,
     });
