@@ -2,6 +2,7 @@ import webPush from 'web-push';
 import { finalWindow, fiveMinutes, gameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { alignGame, dayOf, result } from '../lib/ledger.mjs';
+import { basketballNetRankings } from '../lib/net-rankings.mjs';
 import { getPushKeys } from '../lib/push.mjs';
 
 const origin = 'https://sparkling-gumption-3bcec8.netlify.app';
@@ -58,9 +59,10 @@ async function reminderGames(entries, day) {
   const picked = entries.filter(entry => (feedById.get(entry.game.id)?.day ?? entry.game.day) === day);
   const pickedNba = new Set(picked.filter(entry => entry.game.league === 'nba').map(entry => entry.game.id));
   const pickedNbaByDay = new Map([[day, pickedNba]]);
-  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true })
+  const netRanks = await basketballNetRankings(feed);
+  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true, netRanks })
     .filter(game => game.league === 'nba' && ['live', 'final'].includes(game.state));
-  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay)].map(game => [game.id, game]));
+  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { netRanks })].map(game => [game.id, game]));
   for (const entry of picked) {
     // A saved pick still counts if the score feed is missing its game.
     const live = feedById.get(entry.game.id);

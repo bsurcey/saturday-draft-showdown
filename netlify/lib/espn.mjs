@@ -1,4 +1,5 @@
 import { dayOf, shiftDay } from './ledger.mjs';
+import { netRank } from './net-rankings.mjs';
 
 export const leagues = {
   ncaaf: { path: 'football/college-football', group: 80, limit: 10 },
@@ -180,6 +181,7 @@ function normalizeTeam(competitor, divisionOneTeams) {
   return {
     id,
     name: team.shortDisplayName ?? team.displayName ?? competitor.id,
+    ...(team.location && { school: team.location }),
     abbr: team.abbreviation ?? team.shortDisplayName ?? competitor.id,
     logo,
     rank: rank > 0 && rank <= 25 ? rank : null,
@@ -329,7 +331,7 @@ const nationalBasketballNetworks = new Set([
   'FS1', 'FS2', 'CBS SPORTS NETWORK', 'CBSSN', 'TNT', 'TBS', 'TRUTV',
 ]);
 
-function isFeaturedBasketball(game) {
+function isFeaturedBasketball(game, mixedDay, netRanks) {
   const { home, away, homeLine, networks } = game;
   if (home.rank && away.rank) return true;
   if (home.rank || away.rank) {
@@ -337,7 +339,11 @@ function isFeaturedBasketball(game) {
     return opponent.divisionOne === true && (homeLine === null || Math.abs(homeLine) <= 20);
   }
   return Number.isFinite(homeLine) && Math.abs(homeLine) <= 10
-    && networks.some(network => nationalBasketballNetworks.has(network.toUpperCase()));
+    && networks.some(network => nationalBasketballNetworks.has(network.toUpperCase()))
+    && (!mixedDay || [home, away].every(team => {
+      const rank = netRank(netRanks, team);
+      return Number.isInteger(rank) && rank >= 1 && rank <= 75;
+    }));
 }
 
 function shouldAddBasketballGame(game) {
@@ -352,34 +358,54 @@ function shouldAddBasketballGame(game) {
     || (away.rank && home.divisionOne === true));
 }
 
-export function featured(games, pickedNbaByDay = new Map(), { includeStartedNba = false } = {}) {
-  const groups = Map.groupBy(games, game => game.league + '/' + game.day);
-  return [...groups.values()].flatMap(group => {
-    const league = group[0].league;
-    if (league === 'nba') {
-      const picked = pickedNbaByDay.get(group[0].day) ?? new Set();
-      return group.filter(game => !picked.has(game.id) && game.timeKnown
-        && (game.state === 'pre' || (includeStartedNba && ['live', 'final'].includes(game.state)))
-        && game.slateScore >= 4)
-        .sort((a, b) => b.slateScore - a.slateScore
-          || Math.abs(a.homeLine ?? Infinity) - Math.abs(b.homeLine ?? Infinity)
-          || a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
-        .slice(0, Math.max(0, leagues.nba.limit - picked.size));
+function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRanks) {
+  const { league, day } = group[0];
+  if (league === 'nba') {
+    const picked = pickedNbaByDay.get(day) ?? new Set();
+    return group.filter(game => !picked.has(game.id) && game.timeKnown
+      && (game.state === 'pre' || (includeStartedNba && ['live', 'final'].includes(game.state)))
+      && game.slateScore >= 4)
+      .sort((a, b) => b.slateScore - a.slateScore
+        || Math.abs(a.homeLine ?? Infinity) - Math.abs(b.homeLine ?? Infinity)
+        || a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
+      .slice(0, Math.max(0, leagues.nba.limit - picked.size));
+  }
+  const candidates = league === 'ncaam' ? group.filter(game => isFeaturedBasketball(game, mixedDay, netRanks))
+    : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game)
+      || requestedGames.has(game.id) || isProtectedRivalry(game));
+  const picks = candidates.sort((a, b) => {
+    const rank = game => (game.away.rank ? 50 - game.away.rank : 0) + (game.home.rank ? 50 - game.home.rank : 0);
+    return rank(b) - rank(a)
+      || Number(b.homeLine !== null) - Number(a.homeLine !== null)
+      || Math.abs(a.homeLine ?? 999) - Math.abs(b.homeLine ?? 999)
+      || a.start.localeCompare(b.start);
+  }).slice(0, leagues[league].limit);
+  const included = new Set(picks);
+  return [...picks, ...group.filter(game => !included.has(game)
+    && (hasFollowedTeam(game) || requestedGames.has(game.id)
+      || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
+      || shouldAddBasketballGame(game)))];
+}
+
+export function featured(games, pickedNbaByDay = new Map(),
+  { includeStartedNba = false, netRanks } = {}) {
+  const groups = [...Map.groupBy(games, game => game.league + '/' + game.day).values()];
+  const otherSports = new Map();
+  const mixedDays = new Set();
+  for (const group of groups) {
+    const { league, day } = group[0];
+    if (league === 'ncaam') continue;
+    const selected = featuredGroup(group, pickedNbaByDay, includeStartedNba);
+    otherSports.set(group, selected);
+    if (!netRanks || mixedDays.has(day)) continue;
+    const scheduled = league === 'nba' && !includeStartedNba
+      ? [...featuredGroup(group, pickedNbaByDay, true), ...selected] : selected;
+    const picked = pickedNbaByDay.get(day);
+    if ([...scheduled, ...group.filter(game => picked?.has(game.id))].some(game =>
+      game.timeKnown && Number.isFinite(game.homeLine) && ['pre', 'live', 'final'].includes(game.state))) {
+      mixedDays.add(day);
     }
-    const candidates = league === 'ncaam' ? group.filter(isFeaturedBasketball)
-      : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game)
-        || requestedGames.has(game.id) || isProtectedRivalry(game));
-    const picks = candidates.sort((a, b) => {
-      const rank = game => (game.away.rank ? 50 - game.away.rank : 0) + (game.home.rank ? 50 - game.home.rank : 0);
-      return rank(b) - rank(a)
-        || Number(b.homeLine !== null) - Number(a.homeLine !== null)
-        || Math.abs(a.homeLine ?? 999) - Math.abs(b.homeLine ?? 999)
-        || a.start.localeCompare(b.start);
-    }).slice(0, leagues[league].limit);
-    const included = new Set(picks);
-    return [...picks, ...group.filter(game => !included.has(game)
-      && (hasFollowedTeam(game) || requestedGames.has(game.id)
-        || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
-        || shouldAddBasketballGame(game)))];
-  });
+  }
+  return groups.flatMap(group => otherSports.get(group)
+    ?? featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDays.has(group[0].day), netRanks));
 }

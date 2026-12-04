@@ -2,6 +2,7 @@ import { getStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, summary } from '../lib/espn.mjs';
+import { basketballNetRankings } from '../lib/net-rankings.mjs';
 
 const key = 'games-v2';
 const isGameId = /^(ncaaf|ncaam|nfl|nba):\d{1,15}$/;
@@ -156,9 +157,10 @@ async function readBoard(request, store, now) {
     if (!pickedNbaByDay.has(day)) pickedNbaByDay.set(day, new Set());
     pickedNbaByDay.get(day).add(id);
   }
-  const board = new Map(week === currentWeek ? featured([...feedGames.values()]
-    .filter(game => game.day >= firstFeedDay && game.day <= lastFeedDay), pickedNbaByDay)
-    .map(game => [game.id, game]) : []);
+  const candidates = week === currentWeek ? [...feedGames.values()]
+    .filter(game => game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
+  const netRanks = await basketballNetRankings(candidates);
+  const board = new Map(featured(candidates, pickedNbaByDay, { netRanks }).map(game => [game.id, game]));
 
   for (const entry of entries) {
     const game = gameView(entry, feedGames);
