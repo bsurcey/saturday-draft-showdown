@@ -148,6 +148,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .neutral { color: var(--muted); }
 .balance-details { padding: 3px 16px 12px 30px; color: var(--muted); font-size: .875rem; }
 .balance-details p { margin: 4px 0 8px; }
+.balance-details .head-to-head-record { margin-bottom: 12px; }
 .balance-details ul + p { margin-top: 12px; }
 .balance-details ul { margin: 0; padding: 0; list-style: none; }
 .balance-details li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; padding: 7px 0; border-top: 1px solid var(--border); }
@@ -203,6 +204,9 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .game .teams .team .spread.spread-winner { color: var(--green); }
 .side-players { color: var(--muted); font-size: .78rem; display: block; font-weight: 500; }
 .game-bottom { margin-top: auto; min-height: 40px; padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .8rem; }
+.cover-margin { margin-inline-start: auto; text-align: end; font-weight: 600; }
+.cover-win { color: var(--green); }
+.cover-loss { color: var(--red); }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px 17px 12px; }

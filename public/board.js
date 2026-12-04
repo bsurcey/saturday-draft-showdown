@@ -135,7 +135,24 @@ function renderBalances(activePlayers) {
     const live = pair.games.filter(game => !game.settled && game.state === 'live');
     const upcoming = pair.games.filter(game => !game.settled && game.state === 'pre'
       && (game.day === today || game.day === tomorrow)).reverse();
-    const settled = pair.games.filter(game => game.settled && (game.day === today || game.day === yesterday));
+    let wins = 0;
+    let losses = 0;
+    let pushes = 0;
+    const settled = pair.games.filter(game => {
+      if (!game.settled) return false;
+      const points = game.points * perspective;
+      if (points > 0) wins++;
+      else if (points < 0) losses++;
+      else pushes++;
+      return game.day === today || game.day === yesterday;
+    });
+    const record = wins || losses || pushes
+      ? '<p class="head-to-head-record">Head-to-head <span aria-hidden="true">· <strong>'
+        + [wins, losses, pushes].join('–') + '</strong></span><span class="sr-only"> '
+        + wins + (wins === 1 ? ' win, ' : ' wins, ')
+        + losses + (losses === 1 ? ' loss, ' : ' losses, ')
+        + pushes + (pushes === 1 ? ' push' : ' pushes') + '</span></p>'
+      : '';
     const groups = [['Live', live], ['Upcoming', upcoming], ['Settled today and yesterday', settled]]
       .filter(([, games]) => games.length)
       .map(([label, games]) => '<p><strong>' + label + '</strong></p><ul>'
@@ -145,7 +162,7 @@ function renderBalances(activePlayers) {
       + balanceAmount(pair, pair.settled, name)
       + (investView && !live.length ? '<span aria-label="No active wager"></span>'
         : balanceAmount(pair, pair.live, name)) + '</summary>'
-      + '<div class="balance-details">' + (groups || '<p>No live, upcoming, or recently settled bets in this view.</p>')
+      + '<div class="balance-details">' + record + (groups || '<p>No live, upcoming, or recently settled bets in this view.</p>')
       + '</div></details>';
   }).join('');
   target.innerHTML = '<div class="balance-head"><span>Players</span>'
@@ -202,9 +219,13 @@ function livePickStatus(game, side) {
     || ![game.home.score, game.away.score, game.homeLine].every(Number.isFinite)) return null;
   const homeMargin = game.home.score - game.away.score + game.homeLine;
   const margin = side === 'home' ? homeMargin : -homeMargin;
+  const pointsNeeded = Math.floor(-margin) + 1;
   return {
     label: margin > 0 ? 'Winning' : margin < 0 ? 'Losing' : 'Even',
     outcome: margin > 0 ? 'win' : margin < 0 ? 'loss' : 'push',
+    cover: margin > 0 ? 'Covering by ' + margin
+      : margin === 0 ? 'Push if score holds'
+        : 'Needs ' + pointsNeeded + (pointsNeeded === 1 ? ' point' : ' points') + ' to cover',
   };
 }
 
@@ -300,6 +321,7 @@ function renderGame(game) {
     + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null, finalOutcome)
     + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null, finalOutcome) + '</div>'
     + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt && game.state === 'pre' ? ' · Line locked' : '') + '</span>'
+    + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
 }
