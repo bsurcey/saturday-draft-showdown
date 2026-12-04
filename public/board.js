@@ -311,8 +311,13 @@ function renderGame(game) {
     ? text(state).replace(/\b\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+)\b/, '<span class="game-clock">$&</span>')
     : text(state);
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
+  const locked = game.state === 'pre' && game.lockedAt && Number.isFinite(game.homeLine);
   const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
-    + '$' + opponents * board.stake : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
+    + '$' + opponents * board.stake : locked ? ''
+      : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
+  const lineDetails = locked ? (status ? ' · ' : '')
+    + '<button class="line-details" type="button" aria-haspopup="dialog" aria-controls="line-movement-dialog"'
+    + ' data-line-details="' + text(game.id) + '">Line locked</button>' : '';
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">'
     + sportEmojis[game.league] + '</span>' + labels[game.league] + '</strong>'
@@ -320,7 +325,7 @@ function renderGame(game) {
     + '<div class="teams">'
     + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null, finalOutcome)
     + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null, finalOutcome) + '</div>'
-    + '<div class="game-bottom"><span>' + status + (picked && game.lockedAt && game.state === 'pre' ? ' · Line locked' : '') + '</span>'
+    + '<div class="game-bottom"><span>' + status + lineDetails + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
@@ -929,7 +934,30 @@ dayInput.addEventListener('change', () => {
   if (board) renderGames();
 });
 
+function openLineMovement(gameId) {
+  const game = board?.games.find(item => item.id === gameId);
+  if (game?.state !== 'pre' || !game.lockedAt || !Number.isFinite(game.homeLine)) return;
+
+  const pick = game.picks?.[player];
+  const side = pick ?? 'home';
+  const sign = side === 'home' ? 1 : -1;
+  const locked = lineLabel(sign * game.homeLine);
+  $('line-movement-title').textContent = game[side].name;
+  $('line-movement-locked').textContent = locked;
+  $('line-movement-current').textContent = Number.isFinite(game.marketHomeLine)
+    ? lineLabel(sign * game.marketHomeLine) : 'Unavailable';
+  const note = $('line-movement-note');
+  note.hidden = !pick;
+  note.textContent = pick ? 'Your pick still uses ' + locked + '.' : '';
+  $('line-movement-dialog').showModal();
+}
+
 $('games').addEventListener('click', async event => {
+  const details = event.target.closest('button[data-line-details]');
+  if (details) {
+    openLineMovement(details.dataset.lineDetails);
+    return;
+  }
   const button = event.target.closest('button[data-game]');
   if (!button || saving) return;
   const game = board.games.find(item => item.id === button.dataset.game);

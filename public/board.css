@@ -204,6 +204,15 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .game .teams .team .spread.spread-winner { color: var(--green); }
 .side-players { color: var(--muted); font-size: .78rem; display: block; font-weight: 500; }
 .game-bottom { margin-top: auto; min-height: 40px; padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .8rem; }
+.line-details {
+  padding: 4px 0; border: 0; background: none; color: inherit; font: inherit;
+  text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+}
+.line-movement-dialog { max-width: 340px; }
+.line-movement-values {
+  display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0;
+}
+.line-movement-values dd { margin: 0; font-weight: 650; text-align: end; }
 .cover-margin { margin-inline-start: auto; text-align: end; font-weight: 600; }
 .cover-win { color: var(--green); }
 .cover-loss { color: var(--red); }
