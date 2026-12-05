@@ -255,10 +255,11 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   from { opacity: .45; transform: translateY(var(--dropdown-enter-offset, -14px)) scaleY(.62); }
   to { opacity: 1; transform: none; }
 }
-.cover-margin { margin-inline-start: auto; text-align: end; font-weight: 600; }
+.cover-margin { margin-inline-start: auto; text-align: end; }
 .cover-win { color: var(--green); }
 .cover-loss { color: var(--red); }
-.clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }
+.clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; white-space: nowrap; }
+.game-bottom :is(.clear, .line-details, .cover-margin) { font-weight: 750; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px var(--panel-heading-inset) 12px; }
 :root:not(.statement-view) .matchups .overview {
