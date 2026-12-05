@@ -49,24 +49,24 @@
 }
 
 .invest-view.green-charcoal {
-  --paper: #101412;
-  --white: #1b201e;
-  --muted: #cdd4d1;
-  --border: #4b5551;
-  --surface-border: #383f3c;
-  --table-heading: #282f2c;
-  --row-hover: #262d2a;
-  --notice-surface: #2e3833;
-  --control-active: #262c2a;
-  --menu-surface: #272e2b;
-  --menu-border: #515b57;
-  --menu-selected: #394541;
-  --menu-hover: #434f4a;
-  --team-surface: #242c29;
-  --neutral-pick: #2d3833;
-  --neutral-pick-border: #929f9a;
-  --neutral-pick-text: #eaf0ee;
-  --neutral-pick-hover-border: #b8c3bf;
+  --paper: #101415;
+  --white: #1b2021;
+  --muted: #cdd4d5;
+  --border: #4b5556;
+  --surface-border: #383f40;
+  --table-heading: #282f30;
+  --row-hover: #262d2e;
+  --notice-surface: #2e3839;
+  --control-active: #262c2d;
+  --menu-surface: #272e2f;
+  --menu-border: #515b5c;
+  --menu-selected: #394546;
+  --menu-hover: #434f50;
+  --team-surface: #242c2d;
+  --neutral-pick: #2d3839;
+  --neutral-pick-border: #929fa0;
+  --neutral-pick-text: #eaf0f1;
+  --neutral-pick-hover-border: #b8c3c4;
 }
 
 .invest-view .masthead {
