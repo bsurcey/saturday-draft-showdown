@@ -471,11 +471,12 @@ function renderOffshoreNotes() {
   const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
     mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
+  const sportNames = { ...labels, nfl: 'Pro football', nba: 'Pro basketball' };
   const rows = [
     ['Bets settled', notes.settled.toLocaleString()],
     ['Total wagered', '$' + notes.wagered.toLocaleString()],
-    ['Most popular sport', popularSport && sportEmojis[popularSport.league] + ' · '
-      + Math.round(popularSport.count / notes.settled * 100) + '%', popularSport && labels[popularSport.league]],
+    ['Most popular sport', popularSport && sportNames[popularSport.league] + ' · '
+      + Math.round(popularSport.count / notes.settled * 100) + '%'],
     ['Most-bet game', mostBetGame && mostBetGame.match + ' · ' + mostBetGame.count
       + (mostBetGame.count === 1 ? ' bet' : ' bets') + offshoreSportSuffix(mostBetGame.league)],
     ['Favorite team to bet on', favoriteTeam && offshoreTeamName(favoriteTeam.name, favoriteTeam.abbr, favoriteTeam.league) + ' · ' + favoriteTeam.count
