@@ -273,10 +273,6 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   background: transparent; color: var(--muted);
 }
 .panel-info:hover { color: var(--ink); }
-.panel-info span {
-  display: grid; place-items: center; width: 18px; height: 18px;
-  border: 1px solid currentColor; border-radius: 50%; font-size: .75rem; font-weight: 700; line-height: 1;
-}
 .panel-help-content { margin: 0; }
 .panel-help-content dt { font-weight: 700; }
 .panel-help-content dd { margin: 4px 0 0; color: var(--muted); line-height: 1.5; }
