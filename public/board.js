@@ -617,7 +617,7 @@ function nightlyRecap(pairs, day, name) {
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const finish = total ? (total > 0 ? 'up $' : 'down $') + Math.abs(total) : 'even';
-  return 'Last night you went ' + record + ' and finished ' + finish + '.';
+  return 'Yesterday you went ' + record + ' and finished ' + finish + '.';
 }
 
 function renderBalanceSummary() {
