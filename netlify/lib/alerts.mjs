@@ -104,7 +104,7 @@ export function matchedPickAlert(opponent, matches) {
     return { type: 'matched', title: '🤝 ' + opponent + ' took ' + opponentTeam, body: stakeCopy };
   }
   const games = matches.length + ' games';
-  let title = '🤝 You and ' + opponent + ' have action on ' + games;
+  let title = '🤝 ' + opponent + ' picked against you in ' + games;
   if (matches.every(({ opponentSpread }) => Number.isFinite(opponentSpread) && opponentSpread > 0)) {
     title = '🤝 ' + opponent + ' took the points in ' + games;
   } else if (matches.every(({ opponentSpread }) => Number.isFinite(opponentSpread) && opponentSpread < 0)) {
@@ -113,7 +113,7 @@ export function matchedPickAlert(opponent, matches) {
   return {
     type: 'matched',
     title,
-    body: 'You’re on ' + playerList.format(matches.map(match => match.pick)) + '. $' + stake + ' each.',
+    body: opponent + ' is on ' + playerList.format(matches.map(match => match.opponentPick)) + '. $' + stake + ' each.',
   };
 }
 
