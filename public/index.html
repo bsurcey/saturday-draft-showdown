@@ -36,14 +36,14 @@
       const theme = params.get('theme');
       if (theme === 'green') {
         document.documentElement.classList.add('green-charcoal');
-        document.querySelector('meta[name="theme-color"]').content = '#1b201d';
+        document.querySelector('meta[name="theme-color"]').content = '#1b201e';
       } else if (theme !== 'warm') {
         document.documentElement.classList.add('cool-charcoal');
         document.querySelector('meta[name="theme-color"]').content = '#1b1e22';
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=68';
+      stylesheet.href = '/invest.css?v=69';
       document.head.append(stylesheet);
     }
   </script>
