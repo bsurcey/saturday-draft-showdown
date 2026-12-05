@@ -305,7 +305,7 @@
     color: var(--ink);
     border: 1px solid var(--menu-border);
     border-radius: 12px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+    box-shadow: var(--popup-shadow);
     font: 500 .9375rem var(--font-sans);
   }
   .invest-view :is(#game-day, #history-player, #player) option {
