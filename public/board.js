@@ -201,32 +201,42 @@ function renderBalances(activePlayers) {
     + '</div>' + rows;
 }
 
-let historyChartPoints = [];
+let historyChartDays = [];
 
 function updateHistoryChart(groups, pairs, name, today) {
   historyChart.hidden = true;
-  historyChartPoints = [];
+  historyChartDays = [];
   if (player !== 'Brad') return;
 
-  const totals = new Map();
+  const gamesByDay = new Map();
   // An unsettled matchup gets a date marker, but contributes nothing to the balance.
   for (const pair of pairs) {
     if (pair.first !== name && pair.second !== name) continue;
     for (const game of pair.games) {
-      if (game.day <= today) totals.set(game.day, 0);
+      if (game.day <= today && !gamesByDay.has(game.day)) gamesByDay.set(game.day, new Map());
     }
   }
   for (const [day, bets] of groups) {
-    totals.set(day, bets.reduce((sum, bet) => sum + bet.amount, 0));
+    const gameTotals = new Map();
+    // Bets are already sorted by start time. Each transaction ID starts with league and game ID.
+    for (const bet of bets) {
+      const gameId = bet.id.split(':', 2).join(':');
+      gameTotals.set(gameId, (gameTotals.get(gameId) ?? 0) + bet.amount);
+    }
+    gamesByDay.set(day, gameTotals);
   }
   let balance = 0;
-  historyChartPoints = [...totals.keys()].sort().map(day => {
-    balance += totals.get(day);
-    return { day, balance };
+  historyChartDays = [...gamesByDay.keys()].sort().map(day => {
+    const balances = [];
+    for (const amount of gamesByDay.get(day).values()) {
+      balance += amount;
+      balances.push(balance);
+    }
+    return { day, balances: balances.length ? balances : [balance] };
   });
-  if (!historyChartPoints.length) return;
-  historyChart.setAttribute('aria-label', name + '’s settled balance by betting day. '
-    + historyChartPoints.map(({ day, balance }) => formatDay(day, shortDate) + ', ' + signedMoney(balance)).join('; '));
+  if (!historyChartDays.length) return;
+  historyChart.setAttribute('aria-label', name + '’s settled balance by game, ordered by start time within each day. '
+    + historyChartDays.map(({ day, balances }) => formatDay(day, shortDate) + ', ' + balances.map(signedMoney).join(', ')).join('; '));
   historyChart.hidden = false;
   drawHistoryChart();
 }
@@ -246,30 +256,36 @@ function drawHistoryChart() {
   const right = width - 14;
   const top = 12;
   const bottom = height - 25;
-  const values = historyChartPoints.map(point => point.balance);
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
+  let min = 0;
+  let max = 0;
+  for (const { balances } of historyChartDays) {
+    min = Math.min(min, ...balances);
+    max = Math.max(max, ...balances);
+  }
   const padding = Math.max(5, (max - min) * .09);
   const y = value => top + (max + padding - value) / (max - min + 2 * padding) * (bottom - top);
   const zero = y(0);
-  const spacing = (right - left) / historyChartPoints.length;
-  const points = historyChartPoints.map((point, index) => ({
-    x: left + (index + 1) * spacing, y: y(point.balance), day: point.day,
-  }));
+  const spacing = (right - left) / historyChartDays.length;
+  const dayX = index => left + (index + 1) * spacing;
   const colors = getComputedStyle(historyChart);
 
   context.strokeStyle = colors.getPropertyValue('--surface-border').trim()
     || colors.getPropertyValue('--border').trim();
   context.beginPath();
-  for (const point of points) {
-    context.moveTo(point.x, top);
-    context.lineTo(point.x, bottom);
+  for (let index = 0; index < historyChartDays.length; index++) {
+    context.moveTo(dayX(index), top);
+    context.lineTo(dayX(index), bottom);
   }
   context.stroke();
 
   const line = new Path2D();
   line.moveTo(left, zero);
-  for (const point of points) line.lineTo(point.x, point.y);
+  historyChartDays.forEach(({ balances }, dayIndex) => {
+    const dayStart = left + dayIndex * spacing;
+    balances.forEach((balance, gameIndex) => {
+      line.lineTo(dayStart + (gameIndex + 1) / balances.length * spacing, y(balance));
+    });
+  });
   const area = new Path2D(line);
   area.lineTo(right, zero);
   area.closePath();
@@ -302,11 +318,10 @@ function drawHistoryChart() {
   context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
   context.textAlign = 'center';
   const labelStep = Math.max(1, Math.ceil(64 / spacing));
-  for (let index = points.length - 1; index >= 0; index -= labelStep) {
-    const point = points[index];
-    const label = formatDay(point.day, shortDate);
+  for (let index = historyChartDays.length - 1; index >= 0; index -= labelStep) {
+    const label = formatDay(historyChartDays[index].day, shortDate);
     const halfWidth = context.measureText(label).width / 2 + 3;
-    context.fillText(label, Math.min(width - halfWidth, Math.max(halfWidth, point.x)), height - 8);
+    context.fillText(label, Math.min(width - halfWidth, Math.max(halfWidth, dayX(index))), height - 8);
   }
 }
 
