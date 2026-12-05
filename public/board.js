@@ -32,6 +32,9 @@ const dateLabel = new Intl.DateTimeFormat('en-US', {
 const shortDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', month: 'short', day: 'numeric',
 });
+const recapHour = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Chicago', hour: '2-digit', hourCycle: 'h23',
+});
 const formatDay = (day, formatter = dateLabel) => formatter.format(new Date(day + 'T00:00:00Z'));
 
 function shiftDay(day, offset) {
@@ -603,10 +606,16 @@ function nightlyRecap(pairs, day, name) {
   let losses = 0;
   let pushes = 0;
   let total = 0;
+  let allEvening = true;
   for (const pair of pairs) {
     const perspective = pair.first === name ? 1 : -1;
     for (const game of pair.games) {
-      if (!game.settled || game.day !== day || game.state === 'void') continue;
+      if (game.day !== day || game.state === 'void') continue;
+      if (allEvening) {
+        const start = Date.parse(game.start);
+        allEvening = Number.isFinite(start) && Number(recapHour.format(start)) >= 17;
+      }
+      if (!game.settled) continue;
       const amount = game.points * perspective;
       total += amount;
       if (amount > 0) wins++;
@@ -617,7 +626,8 @@ function nightlyRecap(pairs, day, name) {
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const finish = total ? (total > 0 ? 'up $' : 'down $') + Math.abs(total) : 'even';
-  return 'Yesterday you went ' + record + ' and finished ' + finish + '.';
+  const period = allEvening ? 'Last night' : 'Yesterday';
+  return period + ' you went ' + record + ' and finished ' + finish + '.';
 }
 
 function renderBalanceSummary() {
