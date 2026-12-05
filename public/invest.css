@@ -71,6 +71,11 @@
 .invest-view .statement-value.neutral { color: var(--ink); }
 .invest-view .statement-caption { display: none; }
 .invest-view .statement-live { margin-top: 6px; font-size: .95rem; }
+.invest-view #statement-recap {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .invest-view .sticky-balance {
   position: fixed;

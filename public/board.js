@@ -637,13 +637,10 @@ function nightlyRecap(pairs, day, name, { tonight = false } = {}) {
     }
   }
   if (!wins && !losses && !pushes) return '';
-  const pushLabel = pushes === 1 ? 'a push' : pushes + ' pushes';
-  const record = wins || losses
-    ? 'went ' + wins + '–' + losses + (pushes ? ' with ' + pushLabel : ' against the spread')
-    : 'had ' + pushLabel;
-  const finish = total ? (total > 0 ? 'finished up $' : 'finished down $') + Math.abs(total) : 'broke even';
+  const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
+  const finish = total ? signedMoney(total) : 'Even';
   const period = tonight ? 'Tonight' : allEvening ? 'Last night' : 'Yesterday';
-  return period + ' you ' + record + ' and ' + finish + '.';
+  return [period, record, finish].join(' · ');
 }
 
 function renderBalanceSummary(slateDay) {
