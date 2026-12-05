@@ -357,10 +357,6 @@
 
 
 .invest-view .game { border-radius: 14px; }
-.invest-view .game:has(.game-meta.live) {
-  border-color: #3c5b55;
-  box-shadow: 0 0 0 1px rgba(111, 169, 154, .12), 0 0 14px rgba(111, 169, 154, .07);
-}
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
 .invest-view .game-meta.live strong { color: var(--bright); }
 .invest-view .team {

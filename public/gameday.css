@@ -75,7 +75,6 @@
 
 .gameday-view .game-grid { gap: 12px; }
 .gameday-view .game { border-top: 2px solid #b7ab94; }
-.gameday-view .game:has(.game-meta.live) { border-top-color: var(--bright); }
 .gameday-view .game-meta { padding-bottom: 7px; }
 .gameday-view .game-meta.live strong { color: var(--orange); }
 .gameday-view .game-meta.live strong::before { content: "●"; margin-right: 5px; font-size: .65em; }
