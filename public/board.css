@@ -388,3 +388,5 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
 .alerts-off { min-height: 44px; background: transparent; border: 0; color: var(--muted); }
 #alerts-status { color: var(--muted); line-height: 1.5; }
 #alerts-status:empty { display: none; }
+
+.offshore-sport-emoji { font-size: .85em; }
