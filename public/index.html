@@ -21,11 +21,16 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=81">
+  <link rel="stylesheet" href="/board.css?v=82">
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=6">
   <script>
-    const params = new URLSearchParams(location.search);
+    const pageUrl = new URL(location.href);
+    const params = pageUrl.searchParams;
+    if (params.has('_refresh')) {
+      params.delete('_refresh');
+      history.replaceState(history.state, '', pageUrl);
+    }
     const view = params.get('view');
     if (view === 'statement') {
       document.documentElement.classList.add('statement-view');
@@ -47,13 +52,13 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=101"></script>
+  <script type="module" src="/board.js?v=102"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="header-inner">
       <div class="header-brand">
-        <span class="brand-logo"><img src="/fripp-logo.webp" alt=""></span>
+        <button class="brand-logo refresh-site" type="button" aria-label="Refresh site" title="Refresh site"><img src="/fripp-logo.webp" alt=""></button>
         <div>
           <a class="brand" href="/" aria-label="Fripp Island Offshore home">Fripp Island Offshore</a>
           <p class="season-note">We’ll announce the settle-up date.</p>
@@ -449,7 +454,9 @@
   <div class="sticky-balance" id="sticky-balance" role="region" aria-label="Balance at a glance" hidden inert>
     <div class="header-inner sticky-balance-inner">
       <a class="sticky-balance-link" href="#statement-summary"><span class="sticky-balance-label">Balance</span> <strong id="sticky-settled" class="points"></strong></a>
-      <span class="sticky-herb" aria-hidden="true"></span>
+      <button class="sticky-herb-button refresh-site" type="button" aria-label="Refresh site" title="Refresh site">
+        <span class="sticky-herb" aria-hidden="true"></span>
+      </button>
       <span id="sticky-active-bets"></span>
     </div>
   </div>

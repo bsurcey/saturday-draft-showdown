@@ -21,6 +21,13 @@ const statementView = document.documentElement.classList.contains('statement-vie
 const investView = document.documentElement.classList.contains('invest-view');
 const balanceSummary = $('statement-summary');
 const stickyBalance = $('sticky-balance');
+for (const button of document.querySelectorAll('.refresh-site')) {
+  button.addEventListener('click', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('_refresh', Date.now());
+    location.replace(url);
+  });
+}
 const projectedBalanceLabel = investView ? 'If scores hold' : 'Live net';
 const statementChart = $('statement-chart');
 const time = new Intl.DateTimeFormat('en-US', {
