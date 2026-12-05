@@ -197,7 +197,15 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   box-shadow: none;
 }
 .teams .team.selected[data-live-outcome] .spread { color: var(--live-pick-color); }
-.team-logo { width: 23px; height: 23px; object-fit: contain; }
+.team-logo {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+  filter: drop-shadow(.4px 0 0 rgb(255 255 255 / 28%))
+    drop-shadow(-.4px 0 0 rgb(255 255 255 / 28%))
+    drop-shadow(0 .4px 0 rgb(255 255 255 / 28%))
+    drop-shadow(0 -.4px 0 rgb(255 255 255 / 28%));
+}
 .team-name { font-weight: 700; }
 .team-name small { font-weight: 600; color: var(--muted); margin-right: 3px; }
 .team-record { color: var(--muted); font-size: .78em; font-weight: 500; white-space: nowrap; }
