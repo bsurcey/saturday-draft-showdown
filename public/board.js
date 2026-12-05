@@ -631,22 +631,25 @@ function drawStatementChart() {
   context.fill();
 }
 
-function nightlyRecap(pairs, day, name, { currentSlate = false } = {}) {
+function nightlyRecap(pairs, day, name, { currentSlate = false, soFar = false } = {}) {
   let wins = 0;
   let losses = 0;
   let pushes = 0;
   let total = 0;
   let allEvening = true;
+  let hasUnsettledBets = false;
   for (const pair of pairs) {
     const perspective = pair.first === name ? 1 : -1;
     for (const game of pair.games) {
       if (game.day !== day || game.state === 'void' || game.state === 'postponed') continue;
-      if (currentSlate && !game.settled) return '';
       if (allEvening) {
         const start = Date.parse(game.start);
         allEvening = Number.isFinite(start) && Number(recapHour.format(start)) >= 17;
       }
-      if (!game.settled) continue;
+      if (!game.settled) {
+        hasUnsettledBets = true;
+        continue;
+      }
       const amount = game.points * perspective;
       total += amount;
       if (amount > 0) wins++;
@@ -657,9 +660,17 @@ function nightlyRecap(pairs, day, name, { currentSlate = false } = {}) {
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const finish = total ? signedMoney(total) : 'Even';
-  const period = allEvening ? (currentSlate ? 'Tonight' : 'Last night')
-    : (currentSlate ? 'Today' : 'Yesterday');
+  const period = currentSlate && (soFar || hasUnsettledBets) ? 'Today so far'
+    : allEvening ? (currentSlate ? 'Tonight' : 'Last night') : (currentSlate ? 'Today' : 'Yesterday');
   return [period, record, finish].join(' · ');
+}
+
+function balanceRecap(pairs, games, slateDay, name) {
+  const slate = games.filter(game => game.day === slateDay);
+  const started = slate.some(game => game.state === 'live' || game.state === 'final');
+  const soFar = started && slate.some(game => game.state === 'live' || game.state === 'pre');
+  return nightlyRecap(pairs, slateDay, name, { currentSlate: true, soFar })
+    || (started ? 'Today · No bets settled' : nightlyRecap(pairs, shiftDay(slateDay, -1), name));
 }
 
 function renderBalanceSummary(slateDay) {
@@ -675,11 +686,7 @@ function renderBalanceSummary(slateDay) {
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
   if (investView) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
-    let recap = '';
-    if (live.parentElement.hidden) {
-      recap = nightlyRecap(pairs, slateDay, player, { currentSlate: true })
-        || nightlyRecap(pairs, shiftDay(slateDay, -1), player);
-    }
+    const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, player) : '';
     const recapLine = $('statement-recap');
     recapLine.hidden = !recap;
     recapLine.textContent = recap;
