@@ -49,6 +49,7 @@
 }
 
 .invest-view.green-charcoal {
+  --live-win-background: #203126;
   background-color: #000;
   background-image: radial-gradient(ellipse var(--page-glow-width, min(120vw, 1140px)) var(--page-glow-height, 345px) at 100% 64px, var(--team-surface), #000);
   background-repeat: no-repeat;
@@ -365,7 +366,7 @@
 }
 .invest-view .score { text-align: right; font-weight: 700; }
 .invest-view .spread { color: var(--muted); }
-.invest-view .team.selected { background: #292e13; border-color: var(--bright); }
+.invest-view .team.selected { background: var(--live-win-background); border-color: var(--bright); }
 .invest-view .team.selected .spread { color: var(--bright); }
 .invest-view .team.selected.pick-loss { background: #351713; border-color: var(--red); }
 .invest-view .team.selected.pick-loss .spread { color: var(--red); }
