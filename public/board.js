@@ -956,11 +956,20 @@ function updateLineMovement(gameId) {
   const pick = game.picks?.[player];
   const side = pick ?? 'home';
   const sign = side === 'home' ? 1 : -1;
-  const locked = lineLabel(sign * game.homeLine);
-  $('line-movement-title').textContent = game[side].name;
+  const lockedLine = sign * game.homeLine;
+  const marketLine = Number.isFinite(game.marketHomeLine) ? sign * game.marketHomeLine : null;
+  const locked = lineLabel(lockedLine);
+  $('line-movement-team').textContent = game[side].name;
   $('line-movement-locked').textContent = locked;
-  $('line-movement-current').textContent = Number.isFinite(game.marketHomeLine)
-    ? lineLabel(sign * game.marketHomeLine) : 'Unavailable';
+  $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : lineLabel(marketLine);
+  const indicator = $('line-movement-indicator');
+  indicator.hidden = !pick || marketLine === null || lockedLine === marketLine;
+  if (!indicator.hidden) {
+    const better = lockedLine > marketLine;
+    indicator.textContent = better ? '👍' : '👎';
+    indicator.setAttribute('aria-label', better ? 'Better than the current market for your pick'
+      : 'Worse than the current market for your pick');
+  }
   const note = $('line-movement-note');
   note.hidden = !pick;
   note.textContent = pick ? 'Your pick still uses ' + locked + '.' : '';
