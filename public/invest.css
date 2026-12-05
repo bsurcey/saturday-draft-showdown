@@ -291,6 +291,11 @@
     background-color: var(--muted);
     clip-path: polygon(0 22%, 9% 9%, 50% 66%, 91% 9%, 100% 22%, 50% 91%);
   }
+  @media (max-width: 600px) {
+    .invest-view :is(#game-day, #history-player, #player)::picker-icon {
+      block-size: 13px;
+    }
+  }
   .invest-view :is(#game-day, #history-player, #player)::picker(select) {
     box-sizing: border-box;
     inline-size: anchor-size(width);
