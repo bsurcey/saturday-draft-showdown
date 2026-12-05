@@ -450,10 +450,11 @@ function offshoreSportSuffix(league) {
   return sportEmojis[league] ? ' · ' + sportEmojis[league] : '';
 }
 
-function offshoreTeamName(name) {
+function offshoreTeamName(name, abbr, league) {
+  if (league !== 'ncaaf' && league !== 'ncaam') return name;
   if (name === 'Alabama') return 'BAMA';
   if (/^San Jos[eé] (?:St\.?|State)$/i.test(name)) return 'SJSU';
-  return name;
+  return abbr || name;
 }
 
 function offshoreMatchDetail(stat) {
@@ -477,9 +478,9 @@ function renderOffshoreNotes() {
       + Math.round(popularSport.count / notes.settled * 100) + '%', popularSport && labels[popularSport.league]],
     ['Most-bet game', mostBetGame && mostBetGame.match + ' · ' + mostBetGame.count
       + (mostBetGame.count === 1 ? ' bet' : ' bets') + offshoreSportSuffix(mostBetGame.league)],
-    ['Favorite team to bet on', favoriteTeam && offshoreTeamName(favoriteTeam.name) + ' · ' + favoriteTeam.count
+    ['Favorite team to bet on', favoriteTeam && offshoreTeamName(favoriteTeam.name, favoriteTeam.abbr, favoriteTeam.league) + ' · ' + favoriteTeam.count
       + (favoriteTeam.count === 1 ? ' pick' : ' picks') + offshoreSportSuffix(favoriteTeam.league)],
-    ['Team that burned us', losingTeam && offshoreTeamName(losingTeam.name) + ' · ' + losingTeam.losses
+    ['Team that burned us', losingTeam && offshoreTeamName(losingTeam.name, losingTeam.abbr, losingTeam.league) + ' · ' + losingTeam.losses
       + (losingTeam.losses === 1 ? ' losing pick' : ' losing picks') + offshoreSportSuffix(losingTeam.league)],
     ['Most frequent matchup', rivalry && rivalry.first + ' & ' + rivalry.second + ' · ' + rivalry.count],
     ['Rivalry deadlock', tightestRivalry && tightestRivalry.first + ' & ' + tightestRivalry.second + ' · '
@@ -497,11 +498,11 @@ function renderOffshoreNotes() {
       biggestDay && formatDay(biggestDay.day, shortDate)],
     ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
     ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, offshoreMatchDetail(biggestWin)],
-    ['Biggest underdog to cover', biggestUnderdog && offshoreTeamName(biggestUnderdog.winner) + ' +' + biggestUnderdog.spread
+    ['Biggest underdog to cover', biggestUnderdog && offshoreTeamName(biggestUnderdog.winner, biggestUnderdog.winnerAbbr, biggestUnderdog.league) + ' +' + biggestUnderdog.spread
       + offshoreSportSuffix(biggestUnderdog.league), offshoreMatchDetail(biggestUnderdog)],
-    ['Biggest outright upset', biggestUpset && offshoreTeamName(biggestUpset.winner) + ' +' + biggestUpset.spread
+    ['Biggest outright upset', biggestUpset && offshoreTeamName(biggestUpset.winner, biggestUpset.winnerAbbr, biggestUpset.league) + ' +' + biggestUpset.spread
       + offshoreSportSuffix(biggestUpset.league), offshoreMatchDetail(biggestUpset)],
-    ['Closest cover', closestCover && offshoreTeamName(closestCover.winner) + ' · ' + closestCover.margin
+    ['Closest cover', closestCover && offshoreTeamName(closestCover.winner, closestCover.winnerAbbr, closestCover.league) + ' · ' + closestCover.margin
       + (closestCover.margin === 1 ? ' point' : ' points') + offshoreSportSuffix(closestCover.league), offshoreMatchDetail(closestCover)],
   ];
   target.innerHTML = '<ul class="settlement-list">' + rows
