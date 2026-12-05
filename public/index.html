@@ -34,12 +34,12 @@
     } else if (view !== 'classic') {
       document.documentElement.classList.add('invest-view');
       const theme = params.get('theme');
-      if (theme === 'green') {
-        document.documentElement.classList.add('green-charcoal');
-        document.querySelector('meta[name="theme-color"]').content = '#1b2021';
-      } else if (theme !== 'warm') {
+      if (theme === 'cool') {
         document.documentElement.classList.add('cool-charcoal');
         document.querySelector('meta[name="theme-color"]').content = '#1b1e22';
+      } else if (theme !== 'warm') {
+        document.documentElement.classList.add('green-charcoal');
+        document.querySelector('meta[name="theme-color"]').content = '#1b2021';
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
