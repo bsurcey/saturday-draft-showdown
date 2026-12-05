@@ -634,8 +634,9 @@ function renderBalanceSummary() {
   if (investView) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
     const recap = live.parentElement.hidden ? nightlyRecap(pairs, shiftDay(board.today, -1), player) : '';
-    $('statement-recap').hidden = !recap;
-    $('statement-recap-link').textContent = recap;
+    const recapLine = $('statement-recap');
+    recapLine.hidden = !recap;
+    recapLine.textContent = recap;
     const stickySettled = $('sticky-settled');
     stickySettled.textContent = settled.textContent;
     stickySettled.className = 'points ' + pointClass(row.settled);
@@ -944,16 +945,6 @@ for (const dialog of document.querySelectorAll('.guide-dialog')) {
 
 let historyRequest;
 let historyTransactions = [];
-$('statement-recap-link').addEventListener('click', () => {
-  if (historyPanel.open) {
-    if (!historyPlayerInput.disabled && historyPlayerInput.value !== player) {
-      historyPlayerInput.value = player;
-      renderBettingHistory(historyTransactions, player);
-    }
-  } else {
-    historyPanel.open = true;
-  }
-});
 historyPlayerInput.addEventListener('change', () => {
   renderBettingHistory(historyTransactions, historyPlayerInput.value);
 });
