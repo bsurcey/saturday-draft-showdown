@@ -38,7 +38,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=81"></script>
+  <script type="module" src="/board.js?v=82"></script>
 </head>
 <body>
   <header class="masthead">
@@ -121,14 +121,16 @@
     </div>
   </dialog>
   <div class="line-movement-popover" id="line-movement-popover" popover="auto" role="dialog" aria-labelledby="line-movement-title">
-    <h2 id="line-movement-title"><span id="line-movement-team"></span> <span id="line-movement-indicator" role="img" hidden></span></h2>
+    <h2 id="line-movement-title"></h2>
     <dl class="line-movement-values">
       <dt>Fripp locked at</dt>
       <dd id="line-movement-locked"></dd>
       <dt>Current market</dt>
       <dd id="line-movement-current"></dd>
     </dl>
-    <p id="line-movement-note" hidden></p>
+    <p id="line-movement-note" hidden>
+      <span id="line-movement-indicator" role="img" hidden></span> <span id="line-movement-note-text"></span>
+    </p>
   </div>
   <dialog class="guide-dialog" id="balances-help-dialog" aria-labelledby="balances-help-title">
     <div class="guide-heading">
