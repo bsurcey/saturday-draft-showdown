@@ -25,16 +25,21 @@
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=6">
   <script>
-    const view = new URLSearchParams(location.search).get('view');
+    const params = new URLSearchParams(location.search);
+    const view = params.get('view');
     if (view === 'statement') {
       document.documentElement.classList.add('statement-view');
     } else if (view === 'gameday') {
       document.documentElement.classList.add('gameday-view');
     } else if (view !== 'classic') {
       document.documentElement.classList.add('invest-view');
+      if (params.get('theme') === 'cool') {
+        document.documentElement.classList.add('cool-charcoal');
+        document.querySelector('meta[name="theme-color"]').content = '#181e27';
+      }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=65';
+      stylesheet.href = '/invest.css?v=66';
       document.head.append(stylesheet);
     }
   </script>
