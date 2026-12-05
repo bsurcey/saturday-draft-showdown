@@ -306,6 +306,12 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 #offshore-notes li > strong { text-align: right; }
 .history-intro { display: flex; align-items: center; gap: 10px; padding: 0 17px 14px; color: var(--muted); font-size: .85rem; border-bottom: 1px solid var(--border); }
 .history-intro select { min-height: 44px; font-size: 1rem; }
+.history-balance-chart {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(160px, 34vw, 260px);
+  border-bottom: 1px solid var(--border);
+}
 .history-total, .history-day-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .history-total { padding: 14px 17px; font-size: .95rem; }
 .history-total strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }

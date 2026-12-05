@@ -14,6 +14,7 @@ let lockedPlayer;
 const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
+const historyChart = $('history-balance-chart');
 const dayInput = $('game-day');
 const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
@@ -200,14 +201,120 @@ function renderBalances(activePlayers) {
     + '</div>' + rows;
 }
 
-function renderBettingHistory(transactions, name) {
-  const playerTransactions = transactions.filter(item => item.homePlayer === name || item.awayPlayer === name)
-    .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  if (!playerTransactions.length) {
-    historyList.innerHTML = '<p class="empty">No completed bets yet.</p>';
-    return;
+let historyChartPoints = [];
+
+function updateHistoryChart(groups, pairs, name, today) {
+  historyChart.hidden = true;
+  historyChartPoints = [];
+  if (player !== 'Brad') return;
+
+  const totals = new Map();
+  // An unsettled matchup gets a date marker, but contributes nothing to the balance.
+  for (const pair of pairs) {
+    if (pair.first !== name && pair.second !== name) continue;
+    for (const game of pair.games) {
+      if (game.day <= today) totals.set(game.day, 0);
+    }
+  }
+  for (const [day, bets] of groups) {
+    totals.set(day, bets.reduce((sum, bet) => sum + bet.amount, 0));
+  }
+  let balance = 0;
+  historyChartPoints = [...totals.keys()].sort().map(day => {
+    balance += totals.get(day);
+    return { day, balance };
+  });
+  if (!historyChartPoints.length) return;
+  historyChart.setAttribute('aria-label', name + '’s settled balance by betting day. '
+    + historyChartPoints.map(({ day, balance }) => formatDay(day, shortDate) + ', ' + signedMoney(balance)).join('; '));
+  historyChart.hidden = false;
+  drawHistoryChart();
+}
+
+function drawHistoryChart() {
+  if (historyChart.hidden) return;
+  const { clientWidth: width, clientHeight: height } = historyChart;
+  if (!width || !height) return;
+  const context = historyChart.getContext('2d');
+  if (!context) return;
+  const scale = window.devicePixelRatio || 1;
+  historyChart.width = Math.round(width * scale);
+  historyChart.height = Math.round(height * scale);
+  context.scale(scale, scale);
+
+  const left = 12;
+  const right = width - 14;
+  const top = 12;
+  const bottom = height - 25;
+  const values = historyChartPoints.map(point => point.balance);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const padding = Math.max(5, (max - min) * .09);
+  const y = value => top + (max + padding - value) / (max - min + 2 * padding) * (bottom - top);
+  const zero = y(0);
+  const spacing = (right - left) / historyChartPoints.length;
+  const points = historyChartPoints.map((point, index) => ({
+    x: left + (index + 1) * spacing, y: y(point.balance), day: point.day,
+  }));
+  const colors = getComputedStyle(historyChart);
+
+  context.strokeStyle = colors.getPropertyValue('--surface-border').trim()
+    || colors.getPropertyValue('--border').trim();
+  context.beginPath();
+  for (const point of points) {
+    context.moveTo(point.x, top);
+    context.lineTo(point.x, bottom);
+  }
+  context.stroke();
+
+  const line = new Path2D();
+  line.moveTo(left, zero);
+  for (const point of points) line.lineTo(point.x, point.y);
+  const area = new Path2D(line);
+  area.lineTo(right, zero);
+  area.closePath();
+
+  context.lineWidth = 2;
+  context.lineJoin = 'round';
+  for (const [from, to, color] of [[top, zero, '#ccff00'], [zero, bottom, '#ff514b']]) {
+    context.save();
+    context.beginPath();
+    context.rect(0, from, width, to - from);
+    context.clip();
+    const fill = context.createLinearGradient(0, zero, 0, from === zero ? to : from);
+    fill.addColorStop(0, color + '00');
+    fill.addColorStop(1, color + '33');
+    context.fillStyle = fill;
+    context.fill(area);
+    context.strokeStyle = color;
+    context.stroke(line);
+    context.restore();
   }
 
+  context.lineWidth = 1;
+  context.strokeStyle = '#fff';
+  context.beginPath();
+  context.moveTo(0, zero);
+  context.lineTo(width, zero);
+  context.stroke();
+
+  context.fillStyle = colors.getPropertyValue('--muted').trim();
+  context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
+  context.textAlign = 'center';
+  const labelStep = Math.max(1, Math.ceil(64 / spacing));
+  for (let index = points.length - 1; index >= 0; index -= labelStep) {
+    const point = points[index];
+    const label = formatDay(point.day, shortDate);
+    const halfWidth = context.measureText(label).width / 2 + 3;
+    context.fillText(label, Math.min(width - halfWidth, Math.max(halfWidth, point.x)), height - 8);
+  }
+}
+
+if (typeof ResizeObserver === 'function') new ResizeObserver(drawHistoryChart).observe(historyChart);
+
+function renderBettingHistory(history, name) {
+  const playerTransactions = (history.transactions ?? []).filter(item => item.homePlayer === name || item.awayPlayer === name)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   let running = 0;
   const rows = playerTransactions.map(item => {
     const homePick = item.homePlayer === name;
@@ -226,8 +333,13 @@ function renderBettingHistory(transactions, name) {
     if (!groups.has(row.day)) groups.set(row.day, []);
     groups.get(row.day).push(row);
   }
+  updateHistoryChart(groups, history.pairs, name, history.today);
+  if (!rows.length) {
+    historyList.innerHTML = '<p class="empty">No completed bets yet.</p>';
+    return;
+  }
   const days = [...groups.keys()].sort().reverse();
-  const history = days.map(day => {
+  const historyRows = days.map(day => {
     const items = groups.get(day);
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
@@ -241,7 +353,7 @@ function renderBettingHistory(transactions, name) {
       + '</strong><span>Day ' + signedMoney(daily) + '</span></div><ul>' + lines + '</ul></section>';
   }).join('');
   historyList.innerHTML = '<div class="history-total"><span>Current settled balance</span><strong class="'
-    + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + history;
+    + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + historyRows;
 }
 
 function livePickStatus(game, side) {
@@ -998,14 +1110,15 @@ for (const dialog of document.querySelectorAll('.guide-dialog')) {
 }
 
 let historyRequest;
-let historyTransactions = [];
+let bettingHistory;
 historyPlayerInput.addEventListener('change', () => {
-  renderBettingHistory(historyTransactions, historyPlayerInput.value);
+  if (bettingHistory) renderBettingHistory(bettingHistory, historyPlayerInput.value);
 });
 
 historyPanel.addEventListener('toggle', async () => {
   historyRequest?.abort();
   historyPlayerInput.disabled = true;
+  historyChart.hidden = true;
   if (!historyPanel.open) return;
   historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
   const request = new AbortController();
@@ -1016,14 +1129,14 @@ historyPanel.addEventListener('toggle', async () => {
       cache: 'no-store', signal: request.signal,
     }));
     if (request.signal.aborted || !historyPanel.open) return;
-    historyTransactions = history.transactions ?? [];
+    bettingHistory = history;
     const names = playersWithBets(history.pairs);
     names.delete(player);
     for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
       historyPlayerInput.add(new Option(name, name));
     }
     historyPlayerInput.disabled = false;
-    renderBettingHistory(historyTransactions, player);
+    renderBettingHistory(history, player);
   } catch {
     if (request.signal.aborted || !historyPanel.open) return;
     historyList.innerHTML = '<p class="empty" role="status">Could not load betting history. Close and reopen this section to retry.</p>';
