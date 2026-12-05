@@ -42,6 +42,7 @@ export function alignGame(game, original) {
   return {
     ...game, home: game.away, away: game.home,
     homeLine: game.homeLine === null ? null : -game.homeLine,
+    openingHomeLine: Number.isFinite(game.openingHomeLine) ? -game.openingHomeLine : null,
   };
 }
 

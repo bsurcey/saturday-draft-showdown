@@ -187,7 +187,10 @@ async function readBoard(request, store, now) {
       away: { ...game.away, record: game.away.record ?? feed?.away.record },
       networks,
       homeLine: unlocked ? feed?.homeLine ?? null : entry.line,
-      ...(!unlocked && game.state === 'pre' && { marketHomeLine: feed?.homeLine ?? null }),
+      ...(!unlocked && game.state === 'pre' && {
+        marketHomeLine: feed?.homeLine ?? null,
+        openingHomeLine: feed?.openingHomeLine ?? entry.game.openingHomeLine ?? null,
+      }),
       lockedAt: unlocked ? null : entry.lockedAt,
       picks: entry.picks,
     });

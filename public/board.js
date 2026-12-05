@@ -1023,6 +1023,10 @@ function updateLineMovement(gameId) {
   const marketLine = Number.isFinite(game.marketHomeLine) ? sign * game.marketHomeLine : null;
   const locked = lineLabel(lockedLine);
   $('line-movement-title').textContent = game[side].name;
+  const opening = $('line-movement-opening');
+  opening.hidden = !Number.isFinite(game.openingHomeLine);
+  $('line-movement-opening-label').hidden = opening.hidden;
+  opening.textContent = opening.hidden ? '' : lineLabel(sign * game.openingHomeLine);
   $('line-movement-locked').textContent = locked;
   $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : lineLabel(marketLine);
   const indicator = $('line-movement-indicator');

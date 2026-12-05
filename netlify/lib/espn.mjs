@@ -155,19 +155,33 @@ function parseLine(value) {
   return Number(value.trim().replace('−', '-'));
 }
 
-function homeSpread(competition) {
-  for (const entry of competition.odds ?? []) {
-    const home = parseLine(entry.pointSpread?.home?.close?.line);
-    const away = parseLine(entry.pointSpread?.away?.close?.line);
-    if (home !== null && (away === null || home === -away)) return home;
-    if (home === null && away !== null) return -away;
-    const spread = parseLine(entry.spread);
-    if (spread === null) continue;
-    if (spread === 0) return 0;
-    if (entry.homeTeamOdds?.favorite === true) return -Math.abs(spread);
-    if (entry.awayTeamOdds?.favorite === true) return Math.abs(spread);
-  }
+function pointSpreadForHome(entry, stage) {
+  const home = parseLine(entry.pointSpread?.home?.[stage]?.line);
+  const away = parseLine(entry.pointSpread?.away?.[stage]?.line);
+  if (home !== null && (away === null || home === -away)) return home;
+  if (home === null && away !== null) return -away;
   return null;
+}
+
+function marketSpreadForHome(entry) {
+  const line = pointSpreadForHome(entry, 'close');
+  if (line !== null) return line;
+  const spread = parseLine(entry.spread);
+  if (spread === null || spread === 0) return spread;
+  if (entry.homeTeamOdds?.favorite === true) return -Math.abs(spread);
+  if (entry.awayTeamOdds?.favorite === true) return Math.abs(spread);
+  return null;
+}
+
+function homeSpreads(competition) {
+  let availableOpening = null;
+  for (const entry of competition.odds ?? []) {
+    const openingHomeLine = pointSpreadForHome(entry, 'open');
+    const homeLine = marketSpreadForHome(entry);
+    if (homeLine !== null) return { homeLine, openingHomeLine };
+    availableOpening ??= openingHomeLine;
+  }
+  return { homeLine: null, openingHomeLine: availableOpening };
 }
 
 function normalizeTeam(competitor, divisionOneTeams) {
@@ -220,7 +234,7 @@ function normalize(league, id, competition, status, divisionOneTeams) {
   return {
     id: league + ':' + id, league, start, day: dayOf(start),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
-    homeLine: homeSpread(competition),
+    ...homeSpreads(competition),
     home: normalizeTeam(home, divisionOneTeams), away: normalizeTeam(away, divisionOneTeams),
     timeKnown: competition.timeValid !== false && !/TBD|TBA/i.test(type?.detail ?? ''),
     networks: broadcastNetworks(competition),
