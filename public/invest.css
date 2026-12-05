@@ -50,7 +50,7 @@
 
 .invest-view.green-charcoal {
   background-color: #000;
-  background-image: radial-gradient(ellipse min(120vw, 1140px) 345px at 100% 64px, var(--team-surface), #000);
+  background-image: radial-gradient(ellipse var(--page-glow-width, min(120vw, 1140px)) var(--page-glow-height, 345px) at 100% 64px, var(--team-surface), #000);
   background-repeat: no-repeat;
   --paper: #101415;
   --white: #1b2021;
@@ -426,6 +426,10 @@
 }
 
 @media (width > 850px) {
+  .invest-view.green-charcoal {
+    --page-glow-width: min(180vw, 1710px);
+    --page-glow-height: 517.5px;
+  }
   .invest-view .statement-value { font-size: clamp(4.0625rem, 11.25vw, 6.25rem); }
 
   .invest-view main {
