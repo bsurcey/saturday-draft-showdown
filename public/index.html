@@ -33,7 +33,7 @@
       document.documentElement.classList.add('gameday-view');
     } else if (view !== 'classic') {
       document.documentElement.classList.add('invest-view');
-      if (params.get('theme') === 'cool') {
+      if (params.get('theme') !== 'warm') {
         document.documentElement.classList.add('cool-charcoal');
         document.querySelector('meta[name="theme-color"]').content = '#1b1e22';
       }
