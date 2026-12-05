@@ -33,13 +33,17 @@
       document.documentElement.classList.add('gameday-view');
     } else if (view !== 'classic') {
       document.documentElement.classList.add('invest-view');
-      if (params.get('theme') !== 'warm') {
+      const theme = params.get('theme');
+      if (theme === 'green') {
+        document.documentElement.classList.add('green-charcoal');
+        document.querySelector('meta[name="theme-color"]').content = '#1b201d';
+      } else if (theme !== 'warm') {
         document.documentElement.classList.add('cool-charcoal');
         document.querySelector('meta[name="theme-color"]').content = '#1b1e22';
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=67';
+      stylesheet.href = '/invest.css?v=68';
       document.head.append(stylesheet);
     }
   </script>
