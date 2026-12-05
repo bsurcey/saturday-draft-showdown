@@ -105,8 +105,15 @@ function playersWithBets(pairs) {
 function renderBalances(activePlayers) {
   const target = $('balances');
   const name = player;
-  const visible = board.pairs.filter(pair => (pair.first === name || pair.second === name)
-    && activePlayers.has(pair.first) && activePlayers.has(pair.second));
+  const visible = board.pairs
+    .filter(pair => (pair.first === name || pair.second === name)
+      && activePlayers.has(pair.first) && activePlayers.has(pair.second))
+    .map(pair => ({
+      pair,
+      other: name === pair.first ? pair.second : pair.first,
+      settledBets: pair.games.filter(game => game.settled).length,
+    }))
+    .sort((a, b) => b.settledBets - a.settledBets || a.other.localeCompare(b.other));
   if (!visible.length) {
     target.innerHTML = '<p class="empty">Everyone is even. Balances will appear as picks face off.</p>';
     return;
@@ -116,8 +123,7 @@ function renderBalances(activePlayers) {
   const { today } = board;
   const yesterday = shiftDay(today, -1);
   const tomorrow = shiftDay(today, 1);
-  const rows = visible.map(pair => {
-    const other = name === pair.first ? pair.second : pair.first;
+  const rows = visible.map(({ pair, other }) => {
     const key = pair.first + '-' + pair.second;
     const perspective = name === pair.second ? -1 : 1;
     const renderBet = (game, showStatus = true) => {
