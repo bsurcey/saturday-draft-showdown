@@ -35,12 +35,24 @@ const shortDate = new Intl.DateTimeFormat('en-US', {
 const recapHour = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Chicago', hour: '2-digit', hourCycle: 'h23',
 });
+const easternSlateTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', hourCycle: 'h23',
+});
 const formatDay = (day, formatter = dateLabel) => formatter.format(new Date(day + 'T00:00:00Z'));
 
 function shiftDay(day, offset) {
   const date = new Date(day + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
+}
+
+function currentSlateDay(now = Date.now()) {
+  const { year, month, day, hour } = Object.fromEntries(
+    easternSlateTime.formatToParts(now).map(({ type, value }) => [type, value]),
+  );
+  const date = `${year}-${month}-${day}`;
+  return Number(hour) < 3 ? shiftDay(date, -1) : date;
 }
 
 function localGameDay(game) {
@@ -342,10 +354,10 @@ function renderGame(game) {
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
 }
 
-function renderGames() {
+function renderGames(slateDay = currentSlateDay()) {
   const days = [-2, -1, 0, 1, 2].map(offset => shiftDay(board.today, offset));
   if (!days.includes(activeDay)) activeDay = undefined;
-  const selectedDay = activeDay ?? board.today;
+  const selectedDay = activeDay ?? slateDay;
   if (dayInput.options[0]?.value !== days[0]) {
     const relativeLabels = [null, 'Yesterday', 'Today', 'Tomorrow', null];
     dayInput.replaceChildren(...days.map((day, index) => {
@@ -631,7 +643,7 @@ function nightlyRecap(pairs, day, name, { tonight = false } = {}) {
   return period + ' you went ' + record + ' and finished ' + finish + '.';
 }
 
-function renderBalanceSummary(beforeRecapCutoff) {
+function renderBalanceSummary(slateDay) {
   const row = board.standings.find(item => item.name === player);
   if (!row) return;
   balanceSummary.hidden = false;
@@ -646,10 +658,8 @@ function renderBalanceSummary(beforeRecapCutoff) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
     let recap = '';
     if (live.parentElement.hidden) {
-      const yesterday = shiftDay(board.today, -1);
-      recap = beforeRecapCutoff
-        ? nightlyRecap(pairs, yesterday, player, { tonight: true })
-        : nightlyRecap(pairs, board.today, player, { tonight: true }) || nightlyRecap(pairs, yesterday, player);
+      recap = nightlyRecap(pairs, slateDay, player, { tonight: true })
+        || nightlyRecap(pairs, shiftDay(slateDay, -1), player);
     }
     const recapLine = $('statement-recap');
     recapLine.hidden = !recap;
@@ -688,9 +698,9 @@ if (statementView && typeof ResizeObserver === 'function') {
 function render({ force = false } = {}) {
   refreshStatus();
   if (!board) return;
-  const beforeRecapCutoff = investView && Number(recapHour.format(Date.now())) < 3;
+  const slateDay = currentSlateDay();
   const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats, board.offshoreNotes,
-    statementView || investView ? board.standings : null, beforeRecapCutoff, saving]);
+    statementView || investView ? board.standings : null, slateDay, saving]);
   if (!force && signature === lastRender) return;
   lastRender = signature;
 
@@ -703,11 +713,11 @@ function render({ force = false } = {}) {
 
   const activePlayers = playersWithBets(board.pairs);
   renderBalances(activePlayers);
-  renderGames();
+  renderGames(slateDay);
   renderSettlements();
   renderOffshoreNotes();
   renderGroupStats();
-  if (statementView || investView) renderBalanceSummary(beforeRecapCutoff);
+  if (statementView || investView) renderBalanceSummary(slateDay);
   const rankedStandings = board.standings.filter(row => activePlayers.has(row.name))
     .sort((a, b) => b.settled - a.settled || a.name.localeCompare(b.name));
   $('ranks').innerHTML = rankedStandings.length
@@ -995,8 +1005,10 @@ historyPanel.addEventListener('toggle', async () => {
 });
 
 dayInput.addEventListener('change', () => {
-  activeDay = dayInput.value === board?.today ? undefined : dayInput.value;
-  if (board) renderGames();
+  if (!board) return;
+  const slateDay = currentSlateDay();
+  activeDay = dayInput.value === slateDay ? undefined : dayInput.value;
+  renderGames(slateDay);
 });
 
 function updateLineMovement(gameId) {
