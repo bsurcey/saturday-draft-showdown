@@ -97,13 +97,14 @@ function refreshStatus() {
   $('notice').textContent = notice;
 }
 
-function balanceAmount(pair, amount, name) {
+function balanceAmount(pair, amount, name, { omitOpponent = false } = {}) {
   if (!amount) return '<span class="neutral">Even</span>';
   const [winner, loser] = amount > 0 ? [pair.first, pair.second] : [pair.second, pair.first];
   const direction = name === winner ? 'positive' : 'negative';
   const from = name === loser ? 'You owe ' : loser + ' owes ';
   const to = name === winner ? 'you' : winner;
-  return '<span class="' + direction + '">' + text(from + to) + ' <strong class="points">'
+  const label = omitOpponent ? (name === winner ? 'Owes you' : 'You owe') : from + to;
+  return '<span class="' + direction + '">' + text(label) + ' <strong class="points">'
     + '$' + Math.abs(amount) + '</strong></span>';
 }
 
@@ -182,7 +183,7 @@ function renderBalances(activePlayers) {
         + games.map(game => renderBet(game, label !== 'Upcoming')).join('') + '</ul>').join('');
     return '<details class="balance-item" data-pair="' + key + '"' + (open.has(key) ? ' open' : '') + '>'
       + '<summary class="balance-row"><strong class="pair-title">' + text(other) + '</strong>'
-      + balanceAmount(pair, pair.settled, name)
+      + balanceAmount(pair, pair.settled, name, { omitOpponent: true })
       + (investView && !live.length ? '<span aria-label="No active wager"></span>'
         : balanceAmount(pair, pair.live, name)) + '</summary>'
       + '<div class="balance-details">' + record + (groups || '<p>No live, upcoming, or recently settled bets in this view.</p>')
