@@ -12,6 +12,7 @@
   --green: #185844;
   --red: #902d20;
   --leaderboard-row-font-size: .925rem;
+  --panel-heading-inset: 17px;
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   font-family: var(--font-sans);
@@ -259,7 +260,10 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .cover-loss { color: var(--red); }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .board-panel { margin-top: 24px; }
-.board-panel-heading { padding: 15px 17px 12px; }
+.board-panel-heading { padding: 15px var(--panel-heading-inset) 12px; }
+:root:not(.statement-view) .matchups .overview {
+  padding-inline-end: calc(var(--panel-heading-inset) + 1px);
+}
 .panel-heading-with-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-info {
   display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px;
