@@ -49,6 +49,7 @@
 }
 
 .invest-view.green-charcoal {
+  background-color: #000;
   --paper: #101415;
   --white: #1b2021;
   --muted: #cdd4d5;
