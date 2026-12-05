@@ -601,7 +601,7 @@ function drawStatementChart() {
   context.fill();
 }
 
-function nightlyRecap(pairs, day, name) {
+function nightlyRecap(pairs, day, name, { tonight = false } = {}) {
   let wins = 0;
   let losses = 0;
   let pushes = 0;
@@ -610,7 +610,8 @@ function nightlyRecap(pairs, day, name) {
   for (const pair of pairs) {
     const perspective = pair.first === name ? 1 : -1;
     for (const game of pair.games) {
-      if (game.day !== day || game.state === 'void') continue;
+      if (game.day !== day || game.state === 'void' || game.state === 'postponed') continue;
+      if (tonight && !game.settled) return '';
       if (allEvening) {
         const start = Date.parse(game.start);
         allEvening = Number.isFinite(start) && Number(recapHour.format(start)) >= 17;
@@ -626,11 +627,11 @@ function nightlyRecap(pairs, day, name) {
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const finish = total ? (total > 0 ? 'up $' : 'down $') + Math.abs(total) : 'even';
-  const period = allEvening ? 'Last night' : 'Yesterday';
+  const period = tonight ? 'Tonight' : allEvening ? 'Last night' : 'Yesterday';
   return period + ' you went ' + record + ' and finished ' + finish + '.';
 }
 
-function renderBalanceSummary() {
+function renderBalanceSummary(beforeRecapCutoff) {
   const row = board.standings.find(item => item.name === player);
   if (!row) return;
   balanceSummary.hidden = false;
@@ -643,7 +644,13 @@ function renderBalanceSummary() {
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
   if (investView) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
-    const recap = live.parentElement.hidden ? nightlyRecap(pairs, shiftDay(board.today, -1), player) : '';
+    let recap = '';
+    if (live.parentElement.hidden) {
+      const yesterday = shiftDay(board.today, -1);
+      recap = beforeRecapCutoff
+        ? nightlyRecap(pairs, yesterday, player, { tonight: true })
+        : nightlyRecap(pairs, board.today, player, { tonight: true }) || nightlyRecap(pairs, yesterday, player);
+    }
     const recapLine = $('statement-recap');
     recapLine.hidden = !recap;
     recapLine.textContent = recap;
@@ -681,8 +688,9 @@ if (statementView && typeof ResizeObserver === 'function') {
 function render({ force = false } = {}) {
   refreshStatus();
   if (!board) return;
+  const beforeRecapCutoff = investView && Number(recapHour.format(Date.now())) < 3;
   const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats, board.offshoreNotes,
-    statementView || investView ? board.standings : null, saving]);
+    statementView || investView ? board.standings : null, beforeRecapCutoff, saving]);
   if (!force && signature === lastRender) return;
   lastRender = signature;
 
@@ -699,7 +707,7 @@ function render({ force = false } = {}) {
   renderSettlements();
   renderOffshoreNotes();
   renderGroupStats();
-  if (statementView || investView) renderBalanceSummary();
+  if (statementView || investView) renderBalanceSummary(beforeRecapCutoff);
   const rankedStandings = board.standings.filter(row => activePlayers.has(row.name))
     .sort((a, b) => b.settled - a.settled || a.name.localeCompare(b.name));
   $('ranks').innerHTML = rankedStandings.length
