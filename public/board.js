@@ -598,6 +598,28 @@ function drawStatementChart() {
   context.fill();
 }
 
+function nightlyRecap(pairs, day, name) {
+  let wins = 0;
+  let losses = 0;
+  let pushes = 0;
+  let total = 0;
+  for (const pair of pairs) {
+    const perspective = pair.first === name ? 1 : -1;
+    for (const game of pair.games) {
+      if (!game.settled || game.day !== day || game.state === 'void') continue;
+      const amount = game.points * perspective;
+      total += amount;
+      if (amount > 0) wins++;
+      else if (amount < 0) losses++;
+      else pushes++;
+    }
+  }
+  if (!wins && !losses && !pushes) return '';
+  const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
+  const finish = total ? (total > 0 ? 'up $' : 'down $') + Math.abs(total) : 'even';
+  return 'Last night you went ' + record + ' and finished ' + finish + '.';
+}
+
 function renderBalanceSummary() {
   const row = board.standings.find(item => item.name === player);
   if (!row) return;
@@ -610,11 +632,14 @@ function renderBalanceSummary() {
   live.className = 'points ' + pointClass(row.live);
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
   if (investView) {
+    const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
+    const recap = live.parentElement.hidden ? nightlyRecap(pairs, shiftDay(board.today, -1), player) : '';
+    $('statement-recap').hidden = !recap;
+    $('statement-recap-link').textContent = recap;
     const stickySettled = $('sticky-settled');
     stickySettled.textContent = settled.textContent;
     stickySettled.className = 'points ' + pointClass(row.settled);
-    const activeBets = board.pairs
-      .filter(pair => pair.first === player || pair.second === player)
+    const activeBets = pairs
       .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'live').length, 0);
     $('sticky-active-bets').textContent = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
   }
@@ -919,6 +944,16 @@ for (const dialog of document.querySelectorAll('.guide-dialog')) {
 
 let historyRequest;
 let historyTransactions = [];
+$('statement-recap-link').addEventListener('click', () => {
+  if (historyPanel.open) {
+    if (!historyPlayerInput.disabled && historyPlayerInput.value !== player) {
+      historyPlayerInput.value = player;
+      renderBettingHistory(historyTransactions, player);
+    }
+  } else {
+    historyPanel.open = true;
+  }
+});
 historyPlayerInput.addEventListener('change', () => {
   renderBettingHistory(historyTransactions, historyPlayerInput.value);
 });
