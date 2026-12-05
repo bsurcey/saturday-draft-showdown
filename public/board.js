@@ -33,7 +33,7 @@ const shortDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', month: 'short', day: 'numeric',
 });
 const recapHour = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Chicago', hour: '2-digit', hourCycle: 'h23',
+  timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23',
 });
 const easternSlateTime = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -613,7 +613,7 @@ function drawStatementChart() {
   context.fill();
 }
 
-function nightlyRecap(pairs, day, name, { tonight = false } = {}) {
+function nightlyRecap(pairs, day, name, { currentSlate = false } = {}) {
   let wins = 0;
   let losses = 0;
   let pushes = 0;
@@ -623,7 +623,7 @@ function nightlyRecap(pairs, day, name, { tonight = false } = {}) {
     const perspective = pair.first === name ? 1 : -1;
     for (const game of pair.games) {
       if (game.day !== day || game.state === 'void' || game.state === 'postponed') continue;
-      if (tonight && !game.settled) return '';
+      if (currentSlate && !game.settled) return '';
       if (allEvening) {
         const start = Date.parse(game.start);
         allEvening = Number.isFinite(start) && Number(recapHour.format(start)) >= 17;
@@ -639,7 +639,8 @@ function nightlyRecap(pairs, day, name, { tonight = false } = {}) {
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const finish = total ? signedMoney(total) : 'Even';
-  const period = tonight ? 'Tonight' : allEvening ? 'Last night' : 'Yesterday';
+  const period = allEvening ? (currentSlate ? 'Tonight' : 'Last night')
+    : (currentSlate ? 'Today' : 'Yesterday');
   return [period, record, finish].join(' · ');
 }
 
@@ -658,7 +659,7 @@ function renderBalanceSummary(slateDay) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
     let recap = '';
     if (live.parentElement.hidden) {
-      recap = nightlyRecap(pairs, slateDay, player, { tonight: true })
+      recap = nightlyRecap(pairs, slateDay, player, { currentSlate: true })
         || nightlyRecap(pairs, shiftDay(slateDay, -1), player);
     }
     const recapLine = $('statement-recap');
