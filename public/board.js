@@ -266,7 +266,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const spread = game.homeLine === null ? null : side === 'home' ? game.homeLine : -game.homeLine;
   const selected = picked === side;
   const coveredSpread = finalOutcome === side;
-  const coveringSpread = !picked && livePickStatus(game, side)?.outcome === 'win';
+  const coveringSpread = !selected && livePickStatus(game, side)?.outcome === 'win';
   const pickStatus = selected && finalOutcome
     ? finalOutcome === 'push' ? 'pick-push' : coveredSpread ? 'pick-win' : 'pick-loss'
     : '';
