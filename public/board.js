@@ -266,6 +266,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const spread = game.homeLine === null ? null : side === 'home' ? game.homeLine : -game.homeLine;
   const selected = picked === side;
   const coveredSpread = finalOutcome === side;
+  const coveringSpread = !picked && livePickStatus(game, side)?.outcome === 'win';
   const pickStatus = selected && finalOutcome
     ? finalOutcome === 'push' ? 'pick-push' : coveredSpread ? 'pick-win' : 'pick-loss'
     : '';
@@ -276,13 +277,14 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     : pickStatus ? '<span class="sr-only">Your pick '
     + (pickStatus === 'pick-win' ? 'won' : pickStatus === 'pick-loss' ? 'lost' : 'pushed')
     + ' against the spread.</span>'
-    : coveredSpread ? '<span class="sr-only">Won against the spread.</span>' : '';
+    : coveredSpread ? '<span class="sr-only">Won against the spread.</span>'
+    : coveringSpread ? '<span class="sr-only">Currently covering the spread.</span>' : '';
   const content = (team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + (team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
     + resultLabel + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
     + '<span class="score">' + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
-    + '<span class="spread' + (coveredSpread ? ' spread-winner' : '') + '">' + lineLabel(spread) + '</span>';
+    + '<span class="spread' + (coveredSpread || coveringSpread ? ' spread-winner' : '') + '">' + lineLabel(spread) + '</span>';
   const liveOutcome = liveResult ? ' data-live-outcome="' + liveResult.outcome + '"' : '';
   if (!editable) return '<div class="' + classes + '"' + liveOutcome + '>' + content + '</div>';
   return '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + game.id
