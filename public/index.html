@@ -132,6 +132,22 @@
       <span id="line-movement-indicator" role="img" hidden></span> <span id="line-movement-note-text"></span>
     </p>
   </div>
+  <dialog class="guide-dialog" id="matchups-help-dialog" aria-labelledby="matchups-help-title">
+    <div class="guide-heading">
+      <h2 id="matchups-help-title" tabindex="-1" autofocus>Pick your sides</h2>
+      <form method="dialog">
+        <button class="guide-close" type="submit" aria-label="Close Pick your sides help">×</button>
+      </form>
+    </div>
+    <dl class="guide-content panel-help-content">
+      <dt>Make a pick</dt>
+      <dd>Tap a team to pick it against the spread. You can switch sides or clear your pick before the game starts.</dd>
+      <dt>Line locked</dt>
+      <dd>The first pick locks the spread for everyone. Tap “Line locked” to compare it with the current market.</dd>
+      <dt>Who you’re betting against</dt>
+      <dd>You have a $20 bet with each player who picks the other side.</dd>
+    </dl>
+  </dialog>
   <dialog class="guide-dialog" id="balances-help-dialog" aria-labelledby="balances-help-title">
     <div class="guide-heading">
       <h2 id="balances-help-title" tabindex="-1" autofocus>Running balances</h2>
@@ -192,10 +208,11 @@
       </figure>
     </section>
     <section class="matchups" aria-labelledby="matchups-heading">
-      <div class="overview">
-        <div>
-          <h2 id="matchups-heading">Pick your sides</h2>
-        </div>
+      <div class="overview panel-heading-with-info">
+        <h2 id="matchups-heading">Pick your sides</h2>
+        <button class="panel-info" type="button" aria-label="About Pick your sides" aria-haspopup="dialog" aria-controls="matchups-help-dialog">
+          <span aria-hidden="true">i</span>
+        </button>
       </div>
       <div class="filters">
         <label for="game-day">
