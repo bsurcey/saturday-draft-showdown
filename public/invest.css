@@ -50,7 +50,7 @@
 
 .invest-view.green-charcoal {
   background-color: #000;
-  background-image: radial-gradient(ellipse min(80vw, 760px) 230px at 100% 64px, #101415, #000);
+  background-image: radial-gradient(ellipse min(80vw, 760px) 230px at 100% 64px, var(--team-surface), #000);
   background-repeat: no-repeat;
   --paper: #101415;
   --white: #1b2021;
