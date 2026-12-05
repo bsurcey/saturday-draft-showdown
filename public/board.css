@@ -201,10 +201,10 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   width: 23px;
   height: 23px;
   object-fit: contain;
-  filter: drop-shadow(.4px 0 0 rgb(255 255 255 / 28%))
-    drop-shadow(-.4px 0 0 rgb(255 255 255 / 28%))
-    drop-shadow(0 .4px 0 rgb(255 255 255 / 28%))
-    drop-shadow(0 -.4px 0 rgb(255 255 255 / 28%));
+  filter: drop-shadow(1px 0 0 rgb(255 255 255 / 36%))
+    drop-shadow(-1px 0 0 rgb(255 255 255 / 36%))
+    drop-shadow(0 1px 0 rgb(255 255 255 / 36%))
+    drop-shadow(0 -1px 0 rgb(255 255 255 / 36%));
 }
 .team-name { font-weight: 700; }
 .team-name small { font-weight: 600; color: var(--muted); margin-right: 3px; }
