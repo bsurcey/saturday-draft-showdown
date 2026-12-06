@@ -326,9 +326,9 @@ function drawHistoryChart() {
   };
   const labelStep = Math.max(1, Math.ceil(64 / spacing));
   const lastIndex = historyChartDays.length - 1;
-  drawDateLabel(historyChartDays[0].day, left);
+  drawDateLabel(shiftDay(historyChartDays[0].day, -1), left);
   drawDateLabel(historyChartDays[lastIndex].day, dayX(lastIndex));
-  for (let index = lastIndex - labelStep; index > 0 && dayX(index) - left >= 64; index -= labelStep) {
+  for (let index = lastIndex - labelStep; index >= 0 && dayX(index) - left >= 64; index -= labelStep) {
     drawDateLabel(historyChartDays[index].day, dayX(index));
   }
 }
