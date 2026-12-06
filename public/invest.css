@@ -425,6 +425,7 @@
     vertical-align: baseline;
   }
   .invest-view .balance-chart-top { vertical-align: 1cap; }
+  .invest-view #statement-settled { white-space: nowrap; }
   .invest-view .balance-history-chart {
     position: absolute;
     display: block;

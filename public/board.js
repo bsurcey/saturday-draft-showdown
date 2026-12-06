@@ -208,7 +208,10 @@ let balanceHistorySeries;
 
 function updateHistoryChart(chart, activityDays, bets, name) {
   chart.hidden = !activityDays.size;
-  if (chart.hidden) return;
+  if (chart.hidden) {
+    if (chart === balanceHistoryChart) drawBalanceHistoryChart();
+    return;
+  }
 
   const groups = new Map();
   for (const bet of bets) {
@@ -370,19 +373,39 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   }
 }
 
+function fitBalanceAmount(amount) {
+  const value = amount.parentElement;
+  value.style.removeProperty('font-size');
+  if (balanceHistoryChart.hidden) return;
+
+  const context = balanceHistoryChart.getContext('2d');
+  if (!context) return;
+  const liveLabel = getComputedStyle($('statement-live').parentElement);
+  context.font = liveLabel.fontWeight + ' ' + liveLabel.fontSize + ' ' + liveLabel.fontFamily;
+  const gap = context.measureText('hold').width;
+  const bounds = amount.getBoundingClientRect();
+  const available = balanceHistoryChart.getBoundingClientRect().left - bounds.left - gap;
+  if (available <= 0 || bounds.width <= available) return;
+
+  const fullSize = parseFloat(getComputedStyle(value).fontSize);
+  const fittedSize = Math.floor(fullSize * (available - .25) / bounds.width * 10) / 10;
+  value.style.fontSize = fittedSize + 'px';
+}
+
 function drawBalanceHistoryChart() {
+  const amount = $('statement-settled-amount');
+  fitBalanceAmount(amount);
   if (balanceHistoryChart.hidden) return;
   const totals = balanceSummary.querySelector('.statement-totals');
   const top = totals.querySelector('.balance-chart-top').getBoundingClientRect().top;
   const subline = totals.querySelector('.statement-live:not([hidden]) .balance-chart-anchor');
-  const bottom = subline ? subline.getBoundingClientRect().top + 3 : settledAmountBottom();
+  const bottom = subline ? subline.getBoundingClientRect().top + 3 : settledAmountBottom(amount);
   balanceHistoryChart.style.setProperty('--balance-chart-top', top - balanceSummary.getBoundingClientRect().top + 'px');
   balanceHistoryChart.style.setProperty('--balance-chart-height', bottom - top + 'px');
   drawHistoryChart(balanceHistoryChart, balanceHistorySeries, { flushEdges: true });
 }
 
-function settledAmountBottom() {
-  const amount = $('statement-settled-amount');
+function settledAmountBottom(amount) {
   const context = balanceHistoryChart.getContext('2d');
   if (!context) return amount.getBoundingClientRect().bottom;
   const { fontWeight, fontSize, fontFamily } = getComputedStyle(amount);
@@ -395,6 +418,7 @@ function settledAmountBottom() {
 function renderBalanceHistory() {
   if (!investView || !sideBySideBalance.matches || !board || !player) {
     balanceHistoryChart.hidden = true;
+    drawBalanceHistoryChart();
     return;
   }
   const activityDays = new Set();
