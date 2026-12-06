@@ -143,6 +143,7 @@ export function pickReminderWindow(game, weekday) {
 }
 
 const gameMinutes = { nfl: 195, ncaaf: 210, nba: 150, ncaam: 135 };
+const earlyReportMinutes = { nfl: 35, ncaaf: 40, nba: 25, ncaam: 25 };
 const hourMs = 60 * 60_000;
 
 export function actionReportSlate(games, now) {
@@ -152,10 +153,11 @@ export function actionReportSlate(games, now) {
     .map(game => ({ ...game, startsAt: Date.parse(game.start) }))
     .sort((a, b) => a.startsAt - b.startsAt);
   const first = matched[0];
-  if (!first || first.state !== 'pre') return [];
-  const lead = first.startsAt - now;
-  if (lead <= 2 * fiveMinutes || lead > 3 * fiveMinutes) return [];
-  const slate = matched.filter(game => game.state === 'pre');
+  if (!first || !['live', 'final'].includes(first.state)) return [];
+  const elapsed = now - first.startsAt;
+  const sendAfter = (earlyReportMinutes[first.league] ?? 35) * 60_000;
+  if (elapsed < sendAfter || elapsed >= sendAfter + 2 * fiveMinutes) return [];
+  const slate = matched.filter(game => ['pre', 'live', 'final'].includes(game.state));
   const last = slate.at(-1);
   const firstHour = Number(centralHour.format(new Date(first.startsAt)));
   const lastHour = Number(centralHour.format(new Date(last.startsAt)));
@@ -191,8 +193,10 @@ export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
     first: games[0].startsAt,
     amount: games.reduce((total, game) => total + game.amount, 0),
   })).sort((a, b) => b.amount - a.amount);
-  const mustWatch = card.reduce((best, game) => game.amount > best.amount ? game : best);
-  const last = card.at(-1);
+  const remaining = card.filter(game => game.state !== 'final');
+  if (!remaining.length) return null;
+  const mustWatch = remaining.reduce((best, game) => game.amount > best.amount ? game : best);
+  const last = remaining.at(-1);
   const zone = validTimeZone(timeZone) ?? 'America/New_York';
   const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone });
   const localHour = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone });
@@ -200,6 +204,7 @@ export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
   const team = mustWatch[mustWatch.side];
   const pick = pickLabel(team.name.length > 18 ? team.abbr ?? team.name : team.name,
     mustWatch.side === 'home' ? mustWatch.homeLine : -mustWatch.homeLine);
+  const biggestBet = pick + ' ($' + mustWatch.amount + ')';
   const lastHour = Number(localHour.format(last.startsAt));
   const ending = lastHour >= 19 ? 'Bedtime TBD.' : lastHour < 16 ? 'Keep dinner.' : '';
   const football = card.every(game => game.league === 'nfl' || game.league === 'ncaaf');
@@ -209,9 +214,9 @@ export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
     type: 'lastChance',
     title: emoji + ' Your ' + day + ' action report',
     body: [
-      '$' + heaviest.amount + ' riding from ' + clock.format(heaviest.first) + '.',
-      errandWindow(card, now, clock),
-      'Don’t miss ' + pick + ' ($' + mustWatch.amount + ').',
+      'Biggest window ' + clock.format(heaviest.first) + ' ($' + heaviest.amount + ').',
+      errandWindow(remaining, now, clock),
+      mustWatch.state === 'live' ? biggestBet + ' is live.' : 'Don’t miss ' + biggestBet + '.',
       'Finish with ' + last[last.side].name + ' at ' + clock.format(last.startsAt) + '.',
       ending,
     ].filter(Boolean).join(' '),
