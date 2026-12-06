@@ -131,12 +131,91 @@ const centralHour = new Intl.DateTimeFormat('en-US', {
 });
 const sportLabels = { ncaaf: 'college football', ncaam: 'college hoops', nfl: 'NFL', nba: 'NBA' };
 
-export function pickReminderWindow(game, weekday) {
-  if (weekday !== 0 && weekday !== 6) return 'daily';
+function timeWindow(game, sunday) {
   const hour = Number(centralHour.format(new Date(game.start)));
-  if (hour >= 18) return weekday === 0 ? 'night' : 'primetime';
-  if (hour < (weekday === 6 ? 14 : 15)) return 'early';
-  return weekday === 6 ? 'afternoon' : 'late';
+  if (hour >= 18) return sunday ? 'night' : 'primetime';
+  if (hour < (sunday ? 15 : 14)) return 'early';
+  return sunday ? 'late' : 'afternoon';
+}
+
+export function pickReminderWindow(game, weekday) {
+  return weekday === 0 || weekday === 6 ? timeWindow(game, weekday === 0) : 'daily';
+}
+
+const gameMinutes = { nfl: 195, ncaaf: 210, nba: 150, ncaam: 135 };
+const hourMs = 60 * 60_000;
+
+export function actionReportSlate(games, now) {
+  const matched = games.filter(game => game.timeKnown && Number.isFinite(game.homeLine)
+    && !['void', 'postponed'].includes(game.state)
+    && Object.values(game.picks ?? {}).includes('home') && Object.values(game.picks ?? {}).includes('away'))
+    .map(game => ({ ...game, startsAt: Date.parse(game.start) }))
+    .sort((a, b) => a.startsAt - b.startsAt);
+  const first = matched[0];
+  if (!first || first.state !== 'pre') return [];
+  const lead = first.startsAt - now;
+  if (lead <= 2 * fiveMinutes || lead > 3 * fiveMinutes) return [];
+  const slate = matched.filter(game => game.state === 'pre');
+  const last = slate.at(-1);
+  const firstHour = Number(centralHour.format(new Date(first.startsAt)));
+  const lastHour = Number(centralHour.format(new Date(last.startsAt)));
+  return firstHour >= 11 && firstHour < 15 && lastHour >= 18
+    && last.startsAt - first.startsAt >= 6 * hourMs ? slate : [];
+}
+
+function errandWindow(card, now, clock) {
+  let availableSince = now;
+  let longest;
+  for (const game of card) {
+    const gap = game.startsAt - availableSince;
+    if (gap >= hourMs && (!longest || gap > longest.gap)) {
+      longest = { from: availableSince, to: game.startsAt, gap };
+    }
+    availableSince = Math.max(availableSince, game.startsAt + (gameMinutes[game.league] ?? 210) * 60_000);
+  }
+  if (!longest) return 'Errands? Ambitious.';
+  return longest.from === now ? 'Errands before ' + clock.format(longest.to) + '.'
+    : 'Errands around ' + clock.formatRange(longest.from, longest.to) + '.';
+}
+
+export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
+  const card = slate.map(game => {
+    const side = game.picks[player];
+    return { ...game, side, amount: opposingCount(game.picks, side) * stake };
+  }).filter(game => game.amount);
+  if (card.length < 3) return null;
+
+  const windows = Map.groupBy(card, game => timeWindow(game, weekday === 0));
+  if (windows.size < 2) return null;
+  const [heaviest] = [...windows.values()].map(games => ({
+    first: games[0].startsAt,
+    amount: games.reduce((total, game) => total + game.amount, 0),
+  })).sort((a, b) => b.amount - a.amount);
+  const mustWatch = card.reduce((best, game) => game.amount > best.amount ? game : best);
+  const last = card.at(-1);
+  const zone = validTimeZone(timeZone) ?? 'America/New_York';
+  const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone });
+  const localHour = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone });
+  const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: zone }).format(slate[0].startsAt);
+  const team = mustWatch[mustWatch.side];
+  const pick = pickLabel(team.name.length > 18 ? team.abbr ?? team.name : team.name,
+    mustWatch.side === 'home' ? mustWatch.homeLine : -mustWatch.homeLine);
+  const lastHour = Number(localHour.format(last.startsAt));
+  const ending = lastHour >= 19 ? 'Bedtime TBD.' : lastHour < 16 ? 'Keep dinner.' : '';
+  const football = card.every(game => game.league === 'nfl' || game.league === 'ncaaf');
+  const basketball = card.every(game => game.league === 'nba' || game.league === 'ncaam');
+  const emoji = football ? '🏈' : basketball ? '🏀' : '📋';
+  return {
+    type: 'lastChance',
+    title: emoji + ' Your ' + day + ' action report',
+    body: [
+      '$' + heaviest.amount + ' riding from ' + clock.format(heaviest.first) + '.',
+      errandWindow(card, now, clock),
+      'Don’t miss ' + pick + ' ($' + mustWatch.amount + ').',
+      'Finish with ' + last[last.side].name + ' at ' + clock.format(last.startsAt) + '.',
+      ending,
+    ].filter(Boolean).join(' '),
+  };
 }
 
 function sundayNightFootball(game, window, weekday) {

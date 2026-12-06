@@ -1,5 +1,5 @@
 import webPush from 'web-push';
-import { finalWindow, fiveMinutes, gameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
+import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
@@ -65,7 +65,7 @@ async function reminderGames(entries, day) {
   const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { netRanks })].map(game => [game.id, game]));
   for (const entry of picked) {
     // A saved pick still counts if the score feed is missing its game.
-    const live = feedById.get(entry.game.id);
+    const live = alignGame(feedById.get(entry.game.id), entry.game);
     const game = live?.state === 'postponed' || live?.state === 'void'
       ? live : entry.final ?? live ?? { ...entry.game, state: 'unknown' };
     slate.set(entry.game.id, { ...game, picks: entry.picks, homeLine: entry.line });
@@ -169,7 +169,13 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
       jobs.push(keys => deliverMatchedBatch(store, keys, device, opponent, matches, now, send));
     }
   }
+  const reportSlate = actionReportSlate(slate, now);
   for (const device of reminderDevices) {
+    const report = actionReportAlert(reportSlate, device, weekday, now);
+    if (report) {
+      jobs.push(keys => deliver(store, keys, device, 'action-report-' + day, report, now, send));
+      continue;
+    }
     for (const [window, games] of windows) {
       const alert = pickReminderAlert(games, device.player, window, weekday, now);
       const subject = window === 'daily' ? 'daily-' + day : 'slate-' + day + '-' + window;
