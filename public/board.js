@@ -319,11 +319,17 @@ function drawHistoryChart() {
   context.fillStyle = colors.getPropertyValue('--muted').trim();
   context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
   context.textAlign = 'center';
-  const labelStep = Math.max(1, Math.ceil(64 / spacing));
-  for (let index = historyChartDays.length - 1; index >= 0; index -= labelStep) {
-    const label = formatDay(historyChartDays[index].day, shortDate);
+  const drawDateLabel = (day, x) => {
+    const label = formatDay(day, shortDate);
     const halfWidth = context.measureText(label).width / 2 + 3;
-    context.fillText(label, Math.min(width - halfWidth, Math.max(halfWidth, dayX(index))), height - 8);
+    context.fillText(label, Math.min(width - halfWidth, Math.max(halfWidth, x)), height - 8);
+  };
+  const labelStep = Math.max(1, Math.ceil(64 / spacing));
+  const lastIndex = historyChartDays.length - 1;
+  drawDateLabel(historyChartDays[0].day, left);
+  drawDateLabel(historyChartDays[lastIndex].day, dayX(lastIndex));
+  for (let index = lastIndex - labelStep; index > 0 && dayX(index) - left >= 64; index -= labelStep) {
+    drawDateLabel(historyChartDays[index].day, dayX(index));
   }
 }
 
