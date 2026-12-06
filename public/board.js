@@ -310,10 +310,10 @@ function drawHistoryChart() {
   }
 
   context.lineWidth = 1;
-  context.strokeStyle = '#fff';
+  context.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   context.beginPath();
-  context.moveTo(0, zero);
-  context.lineTo(width, zero);
+  context.moveTo(left, zero);
+  context.lineTo(right, zero);
   context.stroke();
 
   context.fillStyle = colors.getPropertyValue('--muted').trim();
