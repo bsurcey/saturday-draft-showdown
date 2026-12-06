@@ -203,35 +203,33 @@ function renderBalances(activePlayers) {
 
 let historyChartSeries;
 
-function updateHistoryChart(groups, pairs, name, today) {
-  const gamesByDay = new Map();
-  // An unsettled matchup gets a date marker, but contributes nothing to the balance.
-  for (const pair of pairs) {
-    if (pair.first !== name && pair.second !== name) continue;
+function updateHistoryChart(groups, history, name) {
+  const activityDays = new Set((history.transactions ?? []).map(bet => bet.day));
+  // Include matched games through today in the shared timeline, even before they settle.
+  for (const pair of history.pairs) {
     for (const game of pair.games) {
-      if (game.day <= today && !gamesByDay.has(game.day)) gamesByDay.set(game.day, new Map());
+      if (game.day <= history.today) activityDays.add(game.day);
     }
   }
-  for (const [day, bets] of groups) {
+  historyChart.hidden = !activityDays.size;
+  if (historyChart.hidden) return;
+  const dates = [...activityDays].sort();
+  const days = [];
+  let balance = 0;
+  for (let day = dates[0]; day <= dates.at(-1); day = shiftDay(day, 1)) {
     const gameTotals = new Map();
     // Bets are already sorted by start time. Each transaction ID starts with league and game ID.
-    for (const bet of bets) {
+    for (const bet of groups.get(day) ?? []) {
       const gameId = bet.id.split(':', 2).join(':');
       gameTotals.set(gameId, (gameTotals.get(gameId) ?? 0) + bet.amount);
     }
-    gamesByDay.set(day, gameTotals);
-  }
-  let balance = 0;
-  const days = [...gamesByDay.keys()].sort().map(day => {
     const balances = [];
-    for (const amount of gamesByDay.get(day).values()) {
+    for (const amount of gameTotals.values()) {
       balance += amount;
       balances.push(balance);
     }
-    return { day, balances: balances.length ? balances : [balance] };
-  });
-  historyChart.hidden = !days.length;
-  if (historyChart.hidden) return;
+    days.push({ day, balances: balances.length ? balances : [balance] });
+  }
   historyChartSeries = fullHistorySeries(days);
   const { detail, openingDay, days: chartDays } = historyChartSeries;
   const order = detail === 'game' ? ', ordered by start time within each day' : '';
@@ -372,7 +370,7 @@ function renderBettingHistory(history, name) {
     if (!groups.has(row.day)) groups.set(row.day, []);
     groups.get(row.day).push(row);
   }
-  updateHistoryChart(groups, history.pairs, name, history.today);
+  updateHistoryChart(groups, history, name);
   if (!rows.length) {
     historyList.innerHTML = '<p class="empty">No completed bets yet.</p>';
     return;
