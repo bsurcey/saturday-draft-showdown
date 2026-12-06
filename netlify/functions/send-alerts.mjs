@@ -104,6 +104,20 @@ async function deliver(store, keys, device, subject, alert, now, send) {
   return completed.modified;
 }
 
+async function actionReportJoke(store, player, day, { style, jokes }) {
+  const key = 'action-report-copy/' + encodeURIComponent(player) + '/' + style;
+  // Reserve one choice per player and scenario so devices and retries agree.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const previous = await store.getWithMetadata(key, { type: 'json' });
+    if (previous?.data.day >= day) return jokes[previous.data.index % jokes.length];
+    const index = ((previous?.data.index ?? -1) + 1) % jokes.length;
+    const condition = previous ? { onlyIfMatch: previous.etag } : { onlyIfNew: true };
+    const saved = await store.setJSON(key, { day, index }, condition);
+    if (saved.modified) return jokes[index];
+  }
+  return '';
+}
+
 async function deliverMatchedBatch(store, keys, device, opponent, matches, now, send) {
   const key = 'matched-batch/' + device.id + '/' + opponent;
   const previous = await store.getWithMetadata(key, { type: 'json' });
@@ -173,7 +187,11 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
   for (const device of reminderDevices) {
     const report = actionReportAlert(reportSlate, device, weekday, now);
     if (report) {
-      jobs.push(keys => deliver(store, keys, device, 'action-report-' + day, report, now, send));
+      jobs.push(async keys => {
+        const joke = await actionReportJoke(store, device.player, day, report);
+        const body = [report.body, joke].filter(Boolean).join(' ');
+        return deliver(store, keys, device, 'action-report-' + day, { ...report, body }, now, send);
+      });
       continue;
     }
     for (const [window, games] of windows) {

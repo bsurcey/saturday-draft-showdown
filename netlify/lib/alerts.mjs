@@ -165,7 +165,7 @@ export function actionReportSlate(games, now) {
     && last.startsAt - first.startsAt >= 6 * hourMs ? slate : [];
 }
 
-function errandWindow(card, now, clock) {
+function errandWindow(card, now) {
   let availableSince = now;
   let longest;
   for (const game of card) {
@@ -175,10 +175,55 @@ function errandWindow(card, now, clock) {
     }
     availableSince = Math.max(availableSince, game.startsAt + (gameMinutes[game.league] ?? 210) * 60_000);
   }
-  if (!longest) return 'Errands? Ambitious.';
-  return longest.from === now ? 'Errands before ' + clock.format(longest.to) + '.'
-    : 'Errands around ' + clock.formatRange(longest.from, longest.to) + '.';
+  return longest;
 }
+
+const reportStyles = {
+  earlyFinish: {
+    title: 'The rare early release',
+    jokes: [
+      'Keep dinner. You might even make conversation.',
+      'Go ahead and commit to dinner.',
+      'You can say yes to plans and mean it.',
+      'An evening with no scoreboard. Try to act natural.',
+      'Your dinner reservation can stay a reservation.',
+      'You might even watch something with a plot.',
+    ],
+  },
+  errandBreak: {
+    title: 'The errands window is real',
+    jokes: [
+      'Briefly become a productive member of society.',
+      'You might make it to Target and back.',
+      'A rare chance to buy groceries in person.',
+      'A whole stretch where nobody needs to cover.',
+      'This is your shot at returning that package.',
+      'You can leave the house with a clear conscience.',
+    ],
+  },
+  lateFinish: {
+    title: 'The late shift',
+    jokes: [
+      'Bedtime was a tentative plan.',
+      'Tomorrow morning can file a complaint.',
+      'Sleep is still on the schedule. Technically.',
+      'The alarm clock would like a word.',
+      'Set the coffee maker now.',
+      'Bedtime is under further review.',
+    ],
+  },
+  packed: {
+    title: 'Your afternoon is spoken for',
+    jokes: [
+      'The dry cleaning can stay dry another day.',
+      'The grocery list is now a delivery order.',
+      'The only useful trip is to the fridge.',
+      'The hardware store will be there tomorrow.',
+      'Put the laundry on the injury report.',
+      'The couch has you down for a double shift.',
+    ],
+  },
+};
 
 export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
   const card = slate.map(game => {
@@ -199,27 +244,40 @@ export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
   const last = remaining.at(-1);
   const zone = validTimeZone(timeZone) ?? 'America/New_York';
   const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone });
+  const clockTime = start => clock.format(start).replace(/^12:00 PM$/, 'noon');
   const localHour = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone });
-  const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: zone }).format(slate[0].startsAt);
   const team = mustWatch[mustWatch.side];
   const pick = pickLabel(team.name.length > 18 ? team.abbr ?? team.name : team.name,
     mustWatch.side === 'home' ? mustWatch.homeLine : -mustWatch.homeLine);
-  const biggestBet = pick + ' ($' + mustWatch.amount + ')';
+  const gap = errandWindow(remaining, now);
+  const errand = gap && (gap.from === now ? 'Get the groceries in before ' + clockTime(gap.to) + '.'
+    : 'You should be clear for errands around ' + clock.formatRange(gap.from, gap.to) + '.');
   const lastHour = Number(localHour.format(last.startsAt));
-  const ending = lastHour >= 19 ? 'Bedtime TBD.' : lastHour < 16 ? 'Keep dinner.' : '';
+  const style = lastHour < 16 ? 'earlyFinish' : gap ? 'errandBreak' : lastHour >= 20 ? 'lateFinish' : 'packed';
+  const { title, jokes } = reportStyles[style];
   const football = card.every(game => game.league === 'nfl' || game.league === 'ncaaf');
   const basketball = card.every(game => game.league === 'nba' || game.league === 'ncaam');
   const emoji = football ? '🏈' : basketball ? '🏀' : '📋';
+  const lastTeam = last[last.side].name;
+  const lastTime = clockTime(last.startsAt);
+  const dollars = '$' + mustWatch.amount;
+  const biggestIsLast = last === mustWatch && last.state === 'pre';
+  const highlight = biggestIsLast ? 'You close with ' + pick + ' for ' + dollars + ' at ' + lastTime + '.'
+    : mustWatch.state === 'live' ? pick + ' for ' + dollars + ' is live.'
+      : 'Don’t miss ' + pick + ' for ' + dollars + '.';
+  const finish = biggestIsLast ? ''
+    : last.state === 'live' ? lastTeam + ' is live in your last game.' : 'You finish with ' + lastTeam + ' at ' + lastTime + '.';
   return {
     type: 'lastChance',
-    title: emoji + ' Your ' + day + ' action report',
+    title: emoji + ' ' + title,
     body: [
-      'Biggest window ' + clock.format(heaviest.first) + ' ($' + heaviest.amount + ').',
-      errandWindow(remaining, now, clock),
-      mustWatch.state === 'live' ? biggestBet + ' is live.' : 'Don’t miss ' + biggestBet + '.',
-      'Finish with ' + last[last.side].name + ' at ' + clock.format(last.startsAt) + '.',
-      ending,
+      'You’ve got $' + heaviest.amount + ' riding on the ' + clockTime(heaviest.first) + ' window.',
+      highlight,
+      errand,
+      finish,
     ].filter(Boolean).join(' '),
+    style,
+    jokes,
   };
 }
 
