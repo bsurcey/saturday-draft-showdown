@@ -206,19 +206,21 @@ function renderBalances(activePlayers) {
 let historyChartSeries;
 let balanceHistorySeries;
 
-function updateHistoryChart(chart, activityDays, bets, name) {
-  chart.hidden = !activityDays.size;
-  if (chart.hidden) {
-    if (chart === balanceHistoryChart) drawBalanceHistoryChart();
-    return;
-  }
-
+function updateHistoryChart(chart, activityDays, bets, name, today) {
   const groups = new Map();
   for (const bet of bets) {
     if (!groups.has(bet.day)) groups.set(bet.day, []);
     groups.get(bet.day).push(bet);
   }
-  const dates = [...activityDays].sort();
+  const dates = [...activityDays]
+    .filter(day => day < today || (day === today && groups.has(today)))
+    .sort();
+  chart.hidden = !dates.length;
+  if (chart.hidden) {
+    if (chart === balanceHistoryChart) drawBalanceHistoryChart();
+    return;
+  }
+
   const days = [];
   let balance = 0;
   for (let day = dates[0]; day <= dates.at(-1); day = shiftDay(day, 1)) {
@@ -431,7 +433,7 @@ function renderBalanceHistory() {
     }
   }
   bets.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  updateHistoryChart(balanceHistoryChart, activityDays, bets, player);
+  updateHistoryChart(balanceHistoryChart, activityDays, bets, player, board.today);
 }
 
 if (typeof ResizeObserver === 'function') {
@@ -463,13 +465,13 @@ function renderBettingHistory(history, name) {
     groups.get(row.day).push(row);
   }
   const activityDays = new Set((history.transactions ?? []).map(bet => bet.day));
-  // Include matched games through today in the shared timeline, even before they settle.
+  // Collect the shared history dates, including past games that were still unsettled.
   for (const pair of history.pairs) {
     for (const game of pair.games) {
       if (game.day <= history.today) activityDays.add(game.day);
     }
   }
-  updateHistoryChart(historyChart, activityDays, rows, name);
+  updateHistoryChart(historyChart, activityDays, rows, name, history.today);
   if (!rows.length) {
     historyList.innerHTML = '<p class="empty">No completed bets yet.</p>';
     return;
@@ -1030,11 +1032,18 @@ async function load() {
   if (updating) return updating;
   updating = (async () => {
     try {
-      const url = statementView ? '/api/board?view=statement' : '/api/board';
+      const refreshHistory = historyPanel.open && !historyPlayerInput.disabled;
+      const openHistoryRequest = historyRequest;
+      const url = statementView ? '/api/board?view=statement'
+        : refreshHistory ? '/api/board?view=history' : '/api/board';
       const next = await readResponse(await fetch(url, { cache: 'no-store' }));
       board = next;
       loadError = '';
       render();
+      if (next.transactions && historyPanel.open && openHistoryRequest === historyRequest) {
+        bettingHistory = next;
+        renderBettingHistory(next, historyPlayerInput.value);
+      }
       scrollToReminderGame();
     } catch (err) {
       if (err.status === 401) {
