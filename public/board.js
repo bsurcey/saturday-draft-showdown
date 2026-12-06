@@ -252,8 +252,13 @@ function drawHistoryChart() {
   historyChart.height = Math.round(height * scale);
   context.scale(scale, scale);
 
-  const left = 12;
-  const right = width - 14;
+  const colors = getComputedStyle(historyChart);
+  const labels = [shiftDay(historyChartDays[0].day, -1), ...historyChartDays.map(({ day }) => day)]
+    .map(day => formatDay(day, shortDate));
+  context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
+  const inset = Math.max(14, context.measureText(labels[0]).width / 2 + 3, context.measureText(labels.at(-1)).width / 2 + 3);
+  const left = inset;
+  const right = width - inset;
   const top = 12;
   const bottom = height - 25;
   let min = 0;
@@ -267,7 +272,6 @@ function drawHistoryChart() {
   const zero = y(0);
   const spacing = (right - left) / historyChartDays.length;
   const dayX = index => left + (index + 1) * spacing;
-  const colors = getComputedStyle(historyChart);
 
   context.strokeStyle = colors.getPropertyValue('--surface-border').trim()
     || colors.getPropertyValue('--border').trim();
@@ -317,19 +321,13 @@ function drawHistoryChart() {
   context.stroke();
 
   context.fillStyle = colors.getPropertyValue('--muted').trim();
-  context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
   context.textAlign = 'center';
-  const drawDateLabel = (day, x) => {
-    const label = formatDay(day, shortDate);
-    const halfWidth = context.measureText(label).width / 2 + 3;
-    context.fillText(label, Math.min(width - halfWidth, Math.max(halfWidth, x)), height - 8);
-  };
-  const labelStep = Math.max(1, Math.ceil(64 / spacing));
-  const lastIndex = historyChartDays.length - 1;
-  drawDateLabel(shiftDay(historyChartDays[0].day, -1), left);
-  drawDateLabel(historyChartDays[lastIndex].day, dayX(lastIndex));
-  for (let index = lastIndex - labelStep; index >= 0 && dayX(index) - left >= 64; index -= labelStep) {
-    drawDateLabel(historyChartDays[index].day, dayX(index));
+  const intervals = historyChartDays.length;
+  let labelStep = Math.min(intervals, Math.max(1, Math.ceil(64 / spacing)));
+  // A step that divides the number of intervals keeps both ends on the same cadence.
+  while (intervals % labelStep !== 0) labelStep++;
+  for (let index = 0; index <= intervals; index += labelStep) {
+    context.fillText(labels[index], dayX(index - 1), height - 8);
   }
 }
 
