@@ -15,6 +15,8 @@ const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const historyChart = $('history-balance-chart');
+const balanceHistoryChart = $('balance-history-chart');
+const desktopLayout = window.matchMedia('(width > 850px)');
 const dayInput = $('game-day');
 const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
@@ -202,23 +204,23 @@ function renderBalances(activePlayers) {
 }
 
 let historyChartSeries;
+let balanceHistorySeries;
 
-function updateHistoryChart(groups, history, name) {
-  const activityDays = new Set((history.transactions ?? []).map(bet => bet.day));
-  // Include matched games through today in the shared timeline, even before they settle.
-  for (const pair of history.pairs) {
-    for (const game of pair.games) {
-      if (game.day <= history.today) activityDays.add(game.day);
-    }
+function updateHistoryChart(chart, activityDays, bets, name) {
+  chart.hidden = !activityDays.size;
+  if (chart.hidden) return;
+
+  const groups = new Map();
+  for (const bet of bets) {
+    if (!groups.has(bet.day)) groups.set(bet.day, []);
+    groups.get(bet.day).push(bet);
   }
-  historyChart.hidden = !activityDays.size;
-  if (historyChart.hidden) return;
   const dates = [...activityDays].sort();
   const days = [];
   let balance = 0;
   for (let day = dates[0]; day <= dates.at(-1); day = shiftDay(day, 1)) {
     const gameTotals = new Map();
-    // Bets are already sorted by start time. Each transaction ID starts with league and game ID.
+    // Bets are ordered by start time. Group all opponents on the same game.
     for (const bet of groups.get(day) ?? []) {
       const gameId = bet.id.split(':', 2).join(':');
       gameTotals.set(gameId, (gameTotals.get(gameId) ?? 0) + bet.amount);
@@ -230,13 +232,16 @@ function updateHistoryChart(groups, history, name) {
     }
     days.push({ day, balances: balances.length ? balances : [balance] });
   }
-  historyChartSeries = fullHistorySeries(days);
-  const { detail, openingDay, days: chartDays } = historyChartSeries;
+  const series = fullHistorySeries(days);
+  if (chart === balanceHistoryChart) balanceHistorySeries = series;
+  else historyChartSeries = series;
+  const { detail, openingDay, days: chartDays } = series;
   const order = detail === 'game' ? ', ordered by start time within each day' : '';
-  historyChart.setAttribute('aria-label', name + '’s settled balance by ' + detail + order + '. '
+  chart.setAttribute('aria-label', name + '’s settled balance by ' + detail + order + '. '
     + formatDay(openingDay, shortDate) + ' opening balance, $0; '
     + chartDays.map(({ day, balances }) => formatDay(day, shortDate) + ', ' + balances.map(signedMoney).join(', ')).join('; '));
-  drawHistoryChart();
+  if (chart === balanceHistoryChart) drawBalanceHistoryChart();
+  else drawHistoryChart(chart, series);
 }
 
 function fullHistorySeries(allDays) {
@@ -256,27 +261,28 @@ function fullHistorySeries(allDays) {
   return { openingDay, days: [...weeks.values()], detail: 'week' };
 }
 
-function drawHistoryChart() {
-  if (historyChart.hidden) return;
-  const { clientWidth: width, clientHeight: height } = historyChart;
+function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
+  if (chart.hidden || !series) return;
+  const { width, height } = flushEdges ? chart.getBoundingClientRect()
+    : { width: chart.clientWidth, height: chart.clientHeight };
   if (!width || !height) return;
-  const context = historyChart.getContext('2d');
+  const context = chart.getContext('2d');
   if (!context) return;
   const scale = window.devicePixelRatio || 1;
-  historyChart.width = Math.round(width * scale);
-  historyChart.height = Math.round(height * scale);
-  context.scale(scale, scale);
+  chart.width = Math.round(width * scale);
+  chart.height = Math.round(height * scale);
+  context.scale(chart.width / width, chart.height / height);
 
-  const colors = getComputedStyle(historyChart);
-  const { openingDay, days: chartDays } = historyChartSeries;
+  const colors = getComputedStyle(chart);
+  const { openingDay, days: chartDays } = series;
   const labels = [openingDay, ...chartDays.map(({ day }) => day)]
     .map(day => formatDay(day, shortDate));
   context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
   const inset = Math.max(14, context.measureText(labels[0]).width / 2 + 3, context.measureText(labels.at(-1)).width / 2 + 3);
-  const left = inset;
-  const right = width - inset;
-  const top = 12;
-  const bottom = height - 25;
+  const left = flushEdges ? .5 : inset;
+  const right = width - left;
+  const top = flushEdges ? 0 : 12;
+  const bottom = height - (flushEdges ? 17 : 25);
   let min = 0;
   let max = 0;
   for (const { balances } of chartDays) {
@@ -357,11 +363,48 @@ function drawHistoryChart() {
   // A step that divides the number of intervals keeps both ends on the same cadence.
   while (intervals % labelStep !== 0) labelStep++;
   for (let index = 0; index <= intervals; index += labelStep) {
-    context.fillText(labels[index], dayX(index - 1), height - 8);
+    if (flushEdges) {
+      context.textAlign = index === 0 ? 'left' : index === intervals ? 'right' : 'center';
+    }
+    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : 8));
   }
 }
 
-if (typeof ResizeObserver === 'function') new ResizeObserver(drawHistoryChart).observe(historyChart);
+function drawBalanceHistoryChart() {
+  if (balanceHistoryChart.hidden) return;
+  const totals = balanceSummary.querySelector('.statement-totals');
+  const top = totals.querySelector('.balance-chart-top').getBoundingClientRect().top;
+  const subline = totals.querySelector('.statement-live:not([hidden]) .balance-chart-anchor');
+  const bottom = subline ? subline.getBoundingClientRect().top : totals.getBoundingClientRect().bottom;
+  balanceHistoryChart.style.setProperty('--balance-chart-top', top - balanceSummary.getBoundingClientRect().top + 'px');
+  balanceHistoryChart.style.setProperty('--balance-chart-height', bottom - top + 3 + 'px');
+  drawHistoryChart(balanceHistoryChart, balanceHistorySeries, { flushEdges: true });
+}
+
+function renderBalanceHistory() {
+  if (!investView || !desktopLayout.matches || !board || !player) {
+    balanceHistoryChart.hidden = true;
+    return;
+  }
+  const activityDays = new Set();
+  const bets = [];
+  for (const pair of board.pairs) {
+    const perspective = pair.first === player ? 1 : pair.second === player ? -1 : 0;
+    for (const game of pair.games) {
+      if (game.settled || game.day <= board.today) activityDays.add(game.day);
+      if (game.settled && perspective) bets.push({ ...game, amount: game.points * perspective });
+    }
+  }
+  bets.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  updateHistoryChart(balanceHistoryChart, activityDays, bets, player);
+}
+
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => drawHistoryChart(historyChart, historyChartSeries)).observe(historyChart);
+  if (investView) new ResizeObserver(drawBalanceHistoryChart).observe(balanceSummary);
+}
+desktopLayout.addEventListener('change', renderBalanceHistory);
+if (investView) document.fonts?.ready.then(drawBalanceHistoryChart);
 
 function renderBettingHistory(history, name) {
   const playerTransactions = (history.transactions ?? []).filter(item => item.homePlayer === name || item.awayPlayer === name)
@@ -384,7 +427,14 @@ function renderBettingHistory(history, name) {
     if (!groups.has(row.day)) groups.set(row.day, []);
     groups.get(row.day).push(row);
   }
-  updateHistoryChart(groups, history, name);
+  const activityDays = new Set((history.transactions ?? []).map(bet => bet.day));
+  // Include matched games through today in the shared timeline, even before they settle.
+  for (const pair of history.pairs) {
+    for (const game of pair.games) {
+      if (game.day <= history.today) activityDays.add(game.day);
+    }
+  }
+  updateHistoryChart(historyChart, activityDays, rows, name);
   if (!rows.length) {
     historyList.innerHTML = '<p class="empty">No completed bets yet.</p>';
     return;
@@ -852,13 +902,14 @@ function renderBalanceSummary(slateDay) {
     const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, player) : '';
     const recapLine = $('statement-recap');
     recapLine.hidden = !recap;
-    recapLine.textContent = recap;
+    $('statement-recap-text').textContent = recap;
     const stickySettled = $('sticky-settled');
     stickySettled.textContent = settled.textContent;
     stickySettled.className = 'points ' + pointClass(row.settled);
     const activeBets = pairs
       .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'live').length, 0);
     $('sticky-active-bets').textContent = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
+    renderBalanceHistory();
   }
   if (!statementView) return;
   const trend = row.trend ?? [];

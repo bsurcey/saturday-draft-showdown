@@ -132,6 +132,8 @@
 .invest-view .statement-value.neutral { color: var(--ink); }
 .invest-view .statement-caption { display: none; }
 .invest-view .statement-live { margin-top: 6px; font-size: .95rem; }
+.invest-view .balance-chart-anchor,
+.invest-view .balance-history-chart { display: none; }
 .invest-view #statement-recap {
   white-space: nowrap;
   overflow: hidden;
@@ -450,6 +452,22 @@
     --balance-player-column: calc((100cqw + var(--game-card-gap)) / 3);
     --balance-owed-column: var(--balance-player-column);
     --balance-column-inset: var(--game-card-footer-inset);
+  }
+  .invest-view .statement-summary { position: relative; }
+  .invest-view .balance-chart-anchor {
+    display: inline-block;
+    inline-size: 0;
+    block-size: 0;
+    vertical-align: baseline;
+  }
+  .invest-view .balance-chart-top { vertical-align: 1cap; }
+  .invest-view .balance-history-chart {
+    position: absolute;
+    display: block;
+    inset-inline: var(--balance-player-column) 0;
+    inline-size: calc(100% - var(--balance-player-column));
+    inset-block-start: var(--balance-chart-top, 0px);
+    block-size: var(--balance-chart-height, 0px);
   }
   .invest-view .game-grid { gap: var(--game-card-gap); }
   .invest-view .game-bottom { padding-inline: var(--game-card-footer-inset); }
