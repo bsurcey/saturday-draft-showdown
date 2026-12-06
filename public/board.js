@@ -15,7 +15,6 @@ const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const historyChart = $('history-balance-chart');
-const historyChartToolbar = $('history-chart-toolbar');
 const dayInput = $('game-day');
 const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
@@ -202,9 +201,7 @@ function renderBalances(activePlayers) {
     + '</div>' + rows;
 }
 
-let historyChartData;
 let historyChartSeries;
-let historyChartRange = 0;
 
 function updateHistoryChart(groups, pairs, name, today) {
   const gamesByDay = new Map();
@@ -233,26 +230,24 @@ function updateHistoryChart(groups, pairs, name, today) {
     }
     return { day, balances: balances.length ? balances : [balance] };
   });
-  historyChartData = { name, today, days };
-  renderHistoryChart();
+  historyChart.hidden = !days.length;
+  if (historyChart.hidden) return;
+  historyChartSeries = fullHistorySeries(days);
+  const { detail, openingDay, days: chartDays } = historyChartSeries;
+  const order = detail === 'game' ? ', ordered by start time within each day' : '';
+  historyChart.setAttribute('aria-label', name + '’s settled balance by ' + detail + order + '. '
+    + formatDay(openingDay, shortDate) + ' opening balance, $0; '
+    + chartDays.map(({ day, balances }) => formatDay(day, shortDate) + ', ' + balances.map(signedMoney).join(', ')).join('; '));
+  drawHistoryChart();
 }
 
-function historySeriesForRange(allDays, today, rangeDays) {
-  const firstDay = allDays[0].day;
-  const rangeStart = rangeDays ? shiftDay(today, 1 - rangeDays) : firstDay;
-  const start = rangeStart > firstDay ? rangeStart : firstDay;
-  const openingDay = shiftDay(start, -1);
-  const openingBalance = allDays.findLast(({ day }) => day < start)?.balances.at(-1) ?? 0;
-  const visible = allDays.filter(({ day }) => day >= start);
-  if (!visible.length) {
-    return { openingDay, openingBalance, days: [{ day: today, balances: [openingBalance] }], detail: 'day', empty: true };
-  }
+function fullHistorySeries(allDays) {
+  const openingDay = shiftDay(allDays[0].day, -1);
+  const span = (Date.parse(allDays.at(-1).day) - Date.parse(openingDay)) / 86400000;
+  if (span <= 30) return { openingDay, days: allDays, detail: 'game' };
 
-  const span = (Date.parse(visible.at(-1).day) - Date.parse(openingDay)) / 86400000;
-  if (span <= 30) return { openingDay, openingBalance, days: visible, detail: 'game' };
-
-  const days = visible.map(({ day, balances }) => ({ day, balances: [balances.at(-1)] }));
-  if (span <= 120) return { openingDay, openingBalance, days, detail: 'day' };
+  const days = allDays.map(({ day, balances }) => ({ day, balances: [balances.at(-1)] }));
+  if (span <= 120) return { openingDay, days, detail: 'day' };
 
   const weeks = new Map();
   for (const point of days) {
@@ -260,34 +255,8 @@ function historySeriesForRange(allDays, today, rangeDays) {
     const monday = shiftDay(point.day, -((weekday + 6) % 7));
     weeks.set(monday, point);
   }
-  return { openingDay, openingBalance, days: [...weeks.values()], detail: 'week' };
+  return { openingDay, days: [...weeks.values()], detail: 'week' };
 }
-
-function renderHistoryChart() {
-  const { name, today, days } = historyChartData;
-  const hasBets = days.length > 0;
-  historyChartToolbar.hidden = historyChart.hidden = !hasBets;
-  if (!hasBets) return;
-  historyChartSeries = historySeriesForRange(days, today, historyChartRange);
-  const { detail, empty, openingDay, openingBalance, days: chartDays } = historyChartSeries;
-  for (const button of historyChartToolbar.querySelectorAll('[data-chart-days]')) {
-    button.setAttribute('aria-pressed', Number(button.dataset.chartDays) === historyChartRange);
-  }
-  $('history-chart-detail').textContent = empty ? 'No bets in this range' : 'By ' + detail;
-  const order = detail === 'game' ? ', ordered by start time within each day' : '';
-  historyChart.setAttribute('aria-label', name + '’s settled balance by ' + detail + order + '. '
-    + (empty ? 'No bets in this range. ' : '')
-    + formatDay(openingDay, shortDate) + ' opening balance, ' + signedMoney(openingBalance) + '; '
-    + chartDays.map(({ day, balances }) => formatDay(day, shortDate) + ', ' + balances.map(signedMoney).join(', ')).join('; '));
-  drawHistoryChart();
-}
-
-historyChartToolbar.addEventListener('click', event => {
-  const button = event.target.closest('[data-chart-days]');
-  if (!button || !historyChartData) return;
-  historyChartRange = Number(button.dataset.chartDays);
-  renderHistoryChart();
-});
 
 function drawHistoryChart() {
   if (historyChart.hidden) return;
@@ -301,7 +270,7 @@ function drawHistoryChart() {
   context.scale(scale, scale);
 
   const colors = getComputedStyle(historyChart);
-  const { openingDay, openingBalance, days: chartDays } = historyChartSeries;
+  const { openingDay, days: chartDays } = historyChartSeries;
   const labels = [openingDay, ...chartDays.map(({ day }) => day)]
     .map(day => formatDay(day, shortDate));
   context.font = '11px ' + colors.getPropertyValue('--font-sans').trim();
@@ -310,8 +279,8 @@ function drawHistoryChart() {
   const right = width - inset;
   const top = 12;
   const bottom = height - 25;
-  let min = Math.min(0, openingBalance);
-  let max = Math.max(0, openingBalance);
+  let min = 0;
+  let max = 0;
   for (const { balances } of chartDays) {
     min = Math.min(min, ...balances);
     max = Math.max(max, ...balances);
@@ -334,7 +303,7 @@ function drawHistoryChart() {
   context.stroke();
 
   const line = new Path2D();
-  line.moveTo(left, y(openingBalance));
+  line.moveTo(left, zero);
   chartDays.forEach(({ balances }, dayIndex) => {
     const dayStart = left + dayIndex * spacing;
     balances.forEach((balance, gameIndex) => {
@@ -343,7 +312,6 @@ function drawHistoryChart() {
   });
   const area = new Path2D(line);
   area.lineTo(right, zero);
-  area.lineTo(left, zero);
   area.closePath();
 
   context.lineWidth = 2;
@@ -1189,7 +1157,7 @@ historyPlayerInput.addEventListener('change', () => {
 historyPanel.addEventListener('toggle', async () => {
   historyRequest?.abort();
   historyPlayerInput.disabled = true;
-  historyChartToolbar.hidden = historyChart.hidden = true;
+  historyChart.hidden = true;
   if (!historyPanel.open) return;
   historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
   const request = new AbortController();

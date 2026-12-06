@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=87">
+  <link rel="stylesheet" href="/board.css?v=88">
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=7">
   <script>
@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=111"></script>
+  <script type="module" src="/board.js?v=112"></script>
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" style="position: absolute">
@@ -327,14 +327,6 @@
         <span class="sr-only">Player</span>
         <select id="history-player" disabled></select>
       </label>
-      <div class="history-chart-toolbar" id="history-chart-toolbar" hidden>
-        <div class="segments" role="group" aria-label="Balance chart range">
-          <button type="button" data-chart-days="30" aria-pressed="false">30 days</button>
-          <button type="button" data-chart-days="90" aria-pressed="false">90 days</button>
-          <button type="button" data-chart-days="0" aria-pressed="true">All</button>
-        </div>
-        <span id="history-chart-detail"></span>
-      </div>
       <canvas class="history-balance-chart" id="history-balance-chart" role="img" hidden></canvas>
       <div id="betting-history-list"></div>
     </details>
