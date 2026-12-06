@@ -1265,6 +1265,23 @@ window.addEventListener('resize', positionLineMovement);
 window.addEventListener('scroll', () => {
   lineMovement.toggleAttribute('data-scroll-dismissed', true);
   if (lineMovementTrigger) lineMovement.hidePopover();
+
+  if (!investView || !CSS.supports('selector(select:open::picker(select))')) return;
+  const select = document.querySelector(':is(#game-day, #history-player, #player):open');
+  if (!select || getComputedStyle(select).appearance !== 'base-select') return;
+
+  select.setAttribute('data-scroll-dismissed', '');
+  // Opening an auto popover dismisses the browser's select picker.
+  const dismissPicker = document.createElement('div');
+  dismissPicker.popover = 'auto';
+  dismissPicker.hidden = true;
+  document.body.append(dismissPicker);
+  dismissPicker.showPopover();
+  dismissPicker.remove();
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => select.removeAttribute('data-scroll-dismissed'));
+  });
 }, { passive: true });
 
 // Native outside dismissal can close the popover before the click handler runs.

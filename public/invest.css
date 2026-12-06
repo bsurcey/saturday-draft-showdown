@@ -346,6 +346,9 @@
       transition: none;
       animation: dropdown-unfold 320ms cubic-bezier(.22, .75, .25, 1);
     }
+    .invest-view :is(#game-day, #history-player, #player)[data-scroll-dismissed]::picker(select) {
+      transition: none;
+    }
     .invest-view :is(#game-day, #history-player, #player)::picker-icon {
       transition: rotate 240ms ease-out;
     }
