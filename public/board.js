@@ -272,6 +272,8 @@ function drawHistoryChart() {
   context.strokeStyle = colors.getPropertyValue('--surface-border').trim()
     || colors.getPropertyValue('--border').trim();
   context.beginPath();
+  context.moveTo(left, top);
+  context.lineTo(left, bottom);
   for (let index = 0; index < historyChartDays.length; index++) {
     context.moveTo(dayX(index), top);
     context.lineTo(dayX(index), bottom);
