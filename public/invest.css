@@ -405,36 +405,6 @@
 .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
 
 @media (width > 600px) {
-  .invest-view main {
-    --game-card-columns: 2;
-    --game-card-gap: 10px;
-  }
-  .invest-view .game-grid {
-    grid-template-columns: repeat(var(--game-card-columns), minmax(0, 1fr));
-    gap: var(--game-card-gap);
-  }
-
-  .invest-view .statement-summary {
-    position: relative;
-    --balance-chart-start: calc((100% + var(--game-card-gap)) / var(--game-card-columns));
-  }
-  .invest-view .balance-chart-anchor {
-    display: inline-block;
-    inline-size: 0;
-    block-size: 0;
-    vertical-align: baseline;
-  }
-  .invest-view .balance-chart-top { vertical-align: 1cap; }
-  .invest-view #statement-settled { white-space: nowrap; }
-  .invest-view .balance-history-chart {
-    position: absolute;
-    display: block;
-    inset-inline: var(--balance-chart-start) 0;
-    inline-size: calc(100% - var(--balance-chart-start));
-    inset-block-start: var(--balance-chart-top, 0px);
-    block-size: var(--balance-chart-height, 0px);
-  }
-
   .invest-view .balance-details li {
     display: grid;
     grid-template-columns: var(--balance-player-column) var(--balance-owed-column) minmax(0, 1fr);
@@ -477,12 +447,33 @@
 
   .invest-view main {
     container-type: inline-size;
-    --game-card-columns: 3;
+    --game-card-gap: 10px;
     --game-card-footer-inset: 12px;
     --balance-player-column: calc((100cqw + var(--game-card-gap)) / 3);
     --balance-owed-column: var(--balance-player-column);
     --balance-column-inset: var(--game-card-footer-inset);
   }
+  .invest-view .statement-summary {
+    position: relative;
+  }
+  .invest-view .balance-chart-anchor {
+    display: inline-block;
+    inline-size: 0;
+    block-size: 0;
+    vertical-align: baseline;
+  }
+  .invest-view .balance-chart-top { vertical-align: 1cap; }
+  .invest-view #statement-settled { white-space: nowrap; }
+  .invest-view .balance-history-chart {
+    position: absolute;
+    display: block;
+    inset-inline: var(--balance-player-column) 0;
+    inline-size: calc(100% - var(--balance-player-column));
+    inset-block-start: var(--balance-chart-top, 0px);
+    block-size: var(--balance-chart-height, 0px);
+  }
+
+  .invest-view .game-grid { gap: var(--game-card-gap); }
   .invest-view .game-bottom { padding-inline: var(--game-card-footer-inset); }
 }
 
