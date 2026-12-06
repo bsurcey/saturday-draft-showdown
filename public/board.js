@@ -375,10 +375,21 @@ function drawBalanceHistoryChart() {
   const totals = balanceSummary.querySelector('.statement-totals');
   const top = totals.querySelector('.balance-chart-top').getBoundingClientRect().top;
   const subline = totals.querySelector('.statement-live:not([hidden]) .balance-chart-anchor');
-  const bottom = subline ? subline.getBoundingClientRect().top : totals.getBoundingClientRect().bottom;
+  const bottom = subline ? subline.getBoundingClientRect().top + 3 : settledAmountBottom();
   balanceHistoryChart.style.setProperty('--balance-chart-top', top - balanceSummary.getBoundingClientRect().top + 'px');
-  balanceHistoryChart.style.setProperty('--balance-chart-height', bottom - top + 3 + 'px');
+  balanceHistoryChart.style.setProperty('--balance-chart-height', bottom - top + 'px');
   drawHistoryChart(balanceHistoryChart, balanceHistorySeries, { flushEdges: true });
+}
+
+function settledAmountBottom() {
+  const amount = $('statement-settled-amount');
+  const context = balanceHistoryChart.getContext('2d');
+  if (!context) return amount.getBoundingClientRect().bottom;
+  const { fontWeight, fontSize, fontFamily } = getComputedStyle(amount);
+  context.font = fontWeight + ' ' + fontSize + ' ' + fontFamily;
+  const { actualBoundingBoxDescent } = context.measureText(amount.textContent);
+  const baseline = amount.nextElementSibling.getBoundingClientRect().top;
+  return baseline + actualBoundingBoxDescent;
 }
 
 function renderBalanceHistory() {
@@ -891,7 +902,7 @@ function renderBalanceSummary(slateDay) {
   if (!row) return;
   balanceSummary.hidden = false;
   const settled = $('statement-settled');
-  settled.textContent = signedMoney(row.settled);
+  $('statement-settled-amount').textContent = signedMoney(row.settled);
   settled.className = 'statement-value points ' + pointClass(row.settled);
   const live = $('statement-live');
   live.textContent = signedMoney(row.live);
