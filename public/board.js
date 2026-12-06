@@ -301,14 +301,25 @@ function drawHistoryChart() {
   context.stroke();
 
   const line = new Path2D();
-  line.moveTo(left, zero);
+  const zeroLine = new Path2D();
+  const area = new Path2D();
+  area.moveTo(left, zero);
+  let previousX = left;
+  let previousBalance = 0;
+  let previousPath;
   chartDays.forEach(({ balances }, dayIndex) => {
     const dayStart = left + dayIndex * spacing;
     balances.forEach((balance, gameIndex) => {
-      line.lineTo(dayStart + (gameIndex + 1) / balances.length * spacing, y(balance));
+      const x = dayStart + (gameIndex + 1) / balances.length * spacing;
+      const path = balance === 0 && previousBalance === 0 ? zeroLine : line;
+      if (path !== previousPath) path.moveTo(previousX, y(previousBalance));
+      path.lineTo(x, y(balance));
+      area.lineTo(x, y(balance));
+      previousX = x;
+      previousBalance = balance;
+      previousPath = path;
     });
   });
-  const area = new Path2D(line);
   area.lineTo(right, zero);
   area.closePath();
 
@@ -335,6 +346,9 @@ function drawHistoryChart() {
   context.moveTo(left, zero);
   context.lineTo(right, zero);
   context.stroke();
+  context.lineWidth = 2;
+  context.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  context.stroke(zeroLine);
 
   context.fillStyle = colors.getPropertyValue('--muted').trim();
   context.textAlign = 'center';
