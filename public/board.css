@@ -201,7 +201,6 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   width: 23px;
   height: 23px;
   object-fit: contain;
-  filter: url("#team-logo-outline");
 }
 .team-name { font-weight: 700; }
 .team-name small { font-weight: 600; color: var(--muted); margin-right: 3px; }

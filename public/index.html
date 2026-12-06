@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=88">
+  <link rel="stylesheet" href="/board.css?v=89">
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=7">
   <script>
@@ -55,22 +55,6 @@
   <script type="module" src="/board.js?v=117"></script>
 </head>
 <body>
-  <svg width="0" height="0" aria-hidden="true" style="position: absolute">
-    <defs>
-      <filter id="team-logo-outline" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="0.4" result="silhouette"/>
-        <feComponentTransfer in="silhouette" result="solid-silhouette">
-          <feFuncA type="linear" slope="4"/>
-        </feComponentTransfer>
-        <feFlood flood-color="#aebabb" flood-opacity="1" result="outline-color"/>
-        <feComposite in="outline-color" in2="solid-silhouette" operator="in" result="outline"/>
-        <feMerge>
-          <feMergeNode in="outline"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-    </defs>
-  </svg>
   <header class="masthead">
     <div class="header-inner">
       <div class="header-brand">
