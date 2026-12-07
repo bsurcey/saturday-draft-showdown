@@ -116,6 +116,8 @@ body:has(.guide-dialog[open]) { overflow: hidden; }
 .guide-heading h2 { font-size: 1.75rem; }
 .guide-close { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.75rem; line-height: 1; }
 .guide-close:hover { background: var(--paper); }
+/* Keep keyboard focus on shared close buttons neutral across themes. */
+button.guide-close:focus-visible { outline-color: var(--muted); }
 .guide-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
 .guide-dialog .guide-content h2 { font-size: 1.125rem; font-weight: 650; }
 .guide-content section + section { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
