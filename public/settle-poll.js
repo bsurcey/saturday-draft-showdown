@@ -45,7 +45,7 @@ function renderPoll(poll) {
   submit.textContent = poll.vote ? 'Save vote' : 'Submit vote';
   const pilot = poll.eligibleVoters === 1;
   intro.textContent = pilot ? 'Try the poll. Your test vote is saved separately.'
-    : 'Pick the date you’d prefer. The group can see your vote.';
+    : 'Pick the date you’d prefer.';
   turnout.textContent = pilot ? '' : poll.votesCast + ' of ' + poll.eligibleVoters + ' players have voted';
   form.hidden = false;
 }
