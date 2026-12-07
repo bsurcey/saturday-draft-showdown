@@ -24,3 +24,8 @@
   from = "/api/alerts"
   to = "/.netlify/functions/alert-settings"
   status = 200
+
+[[redirects]]
+  from = "/api/settle-poll"
+  to = "/.netlify/functions/settle-poll"
+  status = 200

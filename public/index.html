@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=89">
+  <link rel="stylesheet" href="/board.css?v=90">
   <link rel="stylesheet" href="/statement.css?v=7">
   <link rel="stylesheet" href="/gameday.css?v=7">
   <script>
@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=122"></script>
+  <script type="module" src="/board.js?v=123"></script>
 </head>
 <body>
   <header class="masthead">
@@ -106,6 +106,23 @@
       <p id="player-error" role="alert" hidden></p>
       <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
     </form>
+  </dialog>
+  <dialog class="guide-dialog" id="settle-poll" aria-labelledby="settle-poll-title">
+    <div class="guide-heading">
+      <h2 id="settle-poll-title">When should we settle up?</h2>
+      <button type="button" class="guide-close" id="settle-poll-close" aria-label="Close the settle-up poll" hidden>×</button>
+    </div>
+    <div class="guide-content">
+      <form id="settle-poll-form" hidden>
+        <p id="settle-poll-intro">Pick the date you’d prefer. The group can see your vote.</p>
+        <fieldset id="settle-poll-choices" aria-label="Settle-up dates"></fieldset>
+        <div class="settle-poll-actions">
+          <button class="primary" id="settle-poll-submit" type="submit">Submit vote</button>
+          <span id="settle-poll-turnout"></span>
+        </div>
+      </form>
+      <p id="settle-poll-status" role="status"></p>
+    </div>
   </dialog>
   <dialog class="guide-dialog alerts-dialog" id="alerts-dialog" aria-labelledby="alerts-title">
     <div class="guide-heading">
@@ -487,6 +504,7 @@
     </div>
   </div>
   <footer id="board-footer" hidden>
+    <button type="button" class="settle-poll-link" id="settle-poll-link" hidden>Settle-up poll</button>
     <a class="draft-archive-link" href="/draft-archive.html">Original Fripp football tracker</a>
     <a class="statement-classic" href="/?view=classic">Fripp Classic</a>
     <a href="sms:+16128899979">Text Brad about an issue</a>

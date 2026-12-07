@@ -1,4 +1,5 @@
 import { setAlertsAvailable } from './alerts.js?v=2';
+import { readSettlePoll, requireSettleVote } from './settle-poll.js?v=1';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA' };
 const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀' };
@@ -1086,7 +1087,11 @@ function scrollToReminderGame() {
 
 window.addEventListener('hashchange', scrollToReminderGame);
 
-function showBoard(name) {
+async function showBoard(name, showGuide = false) {
+  const poll = name === 'Brad' ? await readSettlePoll() : null;
+  if (playerDialog.open) playerDialog.close();
+  if (poll?.active) await requireSettleVote(poll);
+  $('settle-poll-link').hidden = !poll?.active;
   player = name;
   $('player-name').textContent = name;
   $('identity').hidden = false;
@@ -1094,9 +1099,9 @@ function showBoard(name) {
   $('identity-status').hidden = true;
   $('board-content').hidden = false;
   $('board-footer').hidden = false;
-  if (playerDialog.open) playerDialog.close();
   render({ force: true });
   load();
+  if (showGuide) openGuide();
 }
 
 async function checkIdentity() {
@@ -1106,7 +1111,7 @@ async function checkIdentity() {
   try {
     const identity = await readResponse(await fetch('/api/player', { cache: 'no-store' }));
     if (identity.player) {
-      showBoard(identity.player);
+      await showBoard(identity.player);
       return;
     }
     player = undefined;
@@ -1195,8 +1200,7 @@ $('player-form').addEventListener('submit', async event => {
     const identity = await readResponse(response);
     playerPin.value = '';
     repeatPin.value = '';
-    showBoard(identity.player);
-    if (!lockedPlayer && mode !== 'enter') openGuide();
+    await showBoard(identity.player, !lockedPlayer && mode !== 'enter');
   } catch (error) {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
@@ -1245,7 +1249,7 @@ for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
   button.addEventListener('click', () => dialog.showModal());
 }
 
-for (const dialog of document.querySelectorAll('.guide-dialog')) {
+for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
   const isOnBackdrop = event => {
     if (event.target !== dialog) return false;
     const { left, right, top, bottom } = dialog.getBoundingClientRect();
