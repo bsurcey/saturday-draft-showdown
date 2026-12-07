@@ -3,6 +3,7 @@ import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { players } from '../lib/ledger.mjs';
 
 const options = [
+  { date: '2027-01-28', label: 'Thursday, Jan. 28, 2027', description: 'After the college football championship, before the NFL title games.' },
   { date: '2027-02-19', label: 'Friday, Feb. 19, 2027', description: 'After the Super Bowl, during the NBA All-Star break.' },
   { date: '2027-03-15', label: 'Monday, March 15, 2027', description: 'Bracket day, after Selection Sunday.' },
   { date: '2027-06-20', label: 'Sunday, June 20, 2027', description: 'Target date around the end of the NBA Finals.' },
@@ -44,7 +45,7 @@ export function makeSettlePollHandler(openPoll = () => getStore({ name: 'fripp-p
 
       const body = await request.json().catch(() => null);
       const date = body?.date;
-      if (!options.some(option => option.date === date)) return json({ error: 'Choose one of the three dates.' }, 400);
+      if (!options.some(option => option.date === date)) return json({ error: 'Choose one of the listed dates.' }, 400);
       for (let attempt = 0; attempt < 5; attempt++) {
         const current = await store.getWithMetadata(key, { type: 'json' });
         if (current?.data[player] === date) return json(results(current.data, player, eligiblePlayers));
