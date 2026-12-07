@@ -35,9 +35,8 @@ function renderPoll(poll) {
     const description = document.createElement('small');
     description.textContent = option.description;
     const tally = document.createElement('small');
-    const count = option.voters.length;
-    tally.textContent = count + (count === 1 ? ' vote' : ' votes')
-      + (count ? ' · ' + option.voters.join(', ') : '');
+    const count = option.voteCount;
+    tally.textContent = count + (count === 1 ? ' vote' : ' votes');
     copy.append(date, description, tally);
     label.append(radio, copy);
     return label;

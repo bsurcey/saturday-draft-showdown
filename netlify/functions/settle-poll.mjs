@@ -12,13 +12,13 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { 'C
 function results(votes, player, eligiblePlayers) {
   const choices = options.map(option => ({
     ...option,
-    voters: eligiblePlayers.filter(name => votes[name] === option.date).sort((a, b) => a.localeCompare(b)),
+    voteCount: eligiblePlayers.filter(name => votes[name] === option.date).length,
   }));
   return {
     active: true,
     vote: votes[player] ?? null,
     options: choices,
-    votesCast: choices.reduce((total, choice) => total + choice.voters.length, 0),
+    votesCast: choices.reduce((total, choice) => total + choice.voteCount, 0),
     eligibleVoters: eligiblePlayers.length,
   };
 }
