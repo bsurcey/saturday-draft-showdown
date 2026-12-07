@@ -571,6 +571,12 @@ function belongsOnActiveBoard(game) {
   return !hasStarted || hasOpposingPicks(game.picks);
 }
 
+function lineDetailsLabel(game) {
+  if (game?.state !== 'pre' || !Number.isFinite(game.homeLine)) return '';
+  if (game.lockedAt) return 'Line locked';
+  return Object.keys(game.picks ?? {}).length ? '' : 'Current line';
+}
+
 function renderGame(game) {
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
@@ -593,13 +599,13 @@ function renderGame(game) {
     ? text(state).replace(/\b\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+)\b/, '<span class="game-clock">$&</span>')
     : text(state);
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
-  const locked = game.state === 'pre' && game.lockedAt && Number.isFinite(game.homeLine);
+  const detailsLabel = lineDetailsLabel(game);
   const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
-    + '$' + opponents * board.stake : locked ? ''
+    + '$' + opponents * board.stake : detailsLabel ? ''
       : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
-  const lineDetails = locked ? (status ? ' · ' : '')
+  const lineDetails = detailsLabel ? (status ? ' · ' : '')
     + '<button class="line-details" type="button" aria-haspopup="dialog" aria-expanded="false"'
-    + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">Line locked</button>' : '';
+    + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">' + detailsLabel + '</button>' : '';
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">'
     + sportEmojis[game.league] + '</span>' + labels[game.league] + '</strong>'
@@ -1298,20 +1304,25 @@ dayInput.addEventListener('change', () => {
 
 function updateLineMovement(gameId) {
   const game = board?.games.find(item => item.id === gameId);
-  if (game?.state !== 'pre' || !game.lockedAt || !Number.isFinite(game.homeLine)) return;
+  if (!lineDetailsLabel(game)) return;
 
   const pick = game.picks?.[player];
   const side = pick ?? 'home';
   const sign = side === 'home' ? 1 : -1;
   const lockedLine = sign * game.homeLine;
-  const marketLine = Number.isFinite(game.marketHomeLine) ? sign * game.marketHomeLine : null;
+  const isLocked = Boolean(game.lockedAt);
+  const market = isLocked ? game.marketHomeLine : game.homeLine;
+  const marketLine = Number.isFinite(market) ? sign * market : null;
   const locked = lineLabel(lockedLine);
   $('line-movement-title').textContent = game[side].name;
   const opening = $('line-movement-opening');
-  opening.hidden = !Number.isFinite(game.openingHomeLine);
+  const hasOpening = Number.isFinite(game.openingHomeLine);
+  opening.hidden = isLocked && !hasOpening;
   $('line-movement-opening-label').hidden = opening.hidden;
-  opening.textContent = opening.hidden ? '' : lineLabel(sign * game.openingHomeLine);
-  $('line-movement-locked').textContent = locked;
+  opening.textContent = hasOpening ? lineLabel(sign * game.openingHomeLine) : 'Unavailable';
+  const lockedValue = $('line-movement-locked');
+  lockedValue.hidden = lockedValue.previousElementSibling.hidden = !isLocked;
+  lockedValue.textContent = locked;
   $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : lineLabel(marketLine);
   const indicator = $('line-movement-indicator');
   indicator.hidden = !pick || marketLine === null || lockedLine === marketLine;
