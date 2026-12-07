@@ -24,7 +24,7 @@ function results(votes, player, eligiblePlayers) {
 }
 
 export function makeSettlePollHandler(openPoll = () => getStore({ name: 'fripp-polls', consistency: 'strong' }),
-  openDeviceStore = openDevices, pilotPlayer = 'Brad') {
+  openDeviceStore = openDevices, pilotPlayer = null) {
   const key = pilotPlayer ? 'settle-up-2027-pilot/' + pilotPlayer : 'settle-up-2027';
   const eligiblePlayers = pilotPlayer ? [pilotPlayer] : players;
   return async request => {

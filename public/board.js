@@ -1088,7 +1088,7 @@ function scrollToReminderGame() {
 window.addEventListener('hashchange', scrollToReminderGame);
 
 async function showBoard(name, showGuide = false) {
-  const poll = name === 'Brad' ? await readSettlePoll() : null;
+  const poll = await readSettlePoll();
   if (playerDialog.open) playerDialog.close();
   if (poll?.active) await requireSettleVote(poll);
   $('settle-poll-link').hidden = !poll?.active;
