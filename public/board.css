@@ -7,6 +7,7 @@
   --bright: #ff8200;
   --orange: #993f00;
   --border: #dfe2e5;
+  --control-radius: 6px;
   --paper: #f4f5f6;
   --white: #fff;
   --green: #185844;
@@ -46,7 +47,7 @@ a { color: inherit; }
 .identity[hidden] + .header-actions { display: none; }
 select {
   appearance: none; color: var(--ink); border: 1px solid var(--border); background: var(--white);
-  border-radius: 6px; padding: 8px 30px 8px 10px; min-height: 40px;
+  border-radius: var(--control-radius); padding: 8px 30px 8px 10px; min-height: 40px;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-size: 5px 5px; background-repeat: no-repeat;
   background-position: calc(100% - 14px) 53%, calc(100% - 9px) 53%;
@@ -68,7 +69,7 @@ select {
 }
 .player-pin-fields input:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
 .player-dialog #player-error { color: var(--red); }
-.primary { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 6px; color: var(--white); background: var(--ink); font-weight: 750; }
+.primary { min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--control-radius); color: var(--white); background: var(--ink); font-weight: 750; }
 .primary:disabled { opacity: .55; }
 main { padding: 35px 0 30px; }
 .overview { display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; margin: 0 0 17px; }
@@ -130,7 +131,7 @@ body:has(.guide-dialog[open]) { overflow: hidden; }
 .panel-toolbar, .filters { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .panel-toolbar { padding: 12px 15px; border-bottom: 1px solid var(--border); }
 .segments { display: flex; flex-wrap: wrap; gap: 5px; }
-.segments button { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 7px 9px; font-size: .875rem; font-weight: 680; border-radius: 5px; min-height: 39px; }
+.segments button { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 7px 9px; font-size: .875rem; font-weight: 680; border-radius: var(--control-radius); min-height: 39px; }
 .segments button:hover { background: #f1f2f3; color: var(--ink); }
 .segments button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
 .refresh-label { color: #adb4ba; font-size: .75rem; text-align: right; }
