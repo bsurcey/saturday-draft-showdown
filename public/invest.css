@@ -385,7 +385,7 @@
   .invest-view button.team.selected.pick-pending:enabled:hover { border-color: var(--neutral-pick-hover-border); }
 }
 .invest-view .team-name { font-weight: 650; }
-.invest-view .game-bottom :is(.clear, .line-details, .cover-margin) { font-weight: 600; }
+.invest-view .game-bottom :is(.clear, .line-details, .cover-margin, .soccer-help-link) { font-weight: 600; }
 
 .invest-view {
   --balance-player-column: 28%;
