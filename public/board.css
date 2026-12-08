@@ -277,7 +277,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .cover-win { color: var(--green); }
 .cover-loss { color: var(--red); }
 .clear { color: var(--orange); padding: 6px 0 6px 7px; border: 0; background: transparent; font-size: .8rem; white-space: nowrap; }
-.game-bottom :is(.clear, .line-details, .cover-margin) { font-weight: 750; }
+.game-bottom :is(.clear, .line-details, .cover-margin, .soccer-help-link) { font-weight: 750; }
 .board-panel { margin-top: 24px; }
 .board-panel-heading { padding: 15px var(--panel-heading-inset) 12px; }
 :root:not(.statement-view) .matchups .overview {
@@ -461,7 +461,8 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   color: var(--muted);
   font-size: .65rem;
   text-transform: uppercase;
-  justify-content: center;
+  justify-content: flex-start;
+  margin-left: 30px;
 }
 .soccer-market-grid {
   display: grid;
@@ -506,7 +507,6 @@ button.soccer-price-button:disabled { cursor: default; }
 .soccer-price-button.selected.pick-loss { background: var(--live-loss-background); border-color: var(--red); color: var(--red); }
 .soccer-price-button.selected.pick-push { background: var(--white); border-color: var(--muted); color: var(--muted); }
 .soccer-risk-amount { color: var(--ink); line-height: 1; }
-.soccer-risk-label { color: var(--muted); font-family: var(--font-sans); font-size: .52rem; font-weight: 600; line-height: 1; }
 .soccer-picked-by {
   max-width: 100%;
   overflow: hidden;
@@ -522,11 +522,11 @@ button.soccer-price-button:disabled { cursor: default; }
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--green);
   font: inherit;
+  font-weight: 750;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: .18em;
+  text-decoration: none;
 }
 .soccer-help-link:hover { color: var(--ink); }
 .soccer-help-dialog { width: min(520px, calc(100% - 32px)); }
@@ -542,6 +542,7 @@ button.soccer-price-button:disabled { cursor: default; }
   .soccer-content { grid-template-columns: minmax(0, .94fr) minmax(0, 1.9fr); gap: 5px; padding-inline: 7px; }
   .soccer-team { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 3px; font-size: .72rem; }
   .soccer-team img { width: 19px; height: 19px; }
+  .soccer-versus { margin-left: 23px; }
   .soccer-market-grid { gap: 3px; }
   .soccer-price-option { grid-template-rows: 15px 1fr; gap: 3px; }
   .soccer-outcome-label { font-size: .62rem; line-height: 15px; }
