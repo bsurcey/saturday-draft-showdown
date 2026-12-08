@@ -1,6 +1,9 @@
 import { dayOf, shiftDay } from './ledger.mjs';
 import { netRank } from './net-rankings.mjs';
 
+// Keep soccer picks paused until the card is ready for the group.
+export const soccerPicksEnabled = false;
+
 export const leagues = {
   ncaaf: { path: 'football/college-football', group: 80, limit: 10 },
   ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: 10 },
@@ -21,7 +24,6 @@ const followedTeams = {
 
 const requestedGames = new Set([
   'ncaaf:401856761', // Louisville at Kentucky · Nov 28, 2026
-  'ucl:401915367', // Arsenal vs Real Madrid · Dec 9, 2026
 ]);
 
 const protectedFootballRivalries = new Set([
