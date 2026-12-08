@@ -70,13 +70,19 @@ async function savePick(request, store, deviceStore, now) {
     if (Date.parse(game.start) <= Date.now()) throw fail('This game has started.', 409);
     const saved = data[game.id];
     if (saved?.final) throw fail('Picks are closed for this matchup.', 409);
-    const existing = saved && Object.keys(saved.picks).length ? saved : null;
+    const existing = saved && Object.keys(saved.picks).length && (!soccer || saved.risks) ? saved : null;
     const aligned = existing ? alignGame(displayGame, existing.game) : displayGame;
     if (!aligned) throw fail('The matchup changed. Check the board and pick again.', 409);
     const sameOrder = aligned.home.id === displayGame.home.id;
     const line = existing ? existing.line : aligned.homeLine;
-    const side = body.side === null || sameOrder ? body.side : body.side === 'home' ? 'away' : 'home';
-    if (side && (!Number.isFinite(body.line) || line === null || line !== (sameOrder ? body.line : -body.line))) {
+    const side = body.side === null || sameOrder ? body.side
+      : body.side === 'home' ? 'away' : body.side === 'away' ? 'home' : 'draw';
+    const market = existing?.risks ?? aligned.outcomeMarket?.risks;
+    if (side && soccer && (!market || !Number.isFinite(market[side]) || market[side] <= 0
+      || JSON.stringify(body.market ?? null) !== JSON.stringify(market))) {
+      throw fail('The match odds changed or are unavailable. Refresh the board and pick again.', 409);
+    }
+    if (side && !soccer && (!Number.isFinite(body.line) || line === null || line !== (sameOrder ? body.line : -body.line))) {
       throw fail('The spread changed. Check the updated line and pick again.', 409);
     }
     if ((existing?.picks[player] ?? null) === side && (existing || !saved)) return data;
@@ -94,7 +100,7 @@ async function savePick(request, store, deviceStore, now) {
       delete next[game.id];
       return next;
     }
-    const entry = existing ?? { game: aligned, week: currentWeek, line, lockedAt: new Date().toISOString() };
+    const entry = existing ?? { game: aligned, week: currentWeek, line, ...(soccer && { risks: market }), lockedAt: new Date().toISOString() };
     return { ...data, [game.id]: { ...entry, picks, pickTimes } };
   });
 
@@ -196,6 +202,7 @@ async function readBoard(request, store, now) {
       away: { ...game.away, record: game.away.record ?? feed?.away.record },
       networks,
       homeLine: unlocked ? feed?.homeLine ?? null : entry.line,
+      ...(game.league === 'ucl' && { outcomeMarket: { ...(feed?.outcomeMarket ?? entry.game.outcomeMarket), risks: entry.risks ?? entry.game.outcomeMarket?.risks } }),
       ...(game.league === 'ucl' && { outcomeMarket: { ...(feed?.outcomeMarket ?? entry.game.outcomeMarket), risks: entry.risks ?? entry.game.outcomeMarket?.risks } }),
       ...(!unlocked && game.state === 'pre' && {
         marketHomeLine: feed?.homeLine ?? null,
