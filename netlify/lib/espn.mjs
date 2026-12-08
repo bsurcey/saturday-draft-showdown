@@ -231,7 +231,7 @@ function soccerOutcomeRisks(competition) {
   for (const odds of competition?.odds ?? []) {
     const prices = {
       home: Number(odds.homeTeamOdds?.moneyLine),
-      draw: Number(odds.drawOdds?.moneyLine),
+      draw: Number(odds.drawOdds?.moneyLine ?? odds.drawTeamOdds?.moneyLine),
       away: Number(odds.awayTeamOdds?.moneyLine),
     };
     const probabilities = Object.fromEntries(Object.entries(prices).map(([side, price]) =>
@@ -245,6 +245,20 @@ function soccerOutcomeRisks(competition) {
     return { risks, prices, provider: odds.provider?.name ?? null };
   }
   return null;
+}
+
+async function soccerCoreOutcomeMarket(eventId, competitionId) {
+  const competition = competitionId || eventId;
+  const url = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues/uefa.champions/events/'
+    + eventId + '/competitions/' + competition + '/odds';
+  return load('ucl-odds/' + eventId, url, 45_000, async data => {
+    const odds = await Promise.all((data.items ?? []).map(async (item, index) => {
+      if (!item?.$ref || item.provider) return item;
+      const ref = item.$ref.replace(/^http:/, 'https:');
+      return load('ucl-odds-provider/' + eventId + '/' + index, ref, 180_000, value => value).catch(() => null);
+    }));
+    return soccerOutcomeRisks({ odds: odds.filter(Boolean) });
+  }).catch(() => null);
 }
 
 function normalize(league, id, competition, status, divisionOneTeams) {
@@ -354,12 +368,17 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
       const divisionOneTeams = league === 'ncaam' ? await basketballDivisionOneTeams().catch(() => null) : null;
       const nbaSeason = league === 'nba' && data.events.find(event => Number.isInteger(event.season?.year))?.season.year;
       const topSix = nbaSeason ? await nbaTopSix(nbaSeason) : new Set();
-      return data.events.flatMap(event => {
-        const game = normalize(league, event.id, event.competitions?.[0], event.status, divisionOneTeams);
-        if (!game) return [];
+      const games = await Promise.all(data.events.map(async event => {
+        const competition = event.competitions?.[0];
+        const game = normalize(league, event.id, competition, event.status, divisionOneTeams);
+        if (!game) return null;
+        if (league === 'ucl' && requestedGames.has(game.id) && !game.outcomeMarket) {
+          game.outcomeMarket = await soccerCoreOutcomeMarket(event.id, competition?.id);
+        }
         if (league === 'nba') game.slateScore = nbaGameScore(game, event, topSix);
-        return [game];
-      });
+        return game;
+      }));
+      return games.filter(Boolean);
     });
 }
 

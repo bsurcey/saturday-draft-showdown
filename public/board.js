@@ -580,57 +580,97 @@ function lineDetailsLabel(game) {
 function renderSoccerGame(game) {
   const picked = game.picks?.[player];
   const risks = game.outcomeMarket?.risks;
+  const prices = game.outcomeMarket?.prices;
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
     && board.currentWeek === board.week;
-  const editable = !!player && open && risks && ['home', 'draw', 'away'].every(side => Number.isFinite(risks[side]));
-  const opponents = opponentCount(game.picks, player);
+  const editable = !!player && open && risks
+    && ['home', 'draw', 'away'].every(side => Number.isFinite(risks[side]));
   const scoresValid = [game.home.score, game.away.score].every(Number.isFinite);
   const result = ['live', 'final'].includes(game.state) && scoresValid
     ? game.home.score === game.away.score ? 'draw' : game.home.score > game.away.score ? 'home' : 'away' : null;
-  const final = game.state === 'void' ? 'push' : game.state === 'final' ? result : null;
+  const settled = game.state === 'final' || game.state === 'void';
+  const final = game.state === 'void' ? 'push' : settled ? result : null;
   const status = game.state === 'pre' ? game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD'
     : game.state === 'live' ? game.detail || 'Live'
       : game.state === 'final' ? game.detail || 'Final'
         : game.state === 'void' ? game.detail || 'Canceled' : game.detail || 'Upcoming';
-  const options = [
-    ['home', game.home.name + ' win', game.home],
-    ['draw', 'Draw', null],
-    ['away', game.away.name + ' win', game.away],
-  ];
-  const buttons = options.map(([side, label, team]) => {
-    const selected = picked === side;
+  const networks = game.state === 'pre' ? (game.networks ?? []).map((network, index) =>
+    '<span>' + ((status || index) ? ' · ' : '') + text(network) + '</span>').join('') : '';
+  const timing = '<span class="game-status">' + text(status) + '</span>' + networks;
+  const outcomeNames = {
+    home: game.home.name + ' win',
+    draw: 'Draw',
+    away: game.away.name + ' win',
+  };
+  const american = value => Number.isFinite(value)
+    ? (value > 0 ? '+' : '−') + Math.abs(Math.round(value)) : '—';
+  const money = value => '$' + (Math.round(value * 100) / 100).toFixed(2);
+  const sides = ['home', 'draw', 'away'];
+  const buttons = sides.map(side => {
     const sidePlayers = Object.entries(game.picks ?? {}).filter(([, pick]) => pick === side).map(([name]) => name);
-    const settled = selected && final;
-    const won = result === side;
-    const classes = 'team soccer-outcome' + (selected ? ' selected' : '')
-      + (settled ? (final === 'push' ? ' pick-push' : won ? ' pick-win' : ' pick-loss') : '')
-      + (selected && game.state === 'pre' ? ' pick-pending' : '');
-    const line = Number.isFinite(risks?.[side]) ? 'Risk $' + risks[side].toFixed(2) : 'Odds unavailable';
-    const small = sidePlayers.length ? '<small class="side-players">' + sidePlayers.map(text).join(', ') + '</small>' : '';
-    const accessible = settled ? '<span class="sr-only">Your pick ' + (final === 'push' ? 'pushed' : won ? 'won' : 'lost') + '.</span>' : '';
-    const content = (team?.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="">' : '<span></span>')
-      + '<span class="team-name">' + text(label) + accessible + small + '</span>'
-      + '<span class="score">' + (['live', 'final'].includes(game.state) && team ? text(team.score ?? '') : '') + '</span>'
-      + '<span class="spread">' + line + '</span>';
-    if (!editable) return '<div class="' + classes + '">' + content + '</div>';
-    return '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + game.id
-      + '" aria-pressed="' + selected + '"' + (saving ? ' disabled' : '') + '>' + content + '</button>';
+    const selected = picked === side;
+    const isResult = result === side;
+    const classes = 'soccer-price-button' + (selected ? ' selected' : '')
+      + (selected && settled ? (final === 'push' ? ' pick-push' : isResult ? ' pick-win' : ' pick-loss') : '')
+      + (selected && game.state === 'live' ? (isResult ? ' pick-win' : ' pick-loss') : '');
+    const price = american(prices?.[side]);
+    const names = sidePlayers.length
+      ? '<small class="soccer-picked-by">' + sidePlayers.map(text).join(', ') + '</small>' : '';
+    if (!editable) return '<div class="soccer-price-option"><div class="soccer-outcome-label">'
+      + text(side === 'home' ? 'Home' : side === 'draw' ? 'Draw' : 'Away') + '</div>'
+      + '<div class="' + classes + '" aria-label="' + text(outcomeNames[side] + ', odds ' + price) + '">'
+      + text(price) + names + '</div></div>';
+    return '<div class="soccer-price-option"><div class="soccer-outcome-label">'
+      + text(side === 'home' ? 'Home' : side === 'draw' ? 'Draw' : 'Away') + '</div>'
+      + '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + text(game.id)
+      + '" aria-label="' + text('Pick ' + outcomeNames[side] + ' at ' + price) + '" aria-pressed="' + selected + '"'
+      + (saving ? ' disabled' : '') + '>' + text(price) + names + '</button></div>';
   }).join('');
-  const active = !!picked && opponents > 0;
-  const liveStatus = active && result
-    ? '<span class="cover-margin cover-' + (result === picked ? 'win' : 'loss') + '">' + (result === picked ? 'Your pick is winning' : 'Your pick is losing') + '</span>' : '';
-  const bottom = active ? opponents + (opponents === 1 ? ' opposing pick' : ' opposing picks')
-    + ' · your risk $' + Number(risks?.[picked] ?? 0).toFixed(2) + ' · odds locked'
-    : !risks ? 'Three-way odds unavailable' : game.lockedAt ? 'Odds locked' : 'Odds-priced head-to-head';
-  return '<article class="game soccer-game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
+  const entries = Object.entries(game.picks ?? {});
+  const opponents = picked
+    ? entries.filter(([name, side]) => name !== player && side !== picked)
+    : [];
+  const opposingRiskCents = opponents.reduce((sum, [, side]) => sum + Math.round((risks?.[side] ?? 0) * 100), 0);
+  let bottom = 'Winner collects the other pick’s risk from a $50 pool.';
+  if (picked && settled) {
+    const netCents = game.state === 'void' ? 0 : opponents.reduce((sum, [, side]) => {
+      if (result === picked) return sum + Math.round((risks?.[side] ?? 0) * 100);
+      if (result === side) return sum - Math.round((risks?.[picked] ?? 0) * 100);
+      return sum;
+    }, 0);
+    bottom = netCents > 0 ? 'Your pick won ' + money(netCents / 100)
+      : netCents < 0 ? 'Your pick lost ' + money(Math.abs(netCents) / 100)
+        : 'Push · no change to your balance';
+  } else if (picked && opponents.length) {
+    bottom = opponents.length + (opponents.length === 1 ? ' opponent' : ' opponents')
+      + ' · risk ' + money(risks?.[picked] ?? 0) + ' each · win ' + money(opposingRiskCents / 100) + ' if your pick hits';
+  } else if (picked) {
+    bottom = 'Your ' + outcomeNames[picked] + ' pick · risk ' + money(risks?.[picked] ?? 0)
+      + ' per opponent · waiting for an opposing pick';
+  } else if (entries.length) {
+    bottom = entries.slice(0, 2).map(([name, side]) => name + ': ' + outcomeNames[side]
+      + ' · risk ' + money(risks?.[side] ?? 0)).join('  /  ');
+    if (entries.length > 2) bottom += '  /  +' + (entries.length - 2) + ' more';
+  }
+  const liveStatus = picked && opponents.length && game.state === 'live' && result
+    ? '<span class="cover-margin cover-' + (result === picked ? 'win' : 'loss') + '">'
+      + (result === picked ? 'Winning' : 'Losing') + '</span>' : '';
+  const clear = picked && open
+    ? '<button type="button" class="clear" data-game="' + text(game.id) + '" data-side="clear"'
+      + (saving ? ' disabled' : '') + '>Clear pick</button>' : '';
+  return '<article class="game soccer-game" id="pick-' + text(game.id) + '">'
+    + '<div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">⚽</span>Champions League</strong>'
-    + '<span class="game-timing">' + text(status) + '</span></div>'
-    + '<div class="soccer-market-caption">Home / Draw / Away · winner collects the other pick’s risk · a third result pushes · '
-    + text(game.outcomeMarket?.provider || 'market') + ' odds</div>'
-    + '<div class="soccer-outcomes">' + buttons + '</div>'
-    + '<div class="game-bottom"><span>' + bottom + '</span>' + liveStatus
-    + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
-      + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
+    + '<span class="game-timing">' + timing + '</span></div>'
+    + '<div class="soccer-content">'
+    + '<div class="soccer-teams">'
+    + '<div class="soccer-team">' + (game.home.logo ? '<img src="' + text(game.home.logo) + '" alt="" loading="lazy">' : '<span></span>')
+    + '<span>' + text(game.home.name) + '</span><strong>' + (['live', 'final'].includes(game.state) ? text(game.home.score ?? '') : '') + '</strong></div>'
+    + '<div class="soccer-versus">vs</div>'
+    + '<div class="soccer-team">' + (game.away.logo ? '<img src="' + text(game.away.logo) + '" alt="" loading="lazy">' : '<span></span>')
+    + '<span>' + text(game.away.name) + '</span><strong>' + (['live', 'final'].includes(game.state) ? text(game.away.score ?? '') : '') + '</strong></div>'
+    + '</div><div class="soccer-market-grid">' + buttons + '</div></div>'
+    + '<div class="game-bottom soccer-bottom"><span>' + text(bottom) + '</span>' + liveStatus + clear + '</div></article>';
 }
 
 function renderGame(game) {
