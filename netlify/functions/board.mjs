@@ -1,7 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
-import { featured, hasFollowedTeam, leagues, scoreboard, summary } from '../lib/espn.mjs';
+import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 
 const key = 'games-v2';
@@ -44,6 +44,9 @@ async function savePick(request, store, deviceStore, now) {
   const player = await devicePlayer(deviceStore, request);
   if (!player) throw fail('Confirm your name on this browser before making picks.', 401);
   if (body.player !== player) throw fail('The saved player changed. Check the name before picking again.', 403);
+  if (soccer && body.side !== null && !soccerPicksEnabled) {
+    throw fail('Soccer picks are paused for now.', 409);
+  }
 
   const currentWeek = weekOf(now);
   const today = dayOf(now);
@@ -213,7 +216,11 @@ async function readBoard(request, store, now) {
   }
 
   const games = [...board.values()]
-    .map(game => hasFollowedTeam(game) ? { ...game, followed: true } : game)
+    .map(game => ({
+      ...game,
+      ...(game.league === 'ucl' && { bettingEnabled: soccerPicksEnabled }),
+      ...(hasFollowedTeam(game) && { followed: true }),
+    }))
     .sort((a, b) => a.start.localeCompare(b.start));
   const errors = [...new Set(todayFeeds.filter((_, index) => feeds[index].status === 'rejected')
     .map(item => item.league))];
