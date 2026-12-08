@@ -5,7 +5,7 @@ import { featured, hasFollowedTeam, leagues, scoreboard, summary } from '../lib/
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 
 const key = 'games-v2';
-const isGameId = /^(ncaaf|ncaam|nfl|nba):\d{1,15}$/;
+const isGameId = /^(ncaaf|ncaam|nfl|nba|ucl):\d{1,15}$/;
 const json = (value, status = 200) => Response.json(value, {
   status, headers: { 'Cache-Control': 'no-store' },
 });

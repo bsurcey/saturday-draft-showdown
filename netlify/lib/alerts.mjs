@@ -54,7 +54,9 @@ export function gameAlerts(entry, current, subscriber, now) {
   const pick = pickLabel(game[side].name, spread);
   const margin = current[side].score - current[opposite].score;
   const winner = margin > 0 ? side : opposite;
-  const score = margin === 0 ? 'The game ended tied.' : game[winner].name + ' won by ' + Math.abs(margin) + '.';
+  const unit = game.league === 'ucl' ? 'goal' : 'point';
+  const score = margin === 0 ? 'The game ended tied.' : game[winner].name + ' won by '
+    + Math.abs(margin) + ' ' + unit + (Math.abs(margin) === 1 ? '' : 's') + '.';
   if (outcome === 'push') {
     return [{ type, title: '🤷 It’s a push',
       body: score + ' You had ' + pick + '. No change to your balance.' }];
@@ -129,7 +131,7 @@ export function validTimeZone(value) {
 const centralHour = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23',
 });
-const sportLabels = { ncaaf: 'college football', ncaam: 'college hoops', nfl: 'NFL', nba: 'NBA' };
+const sportLabels = { ncaaf: 'college football', ncaam: 'college hoops', nfl: 'NFL', nba: 'NBA', ucl: 'soccer' };
 
 function timeWindow(game, sunday) {
   const hour = Number(centralHour.format(new Date(game.start)));
@@ -142,8 +144,8 @@ export function pickReminderWindow(game, weekday) {
   return weekday === 0 || weekday === 6 ? timeWindow(game, weekday === 0) : 'daily';
 }
 
-const gameMinutes = { nfl: 195, ncaaf: 210, nba: 150, ncaam: 135 };
-const earlyReportMinutes = { nfl: 35, ncaaf: 40, nba: 25, ncaam: 25 };
+const gameMinutes = { nfl: 195, ncaaf: 210, nba: 150, ncaam: 135, ucl: 120 };
+const earlyReportMinutes = { nfl: 35, ncaaf: 40, nba: 25, ncaam: 25, ucl: 35 };
 const hourMs = 60 * 60_000;
 
 export function actionReportSlate(games, now) {
@@ -309,12 +311,13 @@ export function pickReminderAlert(games, player, window, weekday, now) {
     || a.games[0].start.localeCompare(b.games[0].start) || a.league.localeCompare(b.league));
   const featured = sports[0];
   const football = featured.league === 'nfl' || featured.league === 'ncaaf';
+  const soccer = featured.league === 'ucl';
   const nightFootball = featured.games.some(game => sundayNightFootball(game, window, weekday));
   const windowLabel = window === 'daily' ? '' : ' ' + window;
   const label = nightFootball ? 'Sunday Night Football' : 'The ' + sportLabels[featured.league] + windowLabel + ' slate';
   const minutes = Math.ceil(lead / 60_000);
   const beginsFirst = featured.games.some(game => Date.parse(game.start) === first);
-  const timing = beginsFirst ? (football ? ' kicks off' : ' tips off') + ' in ' + minutes + ' min' : '';
+  const timing = beginsFirst ? (football || soccer ? ' kicks off' : ' tips off') + ' in ' + minutes + ' min' : '';
 
   const names = [...new Set(open.flatMap(game => Object.keys(game.picks ?? {})))];
   const listed = names.slice(0, 3);
@@ -324,6 +327,6 @@ export function pickReminderAlert(games, player, window, weekday, now) {
     : 'Be the first to pick.';
   const firstGame = open.find(game => Date.parse(game.start) === first);
   if (!firstGame) return null;
-  const emoji = football ? '🏈' : '🏀';
+  const emoji = football ? '🏈' : soccer ? '⚽' : '🏀';
   return { type: 'lastChance', title: emoji + ' ' + label + timing, body, gameId: firstGame.id };
 }
