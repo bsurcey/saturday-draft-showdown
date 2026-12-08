@@ -582,7 +582,7 @@ function renderSoccerGame(game) {
   const risks = game.outcomeMarket?.risks;
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
     && board.currentWeek === board.week;
-  const editable = !!player && open && risks
+  const editable = !!player && open && game.bettingEnabled !== false && risks
     && ['home', 'draw', 'away'].every(side => Number.isFinite(risks[side]));
   const scoresValid = [game.home.score, game.away.score].every(Number.isFinite);
   const result = ['live', 'final'].includes(game.state) && scoresValid
@@ -641,6 +641,8 @@ function renderSoccerGame(game) {
     bottom = netCents > 0 ? 'Your pick won ' + money(netCents / 100)
       : netCents < 0 ? 'Your pick lost ' + money(Math.abs(netCents) / 100)
         : 'Push · no change to your balance';
+  } else if (game.bettingEnabled === false && !picked) {
+    bottom = 'Soccer picks are paused for now';
   } else if (picked && opponents.length) {
     bottom = opponents.length + (opponents.length === 1 ? ' opponent' : ' opponents')
       + ' · risk ' + money(risks?.[picked] ?? 0) + ' each · win ' + money(opposingRiskCents / 100) + ' if your pick hits';
