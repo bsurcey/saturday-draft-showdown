@@ -631,7 +631,7 @@ function renderSoccerGame(game) {
     ? entries.filter(([name, side]) => name !== player && side !== picked)
     : [];
   const opposingRiskCents = opponents.reduce((sum, [, side]) => sum + Math.round((risks?.[side] ?? 0) * 100), 0);
-  let bottom = 'Winner collects the other pick’s risk from a $50 pool.';
+  let bottom = 'How this bet works';
   if (picked && settled) {
     const netCents = game.state === 'void' ? 0 : opponents.reduce((sum, [, side]) => {
       if (result === picked) return sum + Math.round((risks?.[side] ?? 0) * 100);
@@ -670,7 +670,11 @@ function renderSoccerGame(game) {
     + '<div class="soccer-team">' + (game.away.logo ? '<img src="' + text(game.away.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span>' + text(game.away.name) + '</span><strong>' + (['live', 'final'].includes(game.state) ? text(game.away.score ?? '') : '') + '</strong></div>'
     + '</div><div class="soccer-market-grid">' + buttons + '</div></div>'
-    + '<div class="game-bottom soccer-bottom"><span>' + text(bottom) + '</span>' + liveStatus + clear + '</div></article>';
+    + '<div class="game-bottom soccer-bottom"><span>'
+    + (!picked && !entries.length
+      ? '<button type="button" class="soccer-help-link" data-soccer-help>How this bet works</button>'
+      : text(bottom))
+    + '</span>' + liveStatus + clear + '</div></article>';
 }
 
 function renderGame(game) {
@@ -1511,6 +1515,12 @@ $('games').addEventListener('click', async event => {
       if (!lineMovement.matches(':popover-open')) lineMovement.showPopover({ source: details });
       positionLineMovement();
     }
+    return;
+  }
+  const soccerHelp = event.target.closest('button[data-soccer-help]');
+  if (soccerHelp) {
+    event.preventDefault();
+    $('soccer-help-dialog').showModal();
     return;
   }
   const button = event.target.closest('button[data-game]');

@@ -518,6 +518,24 @@ button.soccer-price-button:disabled { cursor: default; }
   white-space: nowrap;
 }
 .soccer-bottom > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soccer-help-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.soccer-help-link:hover { color: var(--ink); }
+.soccer-help-dialog { width: min(520px, calc(100% - 32px)); }
+.soccer-help-content { display: grid; gap: 14px; line-height: 1.5; }
+.soccer-help-content p { line-height: 1.5; }
+.soccer-help-content section { display: grid; gap: 8px; }
+.soccer-help-content h3 { margin: 0; font-size: 1rem; }
+.soccer-help-content ol { margin: 0; padding-inline-start: 1.25em; }
+.soccer-help-content li + li { margin-top: 7px; }
 .soccer-bottom .cover-margin { flex: 0 0 auto; }
 .soccer-bottom .clear { flex: 0 0 auto; }
 @media (max-width: 520px) {
