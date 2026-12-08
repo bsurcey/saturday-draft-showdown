@@ -613,7 +613,7 @@ function renderSoccerGame(game) {
     const risk = Number.isFinite(risks?.[side]) ? Math.round(risks[side]) : null;
     const amount = risk === null ? '—' : money(risk);
     const amountLabel = risk === null ? text(amount)
-      : '<span class="soccer-risk-amount">' + text(amount) + '</span><small class="soccer-risk-label">Risk</small> ';
+      : '<span class="soccer-risk-amount">' + text(amount) + '</span><small class="soccer-risk-label">Risk</small>';
     const names = sidePlayers.length
       ? '<small class="soccer-picked-by">' + sidePlayers.map(text).join(', ') + '</small>' : '';
     if (!editable) return '<div class="soccer-price-option"><div class="soccer-outcome-label">'
