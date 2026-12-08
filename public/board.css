@@ -461,8 +461,8 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   color: var(--muted);
   font-size: .65rem;
   text-transform: uppercase;
+  justify-content: center;
 }
-.soccer-versus::after { content: ""; height: 1px; flex: 1; background: var(--border); }
 .soccer-market-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -488,7 +488,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   border: 1px solid var(--border);
   border-radius: 5px;
   background: var(--team-surface, #f8f9fa);
-  color: var(--bright);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: .95rem;
   font-weight: 750;
@@ -505,6 +505,8 @@ button.soccer-price-button:disabled { cursor: default; }
 .soccer-price-button.selected.pick-win { background: var(--live-win-background); border-color: var(--green); color: var(--green); }
 .soccer-price-button.selected.pick-loss { background: var(--live-loss-background); border-color: var(--red); color: var(--red); }
 .soccer-price-button.selected.pick-push { background: var(--white); border-color: var(--muted); color: var(--muted); }
+.soccer-risk-amount { color: var(--ink); line-height: 1; }
+.soccer-risk-label { color: var(--muted); font-family: var(--font-sans); font-size: .52rem; font-weight: 600; line-height: 1; }
 .soccer-picked-by {
   max-width: 100%;
   overflow: hidden;
