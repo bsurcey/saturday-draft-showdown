@@ -455,9 +455,10 @@ function renderBettingHistory(history, name) {
     return {
       ...item, amount, balance: running,
       opponent: homePick ? item.awayPlayer : item.homePlayer,
-      pick: homePick ? item.home : item.away,
-      other: homePick ? item.away : item.home,
+      pick: item.league === 'ucl' ? (homePick ? item.firstSide : item.secondSide) === 'draw' ? 'Draw' : (homePick ? item.firstSide : item.secondSide) === 'home' ? item.home + ' win' : item.away + ' win' : homePick ? item.home : item.away,
+      other: item.league === 'ucl' ? (homePick ? item.secondSide : item.firstSide) === 'draw' ? 'Draw' : (homePick ? item.secondSide : item.firstSide) === 'home' ? item.home + ' win' : item.away + ' win' : homePick ? item.away : item.home,
       pickLine: homePick ? item.line : -item.line,
+      pickRisk: homePick ? item.firstRisk : item.secondRisk,
     };
   });
   const groups = new Map();
@@ -483,7 +484,7 @@ function renderBettingHistory(history, name) {
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
-      return '<li class="history-transaction"><div><strong class="history-pick">' + text(item.pick + ' ' + lineLabel(item.pickLine))
+      return '<li class="history-transaction"><div><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + lineLabel(item.pickLine))
         + '</strong><span>' + text(historyLabels[item.league] + ' · vs. ' + item.other + ' · ' + resultLabel + ' against ' + item.opponent)
         + '</span></div><div class="history-amount"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
         + '</strong><span>Balance ' + signedMoney(item.balance) + '</span></div></li>';
@@ -552,13 +553,11 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
 function opponentCount(picks, name) {
   const side = picks?.[name];
   if (!side) return 0;
-  const opposite = side === 'home' ? 'away' : 'home';
-  return Object.values(picks).filter(pick => pick === opposite).length;
+  return Object.entries(picks ?? {}).filter(([other, pick]) => other !== name && pick !== side).length;
 }
 
 function hasOpposingPicks(picks) {
-  const sides = new Set(Object.values(picks ?? {}));
-  return sides.has('home') && sides.has('away');
+  return new Set(Object.values(picks ?? {})).size > 1;
 }
 
 function hasLiveMatchedBet(name) {
@@ -578,7 +577,64 @@ function lineDetailsLabel(game) {
   return Object.keys(game.picks ?? {}).length ? '' : 'Current line';
 }
 
+function renderSoccerGame(game) {
+  const picked = game.picks?.[player];
+  const risks = game.outcomeMarket?.risks;
+  const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
+    && board.currentWeek === board.week;
+  const editable = !!player && open && risks && ['home', 'draw', 'away'].every(side => Number.isFinite(risks[side]));
+  const opponents = opponentCount(game.picks, player);
+  const scoresValid = [game.home.score, game.away.score].every(Number.isFinite);
+  const result = ['live', 'final'].includes(game.state) && scoresValid
+    ? game.home.score === game.away.score ? 'draw' : game.home.score > game.away.score ? 'home' : 'away' : null;
+  const final = game.state === 'void' ? 'push' : game.state === 'final' ? result : null;
+  const status = game.state === 'pre' ? game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD'
+    : game.state === 'live' ? game.detail || 'Live'
+      : game.state === 'final' ? game.detail || 'Final'
+        : game.state === 'void' ? game.detail || 'Canceled' : game.detail || 'Upcoming';
+  const options = [
+    ['home', game.home.name + ' win', game.home],
+    ['draw', 'Draw', null],
+    ['away', game.away.name + ' win', game.away],
+  ];
+  const buttons = options.map(([side, label, team]) => {
+    const selected = picked === side;
+    const sidePlayers = Object.entries(game.picks ?? {}).filter(([, pick]) => pick === side).map(([name]) => name);
+    const settled = selected && final;
+    const won = result === side;
+    const classes = 'team soccer-outcome' + (selected ? ' selected' : '')
+      + (settled ? (final === 'push' ? ' pick-push' : won ? ' pick-win' : ' pick-loss') : '')
+      + (selected && game.state === 'pre' ? ' pick-pending' : '');
+    const line = Number.isFinite(risks?.[side]) ? 'Risk $' + risks[side].toFixed(2) : 'Odds unavailable';
+    const small = sidePlayers.length ? '<small class="side-players">' + sidePlayers.map(text).join(', ') + '</small>' : '';
+    const accessible = settled ? '<span class="sr-only">Your pick ' + (final === 'push' ? 'pushed' : won ? 'won' : 'lost') + '.</span>' : '';
+    const content = (team?.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="">' : '<span></span>')
+      + '<span class="team-name">' + text(label) + accessible + small + '</span>'
+      + '<span class="score">' + (['live', 'final'].includes(game.state) && team ? text(team.score ?? '') : '') + '</span>'
+      + '<span class="spread">' + line + '</span>';
+    if (!editable) return '<div class="' + classes + '">' + content + '</div>';
+    return '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + game.id
+      + '" aria-pressed="' + selected + '"' + (saving ? ' disabled' : '') + '>' + content + '</button>';
+  }).join('');
+  const active = !!picked && opponents > 0;
+  const liveStatus = active && result
+    ? '<span class="cover-margin cover-' + (result === picked ? 'win' : 'loss') + '">' + (result === picked ? 'Your pick is winning' : 'Your pick is losing') + '</span>' : '';
+  const bottom = active ? opponents + (opponents === 1 ? ' opposing pick' : ' opposing picks')
+    + ' · your risk $' + Number(risks?.[picked] ?? 0).toFixed(2) + ' · odds locked'
+    : !risks ? 'Three-way odds unavailable' : game.lockedAt ? 'Odds locked' : 'Odds-priced head-to-head';
+  return '<article class="game soccer-game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
+    + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">⚽</span>Champions League</strong>'
+    + '<span class="game-timing">' + text(status) + '</span></div>'
+    + '<div class="soccer-market-caption">Home / Draw / Away · winner collects the other pick’s risk · a third result pushes · '
+    + text(game.outcomeMarket?.provider || 'market') + ' odds</div>'
+    + '<div class="soccer-outcomes">' + buttons + '</div>'
+    + '<div class="game-bottom"><span>' + bottom + '</span>' + liveStatus
+    + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
+      + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
+}
+
 function renderGame(game) {
+  if (game.league === 'ucl') return renderSoccerGame(game);
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
     && board.currentWeek === board.week;
@@ -1435,6 +1491,7 @@ $('games').addEventListener('click', async event => {
       body: JSON.stringify({
         player, id: game.id, day: game.day, home: game.home.id, away: game.away.id, line: game.homeLine,
         side: button.dataset.side === 'clear' ? null : button.dataset.side,
+        market: game.league === 'ucl' ? game.outcomeMarket?.risks ?? null : undefined,
       }),
     }));
   } catch (err) {
