@@ -612,17 +612,19 @@ function renderSoccerGame(game) {
       + (selected && game.state === 'live' ? (isResult ? ' pick-win' : ' pick-loss') : '');
     const risk = Number.isFinite(risks?.[side]) ? Math.round(risks[side]) : null;
     const amount = risk === null ? '—' : money(risk);
+    const amountLabel = risk === null ? text(amount)
+      : '<span class="soccer-risk-amount">' + text(amount) + '</span><small class="soccer-risk-label">Risk</small> ';
     const names = sidePlayers.length
       ? '<small class="soccer-picked-by">' + sidePlayers.map(text).join(', ') + '</small>' : '';
     if (!editable) return '<div class="soccer-price-option"><div class="soccer-outcome-label">'
       + text(side === 'home' ? 'Home' : side === 'draw' ? 'Draw' : 'Away') + '</div>'
       + '<div class="' + classes + '" aria-label="' + text(outcomeNames[side] + ', risk ' + (amount === '—' ? 'unavailable' : amount) + ' per opposing pick') + '">'
-      + text(amount) + names + '</div></div>';
+      + amountLabel + names + '</div></div>';
     return '<div class="soccer-price-option"><div class="soccer-outcome-label">'
       + text(side === 'home' ? 'Home' : side === 'draw' ? 'Draw' : 'Away') + '</div>'
       + '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + text(game.id)
       + '" aria-label="' + text('Pick ' + outcomeNames[side] + ' with risk ' + (amount === '—' ? 'unavailable' : amount) + ' per opposing pick') + '" aria-pressed="' + selected + '"'
-      + (saving ? ' disabled' : '') + '>' + text(amount) + names + '</button></div>';
+      + (saving ? ' disabled' : '') + '>' + amountLabel + names + '</button></div>';
   }).join('');
   const entries = Object.entries(game.picks ?? {});
   const opponents = picked
