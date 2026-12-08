@@ -487,8 +487,8 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   padding: 5px 2px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: #f8f9fa;
-  color: var(--ink);
+  background: var(--team-surface, #f8f9fa);
+  color: var(--bright);
   font-family: var(--font-mono);
   font-size: .95rem;
   font-weight: 750;
@@ -497,7 +497,11 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
 }
 button.soccer-price-button { width: 100%; cursor: pointer; }
 button.soccer-price-button:disabled { cursor: default; }
-.soccer-price-button.selected { background: #fff1e2; border-color: #b85400; }
+.soccer-price-button.selected {
+  background: var(--neutral-pick, #fff1e2);
+  border-color: var(--neutral-pick-border, #b85400);
+  color: var(--neutral-pick-text, var(--ink));
+}
 .soccer-price-button.selected.pick-win { background: var(--live-win-background); border-color: var(--green); color: var(--green); }
 .soccer-price-button.selected.pick-loss { background: var(--live-loss-background); border-color: var(--red); color: var(--red); }
 .soccer-price-button.selected.pick-push { background: var(--white); border-color: var(--muted); color: var(--muted); }
