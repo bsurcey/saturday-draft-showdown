@@ -239,9 +239,9 @@ function soccerOutcomeRisks(competition) {
     if (Object.values(probabilities).some(value => !Number.isFinite(value))) continue;
     const total = Object.values(probabilities).reduce((sum, value) => sum + value, 0);
     const risks = Object.fromEntries(Object.entries(probabilities).map(([side, value]) =>
-      [side, Math.round(value / total * 5000) / 100]));
-    const largest = Object.keys(risks).sort((a, b) => risks[b] - risks[a])[0];
-    risks[largest] = Math.round((risks[largest] + 50 - Object.values(risks).reduce((a, b) => a + b, 0)) * 100) / 100;
+      [side, Math.max(1, Math.round(value / total * 50))]));
+    const largest = Object.keys(risks).sort((a, b) => probabilities[b] - probabilities[a])[0];
+    risks[largest] += 50 - Object.values(risks).reduce((sum, risk) => sum + risk, 0);
     return { risks, prices, provider: odds.provider?.name ?? null };
   }
   return null;
