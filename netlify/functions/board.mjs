@@ -203,7 +203,6 @@ async function readBoard(request, store, now) {
       networks,
       homeLine: unlocked ? feed?.homeLine ?? null : entry.line,
       ...(game.league === 'ucl' && { outcomeMarket: { ...(feed?.outcomeMarket ?? entry.game.outcomeMarket), risks: entry.risks ?? entry.game.outcomeMarket?.risks } }),
-      ...(game.league === 'ucl' && { outcomeMarket: { ...(feed?.outcomeMarket ?? entry.game.outcomeMarket), risks: entry.risks ?? entry.game.outcomeMarket?.risks } }),
       ...(!unlocked && game.state === 'pre' && {
         marketHomeLine: feed?.homeLine ?? null,
         openingHomeLine: feed?.openingHomeLine ?? entry.game.openingHomeLine ?? null,
