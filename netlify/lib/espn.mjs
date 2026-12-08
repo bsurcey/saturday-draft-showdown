@@ -6,6 +6,7 @@ export const leagues = {
   ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: 10 },
   nfl: { path: 'football/nfl', limit: Infinity },
   nba: { path: 'basketball/nba', limit: 5 },
+  ucl: { path: 'soccer/uefa.champions', limit: 1 },
 };
 
 const followedTeams = {
@@ -20,6 +21,7 @@ const followedTeams = {
 
 const requestedGames = new Set([
   'ncaaf:401856761', // Louisville at Kentucky · Nov 28, 2026
+  'ucl:401915367', // Arsenal vs Real Madrid · Dec 9, 2026
 ]);
 
 const protectedFootballRivalries = new Set([
@@ -374,6 +376,7 @@ function shouldAddBasketballGame(game) {
 
 function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRanks) {
   const { league, day } = group[0];
+  if (league === 'ucl') return group.filter(game => requestedGames.has(game.id));
   if (league === 'nba') {
     const picked = pickedNbaByDay.get(day) ?? new Set();
     return group.filter(game => !picked.has(game.id) && game.timeKnown

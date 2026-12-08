@@ -1,9 +1,9 @@
 import { setAlertsAvailable } from './alerts.js?v=2';
 import { readSettlePoll, requireSettleVote } from './settle-poll.js?v=3';
 
-const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA' };
-const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀' };
-const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA' };
+const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
+const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀', ucl: '⚽' };
+const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA', ucl: 'UCL' };
 const $ = (id) => document.getElementById(id);
 const nameInput = $('player');
 const playerDialog = $('player-dialog');
@@ -1071,7 +1071,7 @@ async function load() {
 }
 
 function scrollToReminderGame() {
-  const match = /^#pick-((?:nfl|ncaaf|ncaam|nba)(?::|%3A)\d+)$/i.exec(location.hash);
+  const match = /^#pick-((?:nfl|ncaaf|ncaam|nba|ucl)(?::|%3A)\d+)$/i.exec(location.hash);
   if (!match || !player || !board) return;
   const gameId = decodeURIComponent(match[1]);
   const game = board.games.find(item => item.id === gameId);
