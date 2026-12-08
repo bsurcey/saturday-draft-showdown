@@ -221,6 +221,32 @@ function broadcastNetworks(competition) {
   return [...unique.values()];
 }
 
+function americanProbability(value) {
+  const odds = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(odds) || odds === 0) return null;
+  return odds > 0 ? 100 / (odds + 100) : -odds / (-odds + 100);
+}
+
+function soccerOutcomeRisks(competition) {
+  for (const odds of competition?.odds ?? []) {
+    const prices = {
+      home: Number(odds.homeTeamOdds?.moneyLine),
+      draw: Number(odds.drawOdds?.moneyLine),
+      away: Number(odds.awayTeamOdds?.moneyLine),
+    };
+    const probabilities = Object.fromEntries(Object.entries(prices).map(([side, price]) =>
+      [side, americanProbability(price)]));
+    if (Object.values(probabilities).some(value => !Number.isFinite(value))) continue;
+    const total = Object.values(probabilities).reduce((sum, value) => sum + value, 0);
+    const risks = Object.fromEntries(Object.entries(probabilities).map(([side, value]) =>
+      [side, Math.round(value / total * 5000) / 100]));
+    const largest = Object.keys(risks).sort((a, b) => risks[b] - risks[a])[0];
+    risks[largest] = Math.round((risks[largest] + 50 - Object.values(risks).reduce((a, b) => a + b, 0)) * 100) / 100;
+    return { risks, prices, provider: odds.provider?.name ?? null };
+  }
+  return null;
+}
+
 function normalize(league, id, competition, status, divisionOneTeams) {
   const home = competition?.competitors?.find(team => team.homeAway === 'home');
   const away = competition?.competitors?.find(team => team.homeAway === 'away');
@@ -237,6 +263,7 @@ function normalize(league, id, competition, status, divisionOneTeams) {
     id: league + ':' + id, league, start, day: dayOf(start),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...homeSpreads(competition),
+    ...(league === 'ucl' ? { outcomeMarket: soccerOutcomeRisks(competition) } : {}),
     home: normalizeTeam(home, divisionOneTeams), away: normalizeTeam(away, divisionOneTeams),
     timeKnown: competition.timeValid !== false && !/TBD|TBA/i.test(type?.detail ?? ''),
     networks: broadcastNetworks(competition),

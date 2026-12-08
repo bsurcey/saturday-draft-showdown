@@ -30,9 +30,26 @@ export function weekOf(date) {
 export function result(game, homeLine) {
   if (game.state === 'void') return 'push';
   if (!['live', 'final'].includes(game.state)) return null;
+  if (game.league === 'ucl') {
+    if (![game.home.score, game.away.score].every(Number.isFinite)) return null;
+    return game.home.score === game.away.score ? 'draw'
+      : game.home.score > game.away.score ? 'home' : 'away';
+  }
   if (![game.home.score, game.away.score, homeLine].every(Number.isFinite)) return null;
   const margin = game.home.score - game.away.score + homeLine;
   return margin === 0 ? 'push' : margin > 0 ? 'home' : 'away';
+}
+
+export function riskFor(entry, side) {
+  if (entry.game.league === 'ucl') return Number(entry.risks?.[side] ?? entry.game.outcomeMarket?.risks?.[side] ?? 0);
+  return stake;
+}
+
+export function pairAmount(entry, firstSide, secondSide, outcome) {
+  if (!outcome || outcome === 'push') return 0;
+  if (outcome === firstSide) return riskFor(entry, secondSide);
+  if (outcome === secondSide) return -riskFor(entry, firstSide);
+  return 0;
 }
 
 export function alignGame(game, original) {
@@ -42,6 +59,7 @@ export function alignGame(game, original) {
   return {
     ...game, home: game.away, away: game.home,
     homeLine: game.homeLine === null ? null : -game.homeLine,
+    ...(game.outcomeMarket && { outcomeMarket: { ...game.outcomeMarket, risks: { ...game.outcomeMarket.risks, home: game.outcomeMarket.risks.away, away: game.outcomeMarket.risks.home }, prices: { ...game.outcomeMarket.prices, home: game.outcomeMarket.prices.away, away: game.outcomeMarket.prices.home } } }),
     openingHomeLine: Number.isFinite(game.openingHomeLine) ? -game.openingHomeLine : null,
   };
 }
@@ -57,42 +75,31 @@ export function groupStats(entries, games) {
     home: 0, homeWins: 0, road: 0, roadWins: 0,
   }]));
   let totalWagers = 0;
-
   for (const entry of entries) {
-    const picks = Object.entries(entry.picks ?? {})
-      .filter(([name, side]) => stats[name] && ['home', 'away'].includes(side));
-    const home = picks.filter(([, side]) => side === 'home');
-    const away = picks.filter(([, side]) => side === 'away');
-    if (!home.length || !away.length) continue;
-
-    totalWagers += home.length * away.length;
+    const picks = Object.entries(entry.picks ?? {}).filter(([name, side]) => stats[name]
+      && (entry.game.league === 'ucl' ? ['home', 'draw', 'away'].includes(side) : ['home', 'away'].includes(side)));
+    const pairs = picks.flatMap((pick, index) => picks.slice(index + 1)
+      .filter(other => other[1] !== pick[1]).map(other => [pick, other]));
+    totalWagers += pairs.length;
     const outcome = entry.final ? result(gameView(entry, games), entry.line) : null;
-
     for (const [name, side] of picks) {
       const row = stats[name];
       const won = outcome && outcome !== 'push' && outcome === side;
       row.games += 1;
-
-      if (side === 'home') {
-        row.home += 1;
-        if (won) row.homeWins += 1;
-      } else {
-        row.road += 1;
-        if (won) row.roadWins += 1;
-      }
-
-      const favorite = entry.line < 0 ? 'home' : entry.line > 0 ? 'away' : null;
-      if (side === favorite) {
-        row.favorites += 1;
-        if (won) row.favoriteWins += 1;
-      } else if (favorite) {
-        row.underdogs += 1;
-        if (won) row.underdogWins += 1;
-      }
+      if (side === 'home') { row.home += 1; if (won) row.homeWins += 1; }
+      else if (side === 'away') { row.road += 1; if (won) row.roadWins += 1; }
+      const favorite = Number.isFinite(entry.line) ? entry.line < 0 ? 'home' : entry.line > 0 ? 'away' : null : null;
+      if (side === favorite) { row.favorites += 1; if (won) row.favoriteWins += 1; }
+      else if (favorite && side !== 'draw') { row.underdogs += 1; if (won) row.underdogWins += 1; }
     }
   }
-
-  return { totalWagers, totalDollars: totalWagers * stake, players: Object.values(stats) };
+  const totalDollars = entries.reduce((sum, entry) => {
+    const picks = Object.entries(entry.picks ?? {});
+    return sum + picks.reduce((n, [name, side], i) => n + picks.slice(i + 1)
+      .filter(([, other]) => side !== other)
+      .reduce((m, [, other]) => m + (entry.game.league === 'ucl' ? riskFor(entry, side) + riskFor(entry, other) : stake), 0), 0);
+  }, 0);
+  return { totalWagers, totalDollars, players: Object.values(stats) };
 }
 
 export function transactionHistory(entries, games) {
@@ -102,20 +109,18 @@ export function transactionHistory(entries, games) {
     const game = gameView(entry, games);
     const outcome = result(game, entry.line);
     if (!outcome) continue;
-    const homePlayers = Object.entries(entry.picks ?? {})
-      .filter(([name, side]) => players.includes(name) && side === 'home').map(([name]) => name);
-    const awayPlayers = Object.entries(entry.picks ?? {})
-      .filter(([name, side]) => players.includes(name) && side === 'away').map(([name]) => name);
-    const homeAmount = outcome === 'push' ? 0 : outcome === 'home' ? stake : -stake;
-    for (const homePlayer of homePlayers) {
-      for (const awayPlayer of awayPlayers) {
-        transactions.push({
-          id: `${game.id}:${homePlayer}:${awayPlayer}`,
-          league: game.id.split(':')[0], start: game.start, day: game.day ?? dayOf(game.start),
-          away: game.away.abbr, home: game.home.abbr, line: entry.line,
-          homePlayer, awayPlayer, homeAmount,
-        });
-      }
+    const picks = Object.entries(entry.picks ?? {}).filter(([name]) => players.includes(name));
+    for (let i = 0; i < picks.length; i++) for (let j = i + 1; j < picks.length; j++) {
+      const [[firstPlayer, firstSide], [secondPlayer, secondSide]] = [picks[i], picks[j]];
+      if (firstSide === secondSide) continue;
+      transactions.push({
+        id: `${game.id}:${firstPlayer}:${secondPlayer}`,
+        league: game.id.split(':')[0], start: game.start, day: game.day ?? dayOf(game.start),
+        away: game.away.abbr, home: game.home.abbr, line: entry.line,
+        homePlayer: firstPlayer, awayPlayer: secondPlayer,
+        homeAmount: pairAmount(entry, firstSide, secondSide, outcome),
+        firstSide, secondSide, firstRisk: riskFor(entry, firstSide), secondRisk: riskFor(entry, secondSide),
+      });
     }
   }
   return transactions.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
@@ -248,7 +253,7 @@ export function offshoreNotes(transactions, entries) {
     .sort((a, b) => b.count - a.count || a.league.localeCompare(b.league))[0];
 
   return {
-    settled: transactions.length, wagered: transactions.length * stake,
+    settled: transactions.length, wagered: transactions.reduce((sum, bet) => sum + (bet.league === 'ucl' ? bet.firstRisk + bet.secondRisk : stake), 0),
     rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     longestStreak, biggestUnderdog, biggestDay, favoriteTeam, popularSport,
     tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
@@ -268,7 +273,7 @@ export function summarize(entries, games, week, { includeTrend = false } = {}) {
           || entry.picks[first] === entry.picks[second]) continue;
         const game = gameView(entry, games);
         const outcome = result(game, entry.line);
-        const points = !outcome || outcome === 'push' ? 0 : outcome === entry.picks[first] ? stake : -stake;
+        const points = pairAmount(entry, entry.picks[first], entry.picks[second], outcome);
         if (entry.final && entry.week < week) pair.starting += points;
         if (entry.final && entry.week === week) pair.week += points;
         if (changesByPlayer && entry.final && outcome) {
@@ -282,7 +287,8 @@ export function summarize(entries, games, week, { includeTrend = false } = {}) {
         pair.games.push({
           id: game.id, start: game.start, day: game.day ?? dayOf(game.start),
           away: game.away.abbr, home: game.home.abbr, settled: Boolean(entry.final && outcome),
-          firstSide: entry.picks[first], line: entry.line, state: game.state, outcome, points,
+          firstSide: entry.picks[first], secondSide: entry.picks[second], line: entry.line, state: game.state, outcome, points,
+          firstRisk: riskFor(entry, entry.picks[first]), secondRisk: riskFor(entry, entry.picks[second]),
         });
       }
       pair.games.sort((a, b) => b.start.localeCompare(a.start));

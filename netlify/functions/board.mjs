@@ -37,7 +37,8 @@ async function savePick(request, store, deviceStore, now) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) throw fail('Invalid origin.', 403);
   const body = await request.json().catch(() => null);
-  if (!body || !isGameId.test(body.id) || !['home', 'away', null].includes(body.side)) {
+  const soccer = body?.id?.startsWith('ucl:');
+  if (!body || !isGameId.test(body.id) || !(soccer ? ['home', 'draw', 'away', null] : ['home', 'away', null]).includes(body.side)) {
     throw fail('Choose a matchup and a side.', 400);
   }
   const player = await devicePlayer(deviceStore, request);
@@ -115,10 +116,18 @@ async function readBoard(request, store, now) {
   for (let day = firstFeedDay; day <= lastFeedDay; day = shiftDay(day, 1)) {
     for (const league of Object.keys(leagues)) todayFeeds.push({ day, league });
   }
-  const [previous, feeds] = await Promise.all([
-    read(store),
-    Promise.allSettled(todayFeeds.map(({ league, day }) => scoreboard(league, day, today))),
-  ]);
+  let previous = await read(store);
+  const obsoleteSoccerIds = Object.entries(previous.data)
+    .filter(([id, entry]) => id.startsWith('ucl:') && !entry.risks).map(([id]) => id);
+  if (obsoleteSoccerIds.length) {
+    await change(store, data => {
+      const next = { ...data };
+      for (const id of obsoleteSoccerIds) delete next[id];
+      return next;
+    });
+    previous = await read(store);
+  }
+  const feeds = await Promise.allSettled(todayFeeds.map(({ league, day }) => scoreboard(league, day, today)));
 
   const feedGames = new Map(feeds.flatMap(feed => feed.status === 'fulfilled'
     ? feed.value.map(game => [game.id, game]) : []));
@@ -187,6 +196,7 @@ async function readBoard(request, store, now) {
       away: { ...game.away, record: game.away.record ?? feed?.away.record },
       networks,
       homeLine: unlocked ? feed?.homeLine ?? null : entry.line,
+      ...(game.league === 'ucl' && { outcomeMarket: { ...(feed?.outcomeMarket ?? entry.game.outcomeMarket), risks: entry.risks ?? entry.game.outcomeMarket?.risks } }),
       ...(!unlocked && game.state === 'pre' && {
         marketHomeLine: feed?.homeLine ?? null,
         openingHomeLine: feed?.openingHomeLine ?? entry.game.openingHomeLine ?? null,
