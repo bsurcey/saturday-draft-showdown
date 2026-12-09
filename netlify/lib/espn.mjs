@@ -213,7 +213,9 @@ function normalizeTeam(competitor, divisionOneTeams) {
 function broadcastNetworks(competition) {
   const names = [
     ...(competition.broadcasts ?? []).flatMap(broadcast => broadcast.names ?? []),
-    ...(competition.geoBroadcasts ?? []).map(broadcast => broadcast.media?.shortName || broadcast.media?.name),
+    ...(competition.geoBroadcasts ?? [])
+      .filter(broadcast => broadcast.type?.shortName?.toLowerCase() !== 'radio' && String(broadcast.type?.id) !== '5')
+      .map(broadcast => broadcast.media?.shortName || broadcast.media?.name),
   ];
   const unique = new Map();
   for (const name of names) {

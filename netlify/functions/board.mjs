@@ -218,6 +218,8 @@ async function readBoard(request, store, now) {
   const games = [...board.values()]
     .map(game => ({
       ...game,
+      // Saved games can still contain ESPN's radio code.
+      networks: (game.networks ?? []).filter(network => network.toUpperCase() !== 'ERADM'),
       ...(game.league === 'ucl' && { bettingEnabled: soccerPicksEnabled }),
       ...(hasFollowedTeam(game) && { followed: true }),
     }))
