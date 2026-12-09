@@ -837,7 +837,7 @@ function renderOffshoreNotes() {
     return;
   }
   const { rivalry, biggestWin, biggestLoss, bestUnderdog, worstUnderdog, closestCover, lopsided,
-    tightestRivalry, comeback, blownLead, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
     mostBetGame, favoriteTeam, popularSport, longestStreak, longestLosingStreak, biggestUnderdog, biggestDay, worstDay } = notes;
   const sportNames = { ...labels, nfl: 'Pro football', nba: 'Pro basketball' };
   const rows = [
@@ -867,8 +867,6 @@ function renderOffshoreNotes() {
       + (longestLosingStreak.count === 1 ? ' game' : ' games')],
     ['Biggest comeback', comeback && comeback.name + ' · ' + signedMoney(comeback.amount) + ' from ' + signedMoney(comeback.low),
       comeback && 'From the lowest end-of-day balance to ' + signedMoney(comeback.balance) + ' today'],
-    ['Blown lead', blownLead && blownLead.name + ' · ' + signedMoney(blownLead.amount) + ' from ' + signedMoney(blownLead.high),
-      blownLead && 'From the highest end-of-day balance to ' + signedMoney(blownLead.balance) + ' today'],
     ['Biggest day', biggestDay && biggestDay.name + ' · ' + signedMoney(biggestDay.amount),
       biggestDay && formatDay(biggestDay.day, shortDate)],
     ['Worst day', worstDay && worstDay.name + ' · ' + signedMoney(worstDay.amount),

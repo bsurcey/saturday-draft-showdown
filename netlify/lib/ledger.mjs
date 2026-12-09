@@ -251,18 +251,14 @@ export function offshoreNotes(transactions, entries) {
   const worstDay = dailyResults.filter(row => row.amount < 0).sort((a, b) => a.amount - b.amount)[0];
   const balanceRuns = new Map();
   for (const { name, amount } of dailyResults) {
-    const run = balanceRuns.get(name) ?? { name, balance: 0, low: 0, high: 0 };
+    const run = balanceRuns.get(name) ?? { name, balance: 0, low: 0 };
     run.balance += amount;
     run.low = Math.min(run.low, run.balance);
-    run.high = Math.max(run.high, run.balance);
     balanceRuns.set(name, run);
   }
   const comeback = [...balanceRuns.values()].filter(run => run.low < 0 && run.balance > run.low)
     .map(run => ({ ...run, amount: run.balance - run.low }))
     .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))[0];
-  const blownLead = [...balanceRuns.values()].filter(run => run.high > 0 && run.balance < run.high)
-    .map(run => ({ ...run, amount: run.balance - run.high }))
-    .sort((a, b) => a.amount - b.amount || a.name.localeCompare(b.name))[0];
   const activeStreak = [...streaks].filter(([, count]) => count > 0)
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
@@ -280,7 +276,7 @@ export function offshoreNotes(transactions, entries) {
     settled: transactions.length, wagered: transactions.reduce((sum, bet) => sum + (bet.league === 'ucl' ? bet.firstRisk + bet.secondRisk : stake), 0),
     rivalry, biggestWin, biggestLoss, bestUnderdog, worstUnderdog, closestCover, lopsided,
     longestStreak, longestLosingStreak, biggestUnderdog, biggestDay, worstDay, favoriteTeam, popularSport,
-    tightestRivalry, comeback, blownLead, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
     mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count, league: mostBetGame.bet.league },
   };
 }
