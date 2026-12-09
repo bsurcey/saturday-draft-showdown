@@ -194,9 +194,12 @@ export function offshoreNotes(transactions, entries) {
     const margin = Math.abs(final.home.score - final.away.score + bet.line);
     if (!closestCover || margin < closestCover.margin) closestCover = { winner, winnerAbbr, margin, match, league };
 
-    for (const name of opponents) streaks.set(name, 0);
+    for (const name of opponents) {
+      const count = Math.min(streaks.get(name) ?? 0, 0) - 1;
+      streaks.set(name, count);
+    }
     for (const name of names) {
-      const count = (streaks.get(name) ?? 0) + 1;
+      const count = Math.max(streaks.get(name) ?? 0, 0) + 1;
       streaks.set(name, count);
       if (!longestStreak || count > longestStreak.count) longestStreak = { name, count };
     }
@@ -245,6 +248,9 @@ export function offshoreNotes(transactions, entries) {
   const activeStreak = [...streaks].filter(([, count]) => count > 0)
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
+  const activeLosingStreak = [...streaks].filter(([, count]) => count < 0)
+    .map(([name, count]) => ({ name, count: -count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
   const mostBetGame = [...matchups.values()].sort((a, b) => b.count - a.count)[0];
   const favoriteTeam = [...teams.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
   const losingTeam = [...teams.values()].filter(team => team.losses > 0)
@@ -256,7 +262,7 @@ export function offshoreNotes(transactions, entries) {
     settled: transactions.length, wagered: transactions.reduce((sum, bet) => sum + (bet.league === 'ucl' ? bet.firstRisk + bet.secondRisk : stake), 0),
     rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
     longestStreak, biggestUnderdog, biggestDay, favoriteTeam, popularSport,
-    tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
     mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count, league: mostBetGame.bet.league },
   };
 }

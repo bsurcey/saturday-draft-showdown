@@ -837,7 +837,7 @@ function renderOffshoreNotes() {
     return;
   }
   const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
-    tightestRivalry, comeback, losingTeam, activeStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
     mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
   const sportNames = { ...labels, nfl: 'Pro football', nba: 'Pro basketball' };
   const rows = [
@@ -859,6 +859,8 @@ function renderOffshoreNotes() {
       + ' · ' + Math.max(lopsided.firstWins, lopsided.secondWins) + '–' + Math.min(lopsided.firstWins, lopsided.secondWins)],
     ['Hot right now', activeStreak && activeStreak.name + ' · ' + activeStreak.count
       + (activeStreak.count === 1 ? ' straight win' : ' straight wins')],
+    ['Cold right now', activeLosingStreak && activeLosingStreak.name + ' · ' + activeLosingStreak.count
+      + (activeLosingStreak.count === 1 ? ' straight loss' : ' straight losses')],
     ['Longest winning streak', longestStreak && longestStreak.name + ' · ' + longestStreak.count
       + (longestStreak.count === 1 ? ' game' : ' games')],
     ['Biggest comeback', comeback && comeback.name + ' · ' + signedMoney(comeback.amount) + ' from ' + signedMoney(comeback.low),
