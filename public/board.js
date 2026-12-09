@@ -836,9 +836,9 @@ function renderOffshoreNotes() {
     target.innerHTML = '<p class="empty">Stats will appear after the first settled bet.</p>';
     return;
   }
-  const { rivalry, biggestWin, bestUnderdog, closestCover, lopsided,
-    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
-    mostBetGame, favoriteTeam, popularSport, longestStreak, biggestUnderdog, biggestDay } = notes;
+  const { rivalry, biggestWin, biggestLoss, bestUnderdog, worstUnderdog, closestCover, lopsided,
+    tightestRivalry, comeback, blownLead, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
+    mostBetGame, favoriteTeam, popularSport, longestStreak, longestLosingStreak, biggestUnderdog, biggestDay, worstDay } = notes;
   const sportNames = { ...labels, nfl: 'Pro football', nba: 'Pro basketball' };
   const rows = [
     ['Bets settled', notes.settled.toLocaleString()],
@@ -863,12 +863,20 @@ function renderOffshoreNotes() {
       + (activeLosingStreak.count === 1 ? ' straight loss' : ' straight losses')],
     ['Longest winning streak', longestStreak && longestStreak.name + ' · ' + longestStreak.count
       + (longestStreak.count === 1 ? ' game' : ' games')],
+    ['Longest losing streak', longestLosingStreak && longestLosingStreak.name + ' · ' + longestLosingStreak.count
+      + (longestLosingStreak.count === 1 ? ' game' : ' games')],
     ['Biggest comeback', comeback && comeback.name + ' · ' + signedMoney(comeback.amount) + ' from ' + signedMoney(comeback.low),
       comeback && 'From the lowest end-of-day balance to ' + signedMoney(comeback.balance) + ' today'],
+    ['Blown lead', blownLead && blownLead.name + ' · ' + signedMoney(blownLead.amount) + ' from ' + signedMoney(blownLead.high),
+      blownLead && 'From the highest end-of-day balance to ' + signedMoney(blownLead.balance) + ' today'],
     ['Biggest day', biggestDay && biggestDay.name + ' · ' + signedMoney(biggestDay.amount),
       biggestDay && formatDay(biggestDay.day, shortDate)],
+    ['Worst day', worstDay && worstDay.name + ' · ' + signedMoney(worstDay.amount),
+      worstDay && formatDay(worstDay.day, shortDate)],
     ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
+    ['Worst underdog record', worstUnderdog && worstUnderdog.name + ' · ' + worstUnderdog.wins + '–' + worstUnderdog.losses],
     ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, offshoreMatchDetail(biggestWin)],
+    ['Biggest loss on one game', biggestLoss && biggestLoss.names.join(' & ') + ' · ' + signedMoney(biggestLoss.amount), offshoreMatchDetail(biggestLoss)],
     ['Biggest underdog to cover', biggestUnderdog && offshoreTeamName(biggestUnderdog.winner, biggestUnderdog.winnerAbbr, biggestUnderdog.league) + ' +' + biggestUnderdog.spread
      , offshoreMatchDetail(biggestUnderdog), biggestUnderdog?.league],
     ['Biggest outright upset', biggestUpset && offshoreTeamName(biggestUpset.winner, biggestUpset.winnerAbbr, biggestUpset.league) + ' +' + biggestUpset.spread
