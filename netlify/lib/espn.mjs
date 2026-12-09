@@ -180,6 +180,7 @@ function marketSpreadForHome(entry) {
 function homeSpreads(competition) {
   let availableOpening = null;
   for (const entry of competition.odds ?? []) {
+    if (!entry) continue;
     const openingHomeLine = pointSpreadForHome(entry, 'open');
     const homeLine = marketSpreadForHome(entry);
     if (homeLine !== null) return { homeLine, openingHomeLine };
@@ -231,6 +232,7 @@ function americanProbability(value) {
 
 function soccerOutcomeRisks(competition) {
   for (const odds of competition?.odds ?? []) {
+    if (!odds) continue;
     const prices = {
       home: Number(odds.homeTeamOdds?.moneyLine),
       draw: Number(odds.drawOdds?.moneyLine ?? odds.drawTeamOdds?.moneyLine),
