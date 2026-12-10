@@ -394,6 +394,10 @@ export function summary(game) {
     45000, data => normalize(game.league, id, data.header?.competitions?.[0], data.header?.competitions?.[0]?.status));
 }
 
+const nationalNbaNetworks = new Set([
+  'ABC', 'ESPN', 'NBC', 'NBCSN', 'PEACOCK', 'PRIME VIDEO', 'AMAZON PRIME VIDEO',
+]);
+
 const nationalBasketballNetworks = new Set([
   'ABC', 'CBS', 'FOX', 'NBC', 'ESPN', 'ESPN2', 'ESPNU',
   'FS1', 'FS2', 'CBS SPORTS NETWORK', 'CBSSN', 'TNT', 'TBS', 'TRUTV',
@@ -431,12 +435,17 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRa
   if (league === 'ucl') return group.filter(game => requestedGames.has(game.id));
   if (league === 'nba') {
     const picked = pickedNbaByDay.get(day) ?? new Set();
-    return group.filter(game => !picked.has(game.id) && game.timeKnown
-      && (game.state === 'pre' || (includeStartedNba && ['live', 'final'].includes(game.state)))
-      && game.slateScore >= 4)
+    const eligible = group.filter(game => !picked.has(game.id) && game.timeKnown
+      && ['pre', 'live', 'final'].includes(game.state) && game.slateScore >= 3
+      && game.networks?.some(network => nationalNbaNetworks.has(network.toUpperCase())))
       .sort((a, b) => b.slateScore - a.slateScore
         || Math.abs(a.homeLine ?? Infinity) - Math.abs(b.homeLine ?? Infinity)
-        || a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
+        || a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+    const regular = eligible.filter(game => game.slateScore >= 4);
+    // Decide if the day needs a fallback before filtering out games that have started.
+    const slate = regular.length || picked.size
+      ? regular : eligible.filter(game => Number.isFinite(game.homeLine)).slice(0, 1);
+    return slate.filter(game => includeStartedNba || game.state === 'pre')
       .slice(0, Math.max(0, leagues.nba.limit - picked.size));
   }
   const candidates = league === 'ncaam' ? group.filter(game => isFeaturedBasketball(game, mixedDay, netRanks))
