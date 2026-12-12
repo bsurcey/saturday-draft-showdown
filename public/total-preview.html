@@ -1,0 +1,37 @@
+<!doctype html><html class="invest-view green-charcoal" lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chiefs at Bengals · Fripp preview</title>
+<link rel="stylesheet" href="/board.css"><link rel="stylesheet" href="/invest.css">
+<style>
+main.demo{max-width:415px;margin:clamp(24px,8vh,88px) auto;padding:0 15px}
+.demo h1{font:300 30px "IBM Plex Sans",sans-serif;letter-spacing:-.025em;margin:6px 0 20px}
+.demo small{color:var(--bright);font:12px "IBM Plex Mono",monospace}
+.demo .game{background:var(--white);border:1px solid var(--surface-border);overflow:hidden}
+.demo .group{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:0 12px;padding:10px 0 8px;border-top:1px solid var(--surface-border)}
+.demo .group span{font-size:12px}
+.demo .game-bottom{min-height:35px}
+.demo .arrow{font:20px "IBM Plex Mono",monospace;text-align:center;color:var(--muted)}
+.demo p{color:var(--muted);font-size:13px;line-height:1.5;margin:14px 3px}
+.demo .team{cursor:pointer}
+</style>
+<main class="demo"><small>FRIPP OFFSHORE · PREVIEW</small><h1>Tomorrow, Dec 13</h1>
+<article class="game"><div class="game-meta"><strong class="game-league">🏈 NFL</strong><span class="game-timing">12:00 PM CT</span></div>
+<div class="teams"><button type="button" class="team" aria-pressed="false"><img class="team-logo" alt="" src="https://a.espncdn.com/i/teamlogos/nfl/500/kc.png"><span class="team-name">Chiefs<span class="side-players">Craig, Jeff</span></span><span class="score"></span><span class="spread">−2.5</span></button><button type="button" class="team" aria-pressed="false"><img class="team-logo" alt="" src="https://a.espncdn.com/i/teamlogos/nfl/500/cin.png"><span class="team-name">Bengals<span class="side-players">Herb, Jason</span></span><span class="score"></span><span class="spread">+2.5</span></button></div><div class="game-bottom"><span>Line locked</span><button type="button" class="clear" hidden>Clear pick</button></div><div class="group"><strong>Total points</strong><span>Full game</span></div><div class="teams"><button type="button" class="team" aria-pressed="false"><span class="arrow">↑</span><span class="team-name">Over<span class="side-players">Jeff, Herb</span></span><span class="score"></span><span class="spread">48.5</span></button><button type="button" class="team" aria-pressed="false"><span class="arrow">↓</span><span class="team-name">Under<span class="side-players">Jason</span></span><span class="score"></span><span class="spread">48.5</span></button></div><div class="game-bottom"><span>Total locked</span><button type="button" class="clear" hidden>Clear pick</button></div></article>
+<p>Try a spread, a total, or both. These sample picks stay on this screen and won’t affect anyone’s balance.</p></main>
+<script>
+for(const group of document.querySelectorAll('.teams')){
+ const buttons=[...group.children],footer=group.nextElementSibling,clear=footer.querySelector('button'),status=footer.firstElementChild,initial=status.textContent;
+ const names=buttons.map(b=>b.querySelector('.side-players').textContent);
+ function select(index){
+  buttons.forEach((b,i)=>{
+   b.classList.toggle('selected',index===i);
+   b.classList.toggle('pick-pending',index===i);
+   b.setAttribute('aria-pressed',String(index===i));
+   b.querySelector('.side-players').textContent=names[i]+(index===i?', Brad':'');
+  });
+  clear.hidden=index<0;
+  const count=index<0?0:names[1-index].split(',').length;
+  status.textContent=count?count+' opponent'+(count===1?'':'s')+' · $'+count*20:initial;
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>select(i));
+ clear.onclick=()=>select(-1);
+}
+</script></html>
