@@ -5,14 +5,3 @@
   --font-mono: "Source Code Pro", ui-monospace, monospace;
   font-family: var(--font-sans);
 }
-
-.source-type #draft-archive h1,
-.source-type #draft-archive h2,
-.source-type #draft-archive .owner,
-.source-type #draft-archive button {
-  font-family: var(--font-sans);
-}
-
-.source-type #draft-archive .score {
-  font-family: var(--font-mono);
-}
