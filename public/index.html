@@ -52,14 +52,14 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=131"></script>
+  <script type="module" src="/board.js?v=132"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
-    .game-grid.stacked-games{align-items:start;align-content:start;grid-template-rows:max-content}
-    .stacked-games > .game{position:relative}
+    .game-grid.stacked-games{align-items:stretch;align-content:start}
+    .stacked-games > .game:has(.total-heading) .game-bottom{margin-top:auto}
     .total-heading{margin:0 12px;padding:10px 0 8px;border-top:1px solid var(--surface-border,var(--border));display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.8rem}
     .game:has(.total-heading) .game-bottom{margin-top:0}
-    .game-grid:has(.total-heading){align-items:start}
+    .game-grid:not(.stacked-games):has(.total-heading){align-items:start}
   </style>
 </head>
 <body>

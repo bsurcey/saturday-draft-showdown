@@ -732,54 +732,27 @@ function renderMarket(game) {
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div>';
 }
 
-// Keep chronological DOM and keyboard order. Only repartition when the slate
-// or column count changes, so a new pick cannot move a card sideways.
+// Let the grid size each row to its content. A total spans two rows
+// including their gutter. Picks can grow a row without reshuffling cards.
 const desktopGames = matchMedia('(min-width: 851px)');
-const gameColumns = new Map();
-const cardSizes = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-  layoutGameGroups();
-  if (lineMovementTrigger) positionLineMovement();
-}) : null;
-
-function layoutGameGroups() {
-  if (!desktopGames.matches || statementView || !cardSizes) return;
-  for (const grid of $('games').querySelectorAll('.game-grid')) {
-    const cards = [...grid.children];
-    if (!cards.length || !grid.clientWidth) continue;
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
-    const section = grid.previousElementSibling.textContent;
-    const ids = cards.map(card => card.id).join('|');
-    const previous = gameColumns.get(section);
-    const heights = cards.map(card => card.getBoundingClientRect().height);
-    const bottoms = [0, 0, 0];
-    const columns = cards.map((card, index) => {
-      const column = previous?.ids === ids ? previous.columns[index] : bottoms.indexOf(Math.min(...bottoms));
-      card.style.gridArea = '1 / ' + (column + 1);
-      card.style.top = bottoms[column] + 'px';
-      bottoms[column] += heights[index] + gap;
-      return column;
-    });
-    grid.style.height = (Math.max(...bottoms) - gap) + 'px';
-    gameColumns.set(section, { ids, columns });
-  }
-}
 
 function refreshGameLayout() {
-  cardSizes?.disconnect();
-  if (statementView || !cardSizes) return;
-  const grids = $('games').querySelectorAll('.game-grid');
-  for (const grid of grids) {
+  if (statementView) return;
+  for (const grid of $('games').querySelectorAll('.game-grid')) {
     grid.classList.toggle('stacked-games', desktopGames.matches);
-    if (!desktopGames.matches) grid.style.removeProperty('height');
+    const nextRow = [1, 1, 1];
     for (const card of grid.children) {
-      if (desktopGames.matches) cardSizes.observe(card, { box: 'border-box' });
-      else {
+      if (!desktopGames.matches) {
         card.style.removeProperty('grid-area');
-        card.style.removeProperty('top');
+        continue;
       }
+      const row = Math.min(...nextRow);
+      const column = nextRow.indexOf(row);
+      const span = card.querySelector('.total-heading') ? 2 : 1;
+      card.style.gridArea = row + ' / ' + (column + 1) + ' / span ' + span + ' / span 1';
+      nextRow[column] += span;
     }
   }
-  layoutGameGroups();
 }
 desktopGames.addEventListener('change', refreshGameLayout);
 
