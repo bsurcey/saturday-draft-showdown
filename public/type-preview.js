@@ -1,6 +1,6 @@
 (() => {
   const type = new URLSearchParams(location.search).get('type');
-  if (type !== 'source' && type !== 'geist') return;
+  if (!['source', 'geist', 'roboto'].includes(type)) return;
 
   document.documentElement.classList.add(type + '-type');
   const stylesheet = document.createElement('link');
