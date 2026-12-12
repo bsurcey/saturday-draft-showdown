@@ -38,19 +38,23 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
         return new Response(null, { status: 204 });
       }
 
-      const saved = await store.get(key, { type: 'json' });
+      const snapshot = await store.getWithMetadata(key, { type: 'json' });
+      const saved = snapshot?.data;
       const existing = saved?.player === player ? saved : null;
+      const currentPreferences = { ...defaults, ...existing?.preferences };
       if (method === 'GET') {
         const { publicKey } = await getPushKeys(store);
-        return json({ publicKey, enabled: Boolean(existing), preferences: existing?.preferences ?? defaults });
+        return json({ publicKey, enabled: Boolean(existing), preferences: currentPreferences });
       }
 
       const body = await request.json().catch(() => null);
+      // Older app tabs can still save their three preferences.
+      const selected = { inGame: currentPreferences.inGame, ...body?.preferences };
       if (!body || !validSubscription(body.subscription)
-          || Object.keys(defaults).some(name => typeof body.preferences?.[name] !== 'boolean')) {
+          || Object.keys(defaults).some(name => typeof selected[name] !== 'boolean')) {
         return json({ error: 'Those alert settings couldn’t be saved.' }, 400);
       }
-      const preferences = Object.fromEntries(Object.keys(defaults).map(name => [name, body.preferences[name]]));
+      const preferences = Object.fromEntries(Object.keys(defaults).map(name => [name, selected[name]]));
       const sameSubscription = existing?.subscription.endpoint === body.subscription.endpoint;
       const enrolledAt = Date.now();
       const record = sameSubscription ? existing : {
@@ -59,7 +63,10 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
       };
       const { endpoint, keys: { p256dh, auth } } = body.subscription;
       const timeZone = validTimeZone(body.timeZone) ?? record.timeZone ?? null;
-      await store.setJSON(key, { ...record, preferences, timeZone, subscription: { endpoint, keys: { p256dh, auth } } });
+      const updated = await store.setJSON(key, { ...record, preferences, timeZone,
+        subscription: { endpoint, keys: { p256dh, auth } } },
+      snapshot ? { onlyIfMatch: snapshot.etag } : { onlyIfNew: true });
+      if (!updated.modified) return json({ error: 'Alert settings changed. Try again.' }, 409);
       return json({ enabled: true, preferences });
     } catch (error) {
       console.error('Alert settings failed:', error.name);

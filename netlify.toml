@@ -20,6 +20,9 @@
 [functions."send-alerts"]
   schedule = "*/5 * * * *"
 
+[functions."send-in-game-alerts"]
+  schedule = "* * * * *"
+
 [[redirects]]
   from = "/api/alerts"
   to = "/.netlify/functions/alert-settings"

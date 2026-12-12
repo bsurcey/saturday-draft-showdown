@@ -1,5 +1,5 @@
 import webPush from 'web-push';
-import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
+import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlert, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
@@ -9,11 +9,12 @@ const origin = 'https://sparkling-gumption-3bcec8.netlify.app';
 const isFinal = game => ['final', 'void'].includes(game?.state);
 const deliveryKey = (device, tag) => 'delivery/' + device.id + '/' + tag;
 
-async function currentGames(entries, subscribers, now, store) {
+async function currentGames(entries, subscribers, now, store, liveOnly) {
   const games = new Map();
   const pending = [];
   const feeds = new Map();
-  const settledPlayers = new Set(subscribers.filter(record => record.preferences.settled).map(record => record.player));
+  const interestedPlayers = new Set(subscribers.filter(record =>
+    record.preferences[liveOnly ? 'inGame' : 'settled']).map(record => record.player));
 
   await Promise.all(entries.map(async entry => {
     const { game, picks, final } = entry;
@@ -22,11 +23,11 @@ async function currentGames(entries, subscribers, now, store) {
       return;
     }
     const elapsed = now - Date.parse(game.start);
-    const interestedInFinal = elapsed >= 0 && Object.entries(picks).some(([player, side]) =>
-      settledPlayers.has(player) && opposingCount(picks, side));
-    if (!interestedInFinal) return;
+    const interested = elapsed >= 0 && Object.entries(picks).some(([player, side]) =>
+      interestedPlayers.has(player) && opposingCount(picks, side));
+    if (!interested || (liveOnly && game.league === 'ucl')) return;
 
-    const cached = interestedInFinal && await store.get('final/' + game.id, { type: 'json' });
+    const cached = await store.get('final/' + game.id, { type: 'json' });
     if (cached) {
       games.set(game.id, cached);
       return;
@@ -89,7 +90,7 @@ async function deliver(store, keys, device, subject, alert, now, send) {
   const notification = { title, body, navigate, tag: subject + '-' + alert.type };
   try {
     await send(current.subscription, JSON.stringify({ web_push: 8030, notification }), {
-      timeout: 4000, TTL: alert.type === 'settled' ? 3600 : 300,
+      timeout: 4000, TTL: alert.ttl ?? (alert.type === 'settled' ? 3600 : 300),
       urgency: 'high',
       vapidDetails: { subject: origin, ...keys },
     });
@@ -145,20 +146,21 @@ async function deliverMatchedBatch(store, keys, device, opponent, matches, now, 
   await store.setJSON(key, { through: until }, { onlyIfMatch: etag });
 }
 
-export async function runAlerts(store, gamesStore, now = Date.now(), send = (...args) => webPush.sendNotification(...args)) {
+export async function runAlerts(store, gamesStore, now = Date.now(), send = (...args) => webPush.sendNotification(...args),
+  { liveOnly = false } = {}) {
   const { blobs } = await store.list({ prefix: 'device/' });
   const devices = (await Promise.all(blobs.map(async ({ key }) => {
     const record = await store.get(key, { type: 'json' });
-    return record && { ...record, key };
+    return record && (!liveOnly || record.preferences.inGame) && { ...record, key };
   }))).filter(Boolean);
   if (!devices.length) return;
   const entries = (await readGames(gamesStore)).filter(({ game, picks }) =>
     Object.keys(picks).length && Date.parse(game.start) >= now - finalWindow);
   const day = dayOf(now);
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
-  const reminderDevices = devices.filter(device => device.preferences.lastChance);
+  const reminderDevices = liveOnly ? [] : devices.filter(device => device.preferences.lastChance);
   const [current, slate] = await Promise.all([
-    currentGames(entries, devices, now, store),
+    currentGames(entries, devices, now, store, liveOnly),
     reminderDevices.length ? reminderGames(entries, day).catch(error => {
       console.warn('Pick reminder slate unavailable:', error.name);
       return [];
@@ -170,6 +172,11 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     const matchesByOpponent = new Map();
     for (const entry of entries) {
       const game = current.get(entry.game.id);
+      if (liveOnly) {
+        const alert = inGameAlert(entry, game, device);
+        if (alert) jobs.push(keys => deliver(store, keys, device, entry.game.id + '/' + alert.kind, alert, now, send));
+        continue;
+      }
       for (const alert of gameAlerts(entry, game, device, now)) {
         jobs.push(keys => deliver(store, keys, device, entry.game.id, alert, now, send));
       }

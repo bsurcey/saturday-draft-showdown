@@ -282,6 +282,7 @@ function normalize(league, id, competition, status, divisionOneTeams) {
   return {
     id: league + ':' + id, league, start, day: dayOf(start),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
+    ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
     ...homeSpreads(competition),
     ...(league === 'ucl' ? { outcomeMarket: soccerOutcomeRisks(competition) } : {}),
     home: normalizeTeam(home, divisionOneTeams), away: normalizeTeam(away, divisionOneTeams),

@@ -1,7 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { pairAmount, result, riskFor, stake } from './ledger.mjs';
 
-export const defaults = { matched: true, settled: true, lastChance: false };
+export const defaults = { matched: true, settled: true, lastChance: false, inGame: false };
 export const openAlerts = () => getStore({ name: 'fripp-alerts', consistency: 'strong' });
 export const openGames = () => getStore({ name: 'fripp-points', consistency: 'strong' });
 export const readGames = async store => Object.values(await store.get('games-v2', { type: 'json' }) ?? {});
@@ -29,6 +29,53 @@ export function enrollmentBaseline(entries, player, now) {
     if (opponents && final) baseline.settled.push(game.id);
     return baseline;
   }, { matched: [], settled: [] });
+}
+
+const lateGame = {
+  nfl: { period: 4, seconds: 300 },
+  ncaaf: { period: 4, seconds: 300, untimedOvertime: true },
+  nba: { period: 4, seconds: 180 },
+  ncaam: { period: 2, seconds: 180 },
+};
+
+export function inGameAlert({ game, picks, line }, current, { player }) {
+  const side = picks[player];
+  const opponent = otherSide(side);
+  const window = lateGame[game.league];
+  if (!window || current?.state !== 'live' || !['home', 'away'].includes(side)) return null;
+  const opponents = Object.values(picks).filter(pick => pick === opponent).length;
+  if (!opponents || ![current[side].score, current[opponent].score, line].every(Number.isFinite)) return null;
+
+  const spread = side === 'home' ? line : -line;
+  const margin = current[side].score - current[opponent].score + spread;
+  const halftime = current.statusName === 'STATUS_HALFTIME';
+  const overtime = current.period > window.period;
+  const clock = Math.ceil(current.clock);
+  const timedWindow = clock > 0 && clock <= window.seconds;
+  if (!halftime && (current.statusName !== 'STATUS_IN_PROGRESS'
+    || !Number.isInteger(current.period) || current.period < window.period
+    || !(timedWindow || (overtime && window.untimedOvertime)) || Math.abs(margin) > 3)) return null;
+
+  const team = game[side].school ?? game[side].name;
+  const otherTeam = game[opponent].school ?? game[opponent].name;
+  const pick = spread === 0 ? 'You picked ' + team : 'You have ' + team
+    + (spread > 0 ? ' plus ' : ' minus ') + Math.abs(spread);
+  const cover = margin === 0 ? 'You’re on a push.'
+    : margin > 0 ? 'Covering by ' + (margin === 0.5 ? 'half a point' : margin + (margin === 1 ? ' point' : ' points')) + '.'
+      : 'You need a ' + (Math.floor(-margin) + 1) + '-point swing to cover.';
+  const score = team + ' ' + current[side].score + ', ' + otherTeam + ' ' + current[opponent].score + '.';
+  const minutes = Math.floor(clock / 60);
+  const seconds = clock % 60;
+  const timeLeft = [minutes && minutes + (minutes === 1 ? ' minute' : ' minutes'),
+    seconds && seconds + (seconds === 1 ? ' second' : ' seconds')].filter(Boolean).join(' and ');
+  const time = halftime ? '' : overtime && window.untimedOvertime ? ' In overtime.'
+    : ' ' + timeLeft + ' left' + (overtime ? ' in overtime.' : '.');
+  return {
+    type: 'inGame', kind: halftime ? 'halftime' : 'cover-watch', gameId: game.id,
+    ttl: halftime ? 180 : 60,
+    title: halftime ? 'Halftime update' : 'Cover watch',
+    body: score + time + ' ' + pick + ' for $' + opponents * stake + '. ' + cover,
+  };
 }
 
 export function gameAlerts(entry, current, subscriber, now) {
