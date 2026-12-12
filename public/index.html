@@ -52,12 +52,15 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=132"></script>
+  <script type="module" src="/board.js?v=133"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     .game-grid.stacked-games{align-items:stretch;align-content:start}
     .stacked-games > .game:has(.total-heading) .game-bottom{margin-top:auto}
     .green-charcoal .game{background-color:#202627}
+    .game-meta:has(.postseason){gap:14px}
+    .game-meta .postseason{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .game-meta .postseason + .game-timing{flex:0 0 auto;max-width:62%}
     .total-heading{margin:0 12px;padding:10px 0 8px;border-top:1px solid var(--surface-border,var(--border));display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.8rem}
     .game:has(.total-heading) .game-bottom{margin-top:0}
     .game-grid:not(.stacked-games):has(.total-heading){align-items:start}

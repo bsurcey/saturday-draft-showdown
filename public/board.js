@@ -35,7 +35,7 @@ for (const button of document.querySelectorAll('.refresh-site')) {
 const projectedBalanceLabel = investView ? 'If scores hold' : 'Live net';
 const statementChart = $('statement-chart');
 const time = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  hour: 'numeric', minute: '2-digit',
 });
 const dateLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric',
@@ -681,6 +681,20 @@ function renderSoccerGame(game) {
     + '</span>' + liveStatus + clear + '</div></article>';
 }
 
+function fitPostseason(label) {
+  const full = label.title;
+  const short = full.replace(/^.*?\b(Rose|Sugar|Orange|Cotton|Peach|Fiesta|Pinstripe|Fenway|Citrus|Alamo|Gator|Holiday|Liberty|Sun|Las Vegas|Pop-Tarts|Independence|Music City|ReliaQuest|Texas|Arizona|Birmingham|New Orleans|Hawaii|New Mexico|Military|Boca Raton|Gasparilla|First Responder|Armed Forces|Frisco|Duke's Mayo) Bowl\b.*/i, '$1 Bowl')
+    .replace('Conference', 'Conf.').replace('Championship', 'Champ.').replace('Divisional Round','Divisional');
+  const name = label.lastElementChild;
+  name.textContent = full;
+  if (label.scrollWidth > label.clientWidth) name.textContent = short;
+  if (label.scrollWidth > label.clientWidth) name.textContent = short.replace(/\b(\w)[\w'-]* (?=.+ Bowl)/g, '$1. ');
+}
+
+const postseasonSizes = new ResizeObserver(entries => {
+  for (const entry of entries) fitPostseason(entry.target);
+});
+
 function renderGame(game) {
   if (game.league === 'ucl') return renderSoccerGame(game);
   let state = game.detail;
@@ -689,7 +703,7 @@ function renderGame(game) {
   if (game.state === 'final') state = state || 'Final';
   if (game.state === 'void') state = state || 'Canceled';
   if (game.state === 'postponed') state = state || 'Postponed';
-  const networks = (game.networks ?? []).map((network, index) => {
+  const networks = (game.state === 'final' ? [] : game.networks ?? []).map((network, index) => {
     const separator = index ? ' / ' : state ? ' · ' : '';
     return '<span>' + separator + text(network) + '</span>';
   }).join('');
@@ -699,8 +713,9 @@ function renderGame(game) {
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
   const total = board.totals?.find(item => item.eventId === game.id && belongsOnActiveBoard(item));
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
-    + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">'
-    + sportEmojis[game.league] + '</span>' + labels[game.league] + '</strong>'
+    + '<strong class="game-league' + (game.postseason ? ' postseason" title="' + text(game.postseason) : '')
+    + '"><span class="game-sport-emoji" aria-hidden="true">' + sportEmojis[game.league]
+    + '</span><span>' + text(game.postseason || labels[game.league]) + '</span></strong>'
     + '<span class="game-timing">' + timing + '</span></div>'
     + renderMarket(game) + (total ? renderMarket(total) : '') + '</article>';
 }
@@ -793,6 +808,8 @@ function renderGames(slateDay = currentSlateDay()) {
     .map(([label, games]) => '<section class="game-group"><h3>' + label + '</h3><div class="game-grid">'
       + games.map(renderGame).join('') + '</div></section>').join('')
     || '<p class="empty">No matchups on this board yet.</p>';
+  postseasonSizes.disconnect();
+  $('games').querySelectorAll('.postseason').forEach(label => postseasonSizes.observe(label));
   refreshGameLayout();
   if (lineMovementTrigger) {
     const replacement = [...$("games").querySelectorAll("[data-line-details]")].find(el => el.dataset.lineDetails === lineMovementTrigger.dataset.lineDetails);

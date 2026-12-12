@@ -299,11 +299,31 @@ export function selectTotals(games) {
   return games;
 }
 
-function normalize(league, id, competition, status, divisionOneTeams) {
+function postseasonName(league, competition, seasonType) {
+  if (Number(seasonType) !== 3) return '';
+  const headline = competition?.notes?.find(note => note.type === 'event' && note.headline)?.headline;
+  if (typeof headline !== 'string') return '';
+  const name = headline.split(/\s+presented by\s+/i)[0].trim();
+  if (league === 'ncaaf') {
+    // Prefer the host bowl over the playoff round when ESPN supplies both.
+    return name.replace(/^College Football Playoff.*?\s+at (?:the )?(?=.+Bowl)/i, '')
+      .replace(/^College Football Playoff/i, 'CFP')
+      .replace(/^CFP National Championship.*/i, 'CFP Championship');
+  }
+  if (league === 'nfl') return name.replace(/ Playoffs?$/i, '').replace(/ Championship Game$/i, ' Championship');
+  if (league === 'ncaam' && /NCAA|NIT|Final Four|Sweet 16|Elite Eight/i.test(name)) {
+    return name.split(/\s+[-–]\s+/).at(-1);
+  }
+  if (league === 'nba' && /playoff|finals|round|play-in/i.test(name)) return name.split(/\s+[-–]\s+/)[0];
+  return '';
+}
+
+function normalize(league, id, competition, status, divisionOneTeams, seasonType) {
   const home = competition?.competitors?.find(team => team.homeAway === 'home');
   const away = competition?.competitors?.find(team => team.homeAway === 'away');
   const start = competition?.date;
   if (!home || !away || !Number.isFinite(Date.parse(start)) || !/^\d+$/.test(String(id))) return null;
+  const postseason = postseasonName(league, competition, seasonType);
   const type = status?.type;
   let state = 'unknown';
   if (/CANCEL|FORFEIT|NO_CONTEST/.test(type?.name ?? '')) state = 'void';
@@ -313,6 +333,7 @@ function normalize(league, id, competition, status, divisionOneTeams) {
   else if (type?.state === 'pre') state = 'pre';
   return {
     id: league + ':' + id, league, start, day: dayOf(start),
+    ...(postseason && { postseason }),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
     ...homeSpreads(competition),
@@ -410,7 +431,7 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
       const topSix = nbaSeason ? await nbaTopSix(nbaSeason) : new Set();
       const games = await Promise.all(data.events.map(async event => {
         const competition = event.competitions?.[0];
-        const game = normalize(league, event.id, competition, event.status, divisionOneTeams);
+        const game = normalize(league, event.id, competition, event.status, divisionOneTeams, event.season?.type);
         if (!game) return null;
         if (league === 'ucl' && requestedGames.has(game.id) && !game.outcomeMarket) {
           game.outcomeMarket = await soccerCoreOutcomeMarket(event.id, competition?.id);
@@ -426,7 +447,8 @@ export function summary(game) {
   const id = game.id.split(':')[1];
   return load(game.id, base + '/' + leagues[game.league].path + '/summary?event=' + id,
     45000, data => {
-      const event = normalize(game.league, id, data.header?.competitions?.[0], data.header?.competitions?.[0]?.status);
+      const event = normalize(game.league, id, data.header?.competitions?.[0], data.header?.competitions?.[0]?.status, undefined, data.header?.season?.type);
+      if (event && !event.postseason && game.postseason) event.postseason = game.postseason;
       return event && game.isTotal ? totalMarket(event) : event;
     });
 }
