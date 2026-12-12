@@ -1,5 +1,5 @@
 import webPush from 'web-push';
-import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlert, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
+import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
@@ -75,19 +75,30 @@ async function reminderGames(entries, day) {
 }
 
 async function deliver(store, keys, device, subject, alert, now, send) {
-  const id = deliveryKey(device, subject + '/' + alert.type);
+  return deliverUpdates(store, keys, device, subject, [alert], now, send, alert.kind);
+}
+
+async function deliverUpdates(store, keys, device, subject, alerts, now, send, legacyKind) {
+  const { type } = alerts[0];
+  const id = deliveryKey(device, subject + '/' + type);
   const receipt = await store.getWithMetadata(id, { type: 'json' });
-  if (receipt?.data.done) return true;
+  // Older Cover watch receipts recorded delivery as a boolean.
+  const sentKinds = receipt?.data.kinds ?? (receipt?.data.done ? [legacyKind] : []);
+  const pending = alerts.filter(alert => !sentKinds.includes(alert.kind));
+  if (!pending.length) return true;
   if (receipt && receipt.data.claimedAt > now - 2 * fiveMinutes) return false;
   const current = await store.get(device.key, { type: 'json' });
-  if (current?.id !== device.id || !current.preferences[alert.type]) return;
+  if (current?.id !== device.id || !current.preferences[type]) return;
   const condition = receipt ? { onlyIfMatch: receipt.etag } : { onlyIfNew: true };
-  const claim = await store.setJSON(id, { claimedAt: now }, condition);
+  const groupState = legacyKind ? { kinds: sentKinds } : {};
+  const claim = await store.setJSON(id, { ...groupState, claimedAt: now }, condition);
   if (!claim.modified) return;
 
-  const { title, body } = alert;
+  const alert = pending.at(-1);
+  const title = pending.length > 1 ? 'Overtime and Cover watch' : alert.title;
   const navigate = origin + (alert.gameId ? '/#pick-' + encodeURIComponent(alert.gameId) : '/');
-  const notification = { title, body, navigate, tag: subject + '-' + alert.type };
+  const tag = subject + '-' + type + (pending.some(update => update.kind === 'overtime') ? '-overtime' : '');
+  const notification = { title, body: alert.body, navigate, tag };
   try {
     await send(current.subscription, JSON.stringify({ web_push: 8030, notification }), {
       timeout: 4000, TTL: alert.ttl ?? (alert.type === 'settled' ? 3600 : 300),
@@ -97,11 +108,12 @@ async function deliver(store, keys, device, subject, alert, now, send) {
   } catch (error) {
     if (![404, 410].includes(error.statusCode)) {
       console.warn('Alert delivery failed:', error.statusCode ?? error.name);
-      await store.setJSON(id, { claimedAt: 0 }, { onlyIfMatch: claim.etag });
+      await store.setJSON(id, { ...groupState, claimedAt: 0 }, { onlyIfMatch: claim.etag });
       return;
     }
   }
-  const completed = await store.setJSON(id, { done: true }, { onlyIfMatch: claim.etag });
+  const done = legacyKind ? { kinds: [...sentKinds, ...pending.map(update => update.kind)] } : { done: true };
+  const completed = await store.setJSON(id, done, { onlyIfMatch: claim.etag });
   return completed.modified;
 }
 
@@ -173,8 +185,16 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     for (const entry of entries) {
       const game = current.get(entry.game.id);
       if (liveOnly) {
-        const alert = inGameAlert(entry, game, device);
-        if (alert) jobs.push(keys => deliver(store, keys, device, entry.game.id + '/' + alert.kind, alert, now, send));
+        const alerts = inGameAlerts(entry, game, device);
+        if (!alerts.length) continue;
+        const kind = alerts[0].kind;
+        if (kind === 'overtime' || kind === 'cover-watch') {
+          // One receipt lets overtime and Cover watch share a push without repeating either later.
+          jobs.push(keys => deliverUpdates(store, keys, device, entry.game.id + '/cover-watch',
+            alerts, now, send, 'cover-watch'));
+        } else {
+          jobs.push(keys => deliver(store, keys, device, entry.game.id + '/' + kind, alerts[0], now, send));
+        }
         continue;
       }
       for (const alert of gameAlerts(entry, game, device, now)) {
