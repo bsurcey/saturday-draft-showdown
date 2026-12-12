@@ -1,4 +1,4 @@
-import { dayOf, shiftDay } from './ledger.mjs';
+import { dayOf, shiftDay, totalMarket } from './ledger.mjs';
 import { netRank } from './net-rankings.mjs';
 
 // Keep soccer picks paused until the card is ready for the group.
@@ -267,6 +267,38 @@ async function soccerCoreOutcomeMarket(eventId, competitionId) {
   }).catch(() => null);
 }
 
+function footballTotal(competition) {
+  for (const odds of competition.odds ?? []) {
+    const value = stage => parseLine(String(odds?.total?.over?.[stage]?.line ?? '').replace(/^o/i, ''));
+    const totalLine = parseLine(odds?.overUnder) ?? value('close');
+    if (totalLine > 0) return { totalLine, openingTotal: value('open') };
+  }
+  return {};
+}
+
+// Select one marquee matchup per Sunday window. Keep started games in the ranking.
+export function selectTotals(games) {
+  const best = new Map();
+  for (const game of games) {
+    if (game.league === 'ncaaf') {
+      game.offerTotal = isProtectedRivalry(game) || [game.home, game.away].every(t => t.rank && t.rank <= 10);
+    }
+    if (game.league !== 'nfl' || !game.timeKnown) continue;
+    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', hour:'numeric', hourCycle:'h23' }).format(new Date(game.start)));
+    const sunday = new Date(game.day + 'T12:00:00Z').getUTCDay() === 0;
+    if (!sunday && hour < 19) continue;
+    const teams = [game.away, game.home];
+    const featured = game.day === '2026-12-13' && teams.map(t => t.abbr).sort().join('/') === 'CIN/KC';
+    const records = teams.map(t => (t.record ?? '').split('-').map(Number));
+    if (!featured && !records.every(([w,l]) => w > l)) continue;
+    const key = game.day + (hour < 16 ? ':early' : hour < 19 ? ':late' : ':night');
+    const score = featured ? 100 : records[0][0] + records[1][0];
+    if (!best.has(key) || best.get(key).score < score) best.set(key, { game, score });
+  }
+  for (const { game } of best.values()) game.offerTotal = true;
+  return games;
+}
+
 function normalize(league, id, competition, status, divisionOneTeams) {
   const home = competition?.competitors?.find(team => team.homeAway === 'home');
   const away = competition?.competitors?.find(team => team.homeAway === 'away');
@@ -284,6 +316,7 @@ function normalize(league, id, competition, status, divisionOneTeams) {
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
     ...homeSpreads(competition),
+    ...(['nfl','ncaaf'].includes(league) && footballTotal(competition)),
     ...(league === 'ucl' ? { outcomeMarket: soccerOutcomeRisks(competition) } : {}),
     home: normalizeTeam(home, divisionOneTeams), away: normalizeTeam(away, divisionOneTeams),
     timeKnown: competition.timeValid !== false && !/TBD|TBA/i.test(type?.detail ?? ''),
@@ -385,14 +418,17 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
         if (league === 'nba') game.slateScore = nbaGameScore(game, event, topSix);
         return game;
       }));
-      return games.filter(Boolean);
+      return selectTotals(games.filter(Boolean));
     });
 }
 
 export function summary(game) {
   const id = game.id.split(':')[1];
   return load(game.id, base + '/' + leagues[game.league].path + '/summary?event=' + id,
-    45000, data => normalize(game.league, id, data.header?.competitions?.[0], data.header?.competitions?.[0]?.status));
+    45000, data => {
+      const event = normalize(game.league, id, data.header?.competitions?.[0], data.header?.competitions?.[0]?.status);
+      return event && game.isTotal ? totalMarket(event) : event;
+    });
 }
 
 const nationalNbaNetworks = new Set([

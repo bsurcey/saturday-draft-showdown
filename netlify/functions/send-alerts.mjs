@@ -1,7 +1,7 @@
 import webPush from 'web-push';
 import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
-import { alignGame, dayOf, result } from '../lib/ledger.mjs';
+import { totalMarket, alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 import { getPushKeys } from '../lib/push.mjs';
 
@@ -38,6 +38,10 @@ async function currentGames(entries, subscribers, now, store, liveOnly) {
   }));
 
   const feedsByGame = new Map((await Promise.all(feeds.values())).flat().map(game => [game.id, game]));
+  for (const { game } of pending) {
+    const event = feedsByGame.get(game.eventId);
+    if (game.isTotal && event) feedsByGame.set(game.id, totalMarket(event));
+  }
   const missing = pending.filter(({ game }) => !feedsByGame.has(game.id)).slice(0, 10);
   const recovered = await Promise.all(missing.map(({ game }) => summary(game).catch(() => null)));
   for (const game of recovered) if (game) feedsByGame.set(game.id, game);
@@ -57,6 +61,10 @@ async function reminderGames(entries, day) {
   const feeds = await Promise.all(Object.keys(leagues).map(league => scoreboard(league, day, day)));
   const feed = feeds.flat().filter(game => game.day === day);
   const feedById = new Map(feed.map(game => [game.id, game]));
+  for (const { game } of entries) {
+    const event = feedById.get(game.eventId);
+    if (game.isTotal && event) feedById.set(game.id, totalMarket(event));
+  }
   const picked = entries.filter(entry => (feedById.get(entry.game.id)?.day ?? entry.game.day) === day);
   const pickedNba = new Set(picked.filter(entry => entry.game.league === 'nba').map(entry => entry.game.id));
   const pickedNbaByDay = new Map([[day, pickedNba]]);

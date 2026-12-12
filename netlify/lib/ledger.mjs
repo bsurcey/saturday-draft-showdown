@@ -27,6 +27,12 @@ export function weekOf(date) {
   return shiftDay(day, -((weekday + 3) % 7));
 }
 
+// A total has its own lock and pairings. The ledger's two slots mean home = Over, away = Under.
+export function totalMarket(game) {
+  return { ...game, id: game.id + ':total', eventId: game.id, isTotal: true,
+    homeLine: game.totalLine ?? null, openingHomeLine: game.openingTotal ?? null };
+}
+
 export function result(game, homeLine) {
   if (game.state === 'void') return 'push';
   if (!['live', 'final'].includes(game.state)) return null;
@@ -36,7 +42,7 @@ export function result(game, homeLine) {
       : game.home.score > game.away.score ? 'home' : 'away';
   }
   if (![game.home.score, game.away.score, homeLine].every(Number.isFinite)) return null;
-  const margin = game.home.score - game.away.score + homeLine;
+  const margin = game.isTotal ? game.home.score + game.away.score - homeLine : game.home.score - game.away.score + homeLine;
   return margin === 0 ? 'push' : margin > 0 ? 'home' : 'away';
 }
 
@@ -58,9 +64,9 @@ export function alignGame(game, original) {
   if (game.home.id !== original.away.id || game.away.id !== original.home.id) return null;
   return {
     ...game, home: game.away, away: game.home,
-    homeLine: game.homeLine === null ? null : -game.homeLine,
+    homeLine: game.isTotal ? game.homeLine : game.homeLine === null ? null : -game.homeLine,
     ...(game.outcomeMarket && { outcomeMarket: { ...game.outcomeMarket, risks: { ...game.outcomeMarket.risks, home: game.outcomeMarket.risks.away, away: game.outcomeMarket.risks.home }, prices: { ...game.outcomeMarket.prices, home: game.outcomeMarket.prices.away, away: game.outcomeMarket.prices.home } } }),
-    openingHomeLine: Number.isFinite(game.openingHomeLine) ? -game.openingHomeLine : null,
+    openingHomeLine: game.isTotal ? game.openingHomeLine : Number.isFinite(game.openingHomeLine) ? -game.openingHomeLine : null,
   };
 }
 
@@ -86,6 +92,7 @@ export function groupStats(entries, games) {
       const row = stats[name];
       const won = outcome && outcome !== 'push' && outcome === side;
       row.games += 1;
+      if (entry.game.isTotal) continue;
       if (side === 'home') { row.home += 1; if (won) row.homeWins += 1; }
       else if (side === 'away') { row.road += 1; if (won) row.roadWins += 1; }
       const favorite = Number.isFinite(entry.line) ? entry.line < 0 ? 'home' : entry.line > 0 ? 'away' : null : null;
@@ -114,7 +121,7 @@ export function transactionHistory(entries, games) {
       const [[firstPlayer, firstSide], [secondPlayer, secondSide]] = [picks[i], picks[j]];
       if (firstSide === secondSide) continue;
       transactions.push({
-        id: `${game.id}:${firstPlayer}:${secondPlayer}`,
+        ...(game.isTotal && { isTotal: true }), id: `${game.id}:${firstPlayer}:${secondPlayer}`,
         league: game.id.split(':')[0], start: game.start, day: game.day ?? dayOf(game.start),
         away: game.away.abbr, home: game.home.abbr, line: entry.line,
         homePlayer: firstPlayer, awayPlayer: secondPlayer,
@@ -145,6 +152,7 @@ export function offshoreNotes(transactions, entries) {
     if (winner === second) pair.secondWins++;
     rivalries.set(pairKey, pair);
 
+    if (bet.isTotal) continue;
     const gameId = id.split(':', 2).join(':');
     const matchup = matchups.get(gameId) ?? { home: new Set(), away: new Set(), balances: new Map(), count: 0, bet };
     matchup.home.add(homePlayer);
@@ -305,7 +313,7 @@ export function summarize(entries, games, week, { includeTrend = false } = {}) {
         }
         if (!entry.final && outcome) pair.live += points;
         pair.games.push({
-          id: game.id, start: game.start, day: game.day ?? dayOf(game.start),
+          ...(game.isTotal && { isTotal: true }), id: game.id, start: game.start, day: game.day ?? dayOf(game.start),
           away: game.away.abbr, home: game.home.abbr, settled: Boolean(entry.final && outcome),
           firstSide: entry.picks[first], secondSide: entry.picks[second], line: entry.line, state: game.state, outcome, points,
           firstRisk: riskFor(entry, entry.picks[first]), secondRisk: riskFor(entry, entry.picks[second]),
