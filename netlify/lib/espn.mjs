@@ -267,7 +267,7 @@ async function soccerCoreOutcomeMarket(eventId, competitionId) {
   }).catch(() => null);
 }
 
-function footballTotal(competition) {
+function gameTotal(competition) {
   for (const odds of competition.odds ?? []) {
     const value = stage => parseLine(String(odds?.total?.over?.[stage]?.line ?? '').replace(/^o/i, ''));
     const totalLine = parseLine(odds?.overUnder) ?? value('close');
@@ -280,8 +280,8 @@ function footballTotal(competition) {
 export function selectTotals(games) {
   const best = new Map();
   for (const game of games) {
-    if (game.league === 'ncaaf') {
-      game.offerTotal = isProtectedRivalry(game) || [game.home, game.away].every(t => t.rank && t.rank <= 10);
+    if (game.league === 'ncaaf' || game.league === 'ncaam') {
+      game.offerTotal = isProtectedRivalry(game) || [game.home, game.away].every(t => t.rank >= 1 && t.rank <= 20);
     }
     if (game.league !== 'nfl' || !game.timeKnown) continue;
     const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', hour:'numeric', hourCycle:'h23' }).format(new Date(game.start)));
@@ -316,7 +316,7 @@ function normalize(league, id, competition, status, divisionOneTeams) {
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
     ...homeSpreads(competition),
-    ...(['nfl','ncaaf'].includes(league) && footballTotal(competition)),
+    ...(['nfl','ncaaf','ncaam'].includes(league) && gameTotal(competition)),
     ...(league === 'ucl' ? { outcomeMarket: soccerOutcomeRisks(competition) } : {}),
     home: normalizeTeam(home, divisionOneTeams), away: normalizeTeam(away, divisionOneTeams),
     timeKnown: competition.timeValid !== false && !/TBD|TBA/i.test(type?.detail ?? ''),
@@ -498,7 +498,7 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRa
   const included = new Set(picks);
   return [...picks, ...group.filter(game => !included.has(game)
     && (hasFollowedTeam(game) || requestedGames.has(game.id)
-      || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
+      || game.offerTotal || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
       || shouldAddBasketballGame(game)))];
 }
 

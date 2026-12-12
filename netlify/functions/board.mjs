@@ -37,7 +37,7 @@ async function savePick(request, store, deviceStore, now) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) throw fail('Invalid origin.', 403);
   const body = await request.json().catch(() => null);
-  const total = /^(nfl|ncaaf):\d{1,15}:total$/.test(body?.id);
+  const total = /^(nfl|ncaaf|ncaam):\d{1,15}:total$/.test(body?.id);
   const soccer = typeof body?.id === 'string' && body.id.startsWith('ucl:');
   if (!body || typeof body.id !== 'string' || (!total && !isGameId.test(body.id)) || !(soccer ? ['home', 'draw', 'away', null] : ['home', 'away', null]).includes(body.side)) {
     throw fail('Choose a matchup and a side.', 400);
