@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
-import { alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
+import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 
@@ -37,8 +37,9 @@ async function savePick(request, store, deviceStore, now) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) throw fail('Invalid origin.', 403);
   const body = await request.json().catch(() => null);
-  const soccer = body?.id?.startsWith('ucl:');
-  if (!body || !isGameId.test(body.id) || !(soccer ? ['home', 'draw', 'away', null] : ['home', 'away', null]).includes(body.side)) {
+  const total = /^(nfl|ncaaf):\d{1,15}:total$/.test(body?.id);
+  const soccer = typeof body?.id === 'string' && body.id.startsWith('ucl:');
+  if (!body || typeof body.id !== 'string' || (!total && !isGameId.test(body.id)) || !(soccer ? ['home', 'draw', 'away', null] : ['home', 'away', null]).includes(body.side)) {
     throw fail('Choose a matchup and a side.', 400);
   }
   const player = await devicePlayer(deviceStore, request);
@@ -60,7 +61,9 @@ async function savePick(request, store, deviceStore, now) {
   const feed = await scoreboard(league, day, today).catch(() => {
     throw fail('The schedule is temporarily unavailable. Please try again.', 503);
   });
-  const game = feed.find(event => event.id === body.id && event.day === day);
+  const eventId = total ? body.id.slice(0, -6) : body.id;
+  const event = feed.find(item => item.id === eventId && item.day === day);
+  const game = total && event ? totalMarket(event) : event;
   if (!game || !game.timeKnown || game.state !== 'pre' || Date.parse(game.start) <= Date.now()) {
     throw fail('Picks are closed for this matchup.', 409);
   }
@@ -74,9 +77,12 @@ async function savePick(request, store, deviceStore, now) {
     const saved = data[game.id];
     if (saved?.final) throw fail('Picks are closed for this matchup.', 409);
     const existing = saved && Object.keys(saved.picks).length && (!soccer || saved.risks) ? saved : null;
+    if (total && !existing && body.side && (!game.offerTotal || !Number.isFinite(game.homeLine))) {
+      throw fail('This total is unavailable. Refresh the board.', 409);
+    }
     const aligned = existing ? alignGame(displayGame, existing.game) : displayGame;
     if (!aligned) throw fail('The matchup changed. Check the board and pick again.', 409);
-    const sameOrder = aligned.home.id === displayGame.home.id;
+    const sameOrder = total || aligned.home.id === displayGame.home.id;
     const line = existing ? existing.line : aligned.homeLine;
     const side = body.side === null || sameOrder ? body.side
       : body.side === 'home' ? 'away' : body.side === 'away' ? 'home' : 'draw';
@@ -86,7 +92,7 @@ async function savePick(request, store, deviceStore, now) {
       throw fail('The match odds changed or are unavailable. Refresh the board and pick again.', 409);
     }
     if (side && !soccer && (!Number.isFinite(body.line) || line === null || line !== (sameOrder ? body.line : -body.line))) {
-      throw fail('The spread changed. Check the updated line and pick again.', 409);
+      throw fail(total ? 'The total changed. Check the updated number and pick again.' : 'The spread changed. Check the updated line and pick again.', 409);
     }
     if ((existing?.picks[player] ?? null) === side && (existing || !saved)) return data;
     const picks = { ...existing?.picks };
@@ -140,6 +146,12 @@ async function readBoard(request, store, now) {
 
   const feedGames = new Map(feeds.flatMap(feed => feed.status === 'fulfilled'
     ? feed.value.map(game => [game.id, game]) : []));
+  for (const event of [...feedGames.values()]) {
+    if (event.offerTotal || previous.data[event.id + ':total']) {
+      const total = totalMarket(event);
+      feedGames.set(total.id, total);
+    }
+  }
   const picked = Object.values(previous.data);
   const missing = picked.filter(entry => !entry.final && Object.keys(entry.picks).length
     && !feedGames.has(entry.game.id) && entry.game.start < new Date(now).toISOString())
@@ -176,7 +188,7 @@ async function readBoard(request, store, now) {
     pickedNbaByDay.get(day).add(id);
   }
   const candidates = week === currentWeek ? [...feedGames.values()]
-    .filter(game => game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
+    .filter(game => !game.isTotal && game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
   const netRanks = await basketballNetRankings(candidates);
   // Keep the stricter slate until every other-sport feed has confirmed a quiet day.
   const incompleteSportsDays = todayFeeds.filter(({ league }, index) =>
@@ -184,6 +196,10 @@ async function readBoard(request, store, now) {
   const board = new Map(featured(candidates, pickedNbaByDay, { netRanks, incompleteSportsDays })
     .map(game => [game.id, game]));
 
+  for (const event of [...board.values()]) {
+    const market = feedGames.get(event.id + ':total');
+    if (market?.offerTotal && market.state === 'pre' && Number.isFinite(market.homeLine)) board.set(market.id, market);
+  }
   for (const entry of entries) {
     const game = gameView(entry, feedGames);
     if (['nba', 'ncaam'].includes(game.league) && !Object.keys(entry.picks).length && !board.has(game.id)) continue;
@@ -215,6 +231,13 @@ async function readBoard(request, store, now) {
     });
   }
 
+  // A total can be the only saved market after the event falls off the feed.
+  const totals = [...board.values()].filter(game => game.isTotal);
+  for (const total of totals) {
+    board.delete(total.id);
+    if (!board.has(total.eventId)) board.set(total.eventId, feedGames.get(total.eventId) ??
+      { ...total, isTotal: false, id: total.eventId, homeLine: null, lockedAt: null, picks: {} });
+  }
   const games = [...board.values()]
     .map(game => ({
       ...game,
@@ -228,7 +251,7 @@ async function readBoard(request, store, now) {
     .map(item => item.league))];
   const transactions = transactionHistory(entries, feedGames);
   return json({
-    week, currentWeek, today, displayDay, history, games, players, stake, errors, updatedAt: new Date().toISOString(),
+    week, currentWeek, today, displayDay, history, games, totals, players, stake, errors, updatedAt: new Date().toISOString(),
     groupStats: groupStats(entries, feedGames),
     offshoreNotes: offshoreNotes(transactions, entries),
     transactions: params.get('view') === 'history' ? transactions : undefined,

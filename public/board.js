@@ -79,6 +79,7 @@ const text = value => String(value).replace(/[&<>"']/g, char => ({
 }[char]));
 const signed = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
 const signedMoney = n => n > 0 ? '+$' + n : n < 0 ? '−$' + Math.abs(n) : '$0';
+const totalSide = side => side === 'home' ? 'Over' : 'Under';
 const lineLabel = n => n === null ? '—' : n === 0 ? 'PK' : signed(n);
 const pointClass = n => n > 0 ? 'positive' : n < 0 ? 'negative' : 'neutral';
 
@@ -162,7 +163,7 @@ function renderBalances(activePlayers) {
         : signedMoney(points) + (game.settled ? '' : ' live') : 'Pending';
       return '<li' + (game.state === 'live' && !game.settled ? ' class="balance-bet-live"' : '')
         + '><span>' + text(formatDay(game.day, shortDate) + ' · ' + game.away + ' vs. ' + game.home
-        + ' · ' + name + ' took ' + side + ' ' + lineLabel(line))
+        + ' · ' + name + ' took ' + (game.isTotal ? totalSide(mine) + ' ' + game.line : side + ' ' + lineLabel(line)))
         + '</span>' + (showStatus ? '<strong class="' + pointClass(points) + '">' + text(amount) + '</strong>' : '')
         + '</li>';
     };
@@ -455,8 +456,8 @@ function renderBettingHistory(history, name) {
     return {
       ...item, amount, balance: running,
       opponent: homePick ? item.awayPlayer : item.homePlayer,
-      pick: item.league === 'ucl' ? (homePick ? item.firstSide : item.secondSide) === 'draw' ? 'Draw' : (homePick ? item.firstSide : item.secondSide) === 'home' ? item.home + ' win' : item.away + ' win' : homePick ? item.home : item.away,
-      other: item.league === 'ucl' ? (homePick ? item.secondSide : item.firstSide) === 'draw' ? 'Draw' : (homePick ? item.secondSide : item.firstSide) === 'home' ? item.home + ' win' : item.away + ' win' : homePick ? item.away : item.home,
+      pick: item.isTotal ? totalSide(homePick ? item.firstSide : item.secondSide) : item.league === 'ucl' ? (homePick ? item.firstSide : item.secondSide) === 'draw' ? 'Draw' : (homePick ? item.firstSide : item.secondSide) === 'home' ? item.home + ' win' : item.away + ' win' : homePick ? item.home : item.away,
+      other: item.isTotal ? item.away + ' at ' + item.home : item.league === 'ucl' ? (homePick ? item.secondSide : item.firstSide) === 'draw' ? 'Draw' : (homePick ? item.secondSide : item.firstSide) === 'home' ? item.home + ' win' : item.away + ' win' : homePick ? item.away : item.home,
       pickLine: homePick ? item.line : -item.line,
       pickRisk: homePick ? item.firstRisk : item.secondRisk,
     };
@@ -484,8 +485,8 @@ function renderBettingHistory(history, name) {
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
-      return '<li class="history-transaction"><div><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + lineLabel(item.pickLine))
-        + '</strong><span>' + text(historyLabels[item.league] + ' · vs. ' + item.other + ' · ' + resultLabel + ' against ' + item.opponent)
+      return '<li class="history-transaction"><div><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
+        + '</strong><span>' + text(historyLabels[item.league] + (item.isTotal ? ' · ' : ' · vs. ') + item.other + ' · ' + resultLabel + ' against ' + item.opponent)
         + '</span></div><div class="history-amount"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
         + '</strong><span>Balance ' + signedMoney(item.balance) + '</span></div></li>';
     }).join('');
@@ -499,13 +500,14 @@ function renderBettingHistory(history, name) {
 function livePickStatus(game, side) {
   if (game.state !== 'live' || !side
     || ![game.home.score, game.away.score, game.homeLine].every(Number.isFinite)) return null;
-  const homeMargin = game.home.score - game.away.score + game.homeLine;
+  const homeMargin = game.isTotal ? game.home.score + game.away.score - game.homeLine : game.home.score - game.away.score + game.homeLine;
   const margin = side === 'home' ? homeMargin : -homeMargin;
   const pointsNeeded = Math.floor(-margin) + 1;
   return {
     label: margin > 0 ? 'Winning' : margin < 0 ? 'Losing' : 'Even',
     outcome: margin > 0 ? 'win' : margin < 0 ? 'loss' : 'push',
-    cover: margin > 0 ? 'Covering by ' + margin
+    cover: game.isTotal ? (homeMargin > 0 ? 'Over by ' + homeMargin : homeMargin === 0 ? 'Push if score holds' : 'Under by ' + -homeMargin)
+      : margin > 0 ? 'Covering by ' + margin
       : margin === 0 ? 'Push if score holds'
         : 'Needs ' + pointsNeeded + (pointsNeeded === 1 ? ' point' : ' points') + ' to cover',
   };
@@ -515,12 +517,12 @@ function finalSpreadOutcome(game) {
   if (game.state === 'void') return 'push';
   if (game.state !== 'final'
     || ![game.home.score, game.away.score, game.homeLine].every(Number.isFinite)) return null;
-  const margin = game.home.score - game.away.score + game.homeLine;
+  const margin = game.isTotal ? game.home.score + game.away.score - game.homeLine : game.home.score - game.away.score + game.homeLine;
   return margin === 0 ? 'push' : margin > 0 ? 'home' : 'away';
 }
 
 function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
-  const team = game[side];
+  const team = game.isTotal ? { name: totalSide(side) } : game[side];
   const names = Object.entries(game.picks ?? {}).filter(([, pick]) => pick === side).map(([name]) => name);
   const spread = game.homeLine === null ? null : side === 'home' ? game.homeLine : -game.homeLine;
   const selected = picked === side;
@@ -538,12 +540,12 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     + ' against the spread.</span>'
     : coveredSpread ? '<span class="sr-only">Won against the spread.</span>'
     : coveringSpread ? '<span class="sr-only">Currently covering the spread.</span>' : '';
-  const content = (team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
+  const content = (game.isTotal ? '<span aria-hidden="true" style="text-align:center">' + (side === 'home' ? '↑' : '↓') + '</span>' : team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + (team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
-    + resultLabel + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
-    + '<span class="score">' + (['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
-    + '<span class="spread' + (coveredSpread || coveringSpread ? ' spread-winner' : '') + '">' + lineLabel(spread) + '</span>';
+    + (game.isTotal ? resultLabel.replaceAll('against the spread', 'on the total').replace('covering the spread', 'ahead on the total') : resultLabel) + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
+    + '<span class="score">' + (!game.isTotal && ['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
+    + '<span class="spread' + (coveredSpread || coveringSpread ? ' spread-winner' : '') + '">' + (game.isTotal ? game.homeLine : lineLabel(spread)) + '</span>';
   const liveOutcome = liveResult ? ' data-live-outcome="' + liveResult.outcome + '"' : '';
   if (!editable) return '<div class="' + classes + '"' + liveOutcome + '>' + content + '</div>';
   return '<button class="' + classes + '" type="button" data-side="' + side + '" data-game="' + game.id
@@ -573,8 +575,8 @@ function belongsOnActiveBoard(game) {
 
 function lineDetailsLabel(game) {
   if (game?.state !== 'pre' || !Number.isFinite(game.homeLine)) return '';
-  if (game.lockedAt) return 'Line locked';
-  return Object.keys(game.picks ?? {}).length ? '' : 'Current line';
+  if (game.lockedAt) return game.isTotal ? 'Total locked' : 'Line locked';
+  return Object.keys(game.picks ?? {}).length ? '' : game.isTotal ? 'Current total' : 'Current line';
 }
 
 function renderSoccerGame(game) {
@@ -681,13 +683,6 @@ function renderSoccerGame(game) {
 
 function renderGame(game) {
   if (game.league === 'ucl') return renderSoccerGame(game);
-  const picked = game.picks?.[player];
-  const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
-    && board.currentWeek === board.week;
-  const editable = !!player && open && game.homeLine !== null;
-  const opponents = opponentCount(game.picks, player);
-  const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
-  const finalOutcome = finalSpreadOutcome(game);
   let state = game.detail;
   if (game.state === 'pre') state = game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD';
   if (game.state === 'live') state = state || 'Live';
@@ -702,24 +697,39 @@ function renderGame(game) {
     ? text(state).replace(/\b\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+)\b/, '<span class="game-clock">$&</span>')
     : text(state);
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
-  const detailsLabel = lineDetailsLabel(game);
-  const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
-    + '$' + opponents * board.stake : detailsLabel ? ''
-      : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
-  const lineDetails = detailsLabel ? (status ? ' · ' : '')
-    + '<button class="line-details" type="button" aria-haspopup="dialog" aria-expanded="false"'
-    + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">' + detailsLabel + '</button>' : '';
+  const total = board.totals?.find(item => item.eventId === game.id && belongsOnActiveBoard(item));
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">'
     + sportEmojis[game.league] + '</span>' + labels[game.league] + '</strong>'
     + '<span class="game-timing">' + timing + '</span></div>'
+    + renderMarket(game) + (total ? renderMarket(total) : '') + '</article>';
+}
+
+function renderMarket(game) {
+  const picked = game.picks?.[player];
+  const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
+    && board.currentWeek === board.week;
+  const editable = !!player && open && game.homeLine !== null;
+  const opponents = opponentCount(game.picks, player);
+  const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
+  const finalOutcome = finalSpreadOutcome(game);
+  const detailsLabel = lineDetailsLabel(game);
+  const status = picked ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
+    + '$' + opponents * board.stake : detailsLabel ? ''
+      : game.isTotal ? 'Total locked' : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
+  const lineDetails = detailsLabel ? (status ? ' · ' : '')
+    + '<button class="line-details" type="button" aria-haspopup="dialog" aria-expanded="false"'
+    + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">' + detailsLabel + '</button>' : '';
+  const combined = ['live','final'].includes(game.state) && [game.home.score, game.away.score].every(Number.isFinite)
+    ? (game.home.score + game.away.score) + ' combined' : 'Full game';
+  return (game.isTotal ? '<div class="total-heading"><strong>Total points</strong><span>' + combined + '</span></div>' : '')
     + '<div class="teams">'
-    + renderTeam(game, 'away', editable, picked, picked === 'away' ? liveResult : null, finalOutcome)
-    + renderTeam(game, 'home', editable, picked, picked === 'home' ? liveResult : null, finalOutcome) + '</div>'
+    + renderTeam(game, game.isTotal ? 'home' : 'away', editable, picked, picked === (game.isTotal ? 'home' : 'away') ? liveResult : null, finalOutcome)
+    + renderTeam(game, game.isTotal ? 'away' : 'home', editable, picked, picked === (game.isTotal ? 'away' : 'home') ? liveResult : null, finalOutcome) + '</div>'
     + '<div class="game-bottom"><span>' + status + lineDetails + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
-      + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div></article>';
+      + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div>';
 }
 
 function renderGames(slateDay = currentSlateDay()) {
@@ -735,7 +745,8 @@ function renderGames(slateDay = currentSlateDay()) {
     }));
   }
   if (dayInput.value !== selectedDay) dayInput.value = selectedDay;
-  const matches = board.games.filter(game => belongsOnActiveBoard(game)
+  const matches = board.games.filter(game => !game.isTotal && (belongsOnActiveBoard(game)
+    || board.totals?.some(t => t.eventId === game.id && belongsOnActiveBoard(t)))
     && localGameDay(game) === selectedDay);
   const byStart = (a, b) => Date.parse(a.start) - Date.parse(b.start);
   const hasConfirmedStart = game => game.state === 'pre' && game.timeKnown;
@@ -759,8 +770,7 @@ function renderGames(slateDay = currentSlateDay()) {
       + games.map(renderGame).join('') + '</div></section>').join('')
     || '<p class="empty">No matchups on this board yet.</p>';
   if (lineMovementTrigger) {
-    const replacement = document.getElementById('pick-' + lineMovementTrigger.dataset.lineDetails)
-      ?.querySelector('[data-line-details]');
+    const replacement = [...$("games").querySelectorAll("[data-line-details]")].find(el => el.dataset.lineDetails === lineMovementTrigger.dataset.lineDetails);
     if (replacement && updateLineMovement(replacement.dataset.lineDetails)) {
       lineMovementTrigger = replacement;
       replacement.setAttribute('aria-expanded', 'true');
@@ -1154,6 +1164,7 @@ async function load() {
       const url = statementView ? '/api/board?view=statement'
         : refreshHistory ? '/api/board?view=history' : '/api/board';
       const next = await readResponse(await fetch(url, { cache: 'no-store' }));
+      next.games.push(...(next.totals ?? []));
       board = next;
       loadError = '';
       render();
@@ -1422,26 +1433,27 @@ function updateLineMovement(gameId) {
 
   const pick = game.picks?.[player];
   const side = pick ?? 'home';
-  const sign = side === 'home' ? 1 : -1;
+  const sign = game.isTotal || side === 'home' ? 1 : -1;
+  const formatLine = game.isTotal ? String : lineLabel;
   const lockedLine = sign * game.homeLine;
   const isLocked = Boolean(game.lockedAt);
   const market = isLocked ? game.marketHomeLine : game.homeLine;
   const marketLine = Number.isFinite(market) ? sign * market : null;
-  const locked = lineLabel(lockedLine);
-  $('line-movement-title').textContent = game[side].name;
+  const locked = formatLine(lockedLine);
+  $('line-movement-title').textContent = game.isTotal ? (pick ? totalSide(pick) : 'Total points') : game[side].name;
   const opening = $('line-movement-opening');
   const hasOpening = Number.isFinite(game.openingHomeLine);
   opening.hidden = isLocked && !hasOpening;
   $('line-movement-opening-label').hidden = opening.hidden;
-  opening.textContent = hasOpening ? lineLabel(sign * game.openingHomeLine) : 'Unavailable';
+  opening.textContent = hasOpening ? formatLine(sign * game.openingHomeLine) : 'Unavailable';
   const lockedValue = $('line-movement-locked');
   lockedValue.hidden = lockedValue.previousElementSibling.hidden = !isLocked;
   lockedValue.textContent = locked;
-  $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : lineLabel(marketLine);
+  $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : formatLine(marketLine);
   const indicator = $('line-movement-indicator');
   indicator.hidden = !pick || marketLine === null || lockedLine === marketLine;
   if (!indicator.hidden) {
-    const better = lockedLine > marketLine;
+    const better = game.isTotal && side === 'home' ? lockedLine < marketLine : lockedLine > marketLine;
     indicator.textContent = better ? '😎' : '😬';
     indicator.setAttribute('aria-label', better ? 'Better than the current market for your pick'
       : 'Worse than the current market for your pick');

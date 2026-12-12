@@ -8,6 +8,8 @@ export const readGames = async store => Object.values(await store.get('games-v2'
 export const fiveMinutes = 5 * 60_000;
 export const finalWindow = 12 * 60 * 60_000;
 
+const totalLabel = (game, side, line) => game.away.abbr + ' vs. ' + game.home.abbr
+  + ' ' + (side === 'home' ? 'Over ' : 'Under ') + line;
 const otherSide = side => side === 'home' ? 'away' : 'home';
 const playerList = new Intl.ListFormat('en-US');
 
@@ -55,10 +57,10 @@ export function inGameAlerts({ game, picks, line }, current, { player }) {
   const spread = side === 'home' ? line : -line;
   const team = game[side].school ?? game[side].name;
   const otherTeam = game[opponent].school ?? game[opponent].name;
-  const pick = spread === 0 ? 'You picked ' + team : 'You have ' + team
+  const pick = game.isTotal ? 'You have ' + totalLabel(game, side, line) : spread === 0 ? 'You picked ' + team : 'You have ' + team
     + (spread > 0 ? ' plus ' : ' minus ') + Math.abs(spread);
   const position = pick + ' for $' + opponents * stake + '.';
-  const alert = (kind, title, body, ttl) => ({ type: 'inGame', kind, gameId: game.id, title, body, ttl });
+  const alert = (kind, title, body, ttl) => ({ type: 'inGame', kind, gameId: game.eventId ?? game.id, title, body, ttl });
   if (opening) return [alert('game-start', 'Game start',
     team + ' and ' + otherTeam + ' just ' + timing.startVerb + '. ' + position, 120)];
 
@@ -67,13 +69,16 @@ export function inGameAlerts({ game, picks, line }, current, { player }) {
   const score = hasScore ? team + ' ' + current[side].score + ', ' + otherTeam + ' ' + current[opponent].score + '.' : '';
   if (overtime) alerts.push(alert('overtime', 'Overtime',
     [team + ' and ' + otherTeam + ' are in overtime.', score, position].filter(Boolean).join(' '), 120));
-  const margin = current[side].score - current[opponent].score + spread;
+  const combined = current.home.score + current.away.score;
+  const margin = game.isTotal ? combined - line : current[side].score - current[opponent].score + spread;
   const timedWindow = clock > 0 && clock <= timing.coverSeconds;
-  const coverWatch = playing && period >= timing.regulationPeriods && Math.abs(margin) <= 3
+  const coverWatch = (!game.isTotal || margin <= 0) && playing && period >= timing.regulationPeriods && Math.abs(margin) <= 3
     && (timedWindow || (overtime && timing.untimedOvertime));
   if (!hasScore || (!halftime && !coverWatch)) return alerts;
 
-  const cover = margin === 0 ? 'You’re on a push.'
+  const cover = game.isTotal ? combined + ' points combined. ' + (margin > 0 ? 'Over the total.' :
+    margin === 0 ? 'A push right now.' : (Math.floor(-margin) + 1) + ' more to go over.')
+    : margin === 0 ? 'You’re on a push.'
     : margin > 0 ? 'Covering by ' + (margin === 0.5 ? 'half a point' : margin + (margin === 1 ? ' point' : ' points')) + '.'
       : 'You need a ' + (Math.floor(-margin) + 1) + '-point swing to cover.';
   const minutes = Math.floor(clock / 60);
@@ -114,6 +119,12 @@ export function gameAlerts(entry, current, subscriber, now) {
     const name = game.away.name + ' at ' + game.home.name;
     return [{ type, title: '🤷 Bet voided', body: 'No change to your balance from ' + name + '.' }];
   }
+  if (game.isTotal) {
+    const won = outcome === side;
+    return [{ type, title: outcome === 'push' ? '🤷 It’s a push' : won ? '💰 Your total won' : '📉 Your total lost',
+      body: totalLabel(game, side, line) + '. ' + (current.home.score + current.away.score) + ' combined. '
+        + (outcome === 'push' ? 'No change.' : (won ? 'You won ' : 'You lost ') + amount + '.') }];
+  }
   const spread = side === 'home' ? line : -line;
   const pick = pickLabel(game[side].name, spread);
   const margin = current[side].score - current[opposite].score;
@@ -152,11 +163,11 @@ export function matchedPicks(entry, current, { player, enrolledAt = 0 }, now) {
   }
   const opposite = otherSide(side);
   const spread = side === 'home' ? line : -line;
-  const pick = pickLabel(game[side].name, spread);
-  const opponentSpread = -spread;
-  const opponentPick = pickLabel(game[opposite].name, opponentSpread);
+  const pick = game.isTotal ? totalLabel(game, side, line) : pickLabel(game[side].name, spread);
+  const opponentSpread = game.isTotal ? null : -spread;
+  const opponentPick = game.isTotal ? totalLabel(game, opposite, line) : pickLabel(game[opposite].name, opponentSpread);
   const pro = game.league === 'nba' || game.league === 'nfl';
-  const opponentTeam = (pro ? 'the ' : '') + game[opposite].name;
+  const opponentTeam = game.isTotal ? opponentPick : (pro ? 'the ' : '') + game[opposite].name;
   const matches = [];
   for (const [opponent, opponentSide] of Object.entries(picks)) {
     if (opponentSide !== opposite) continue;
@@ -182,7 +193,7 @@ export function matchedPickAlert(opponent, matches) {
     }
     return { type: 'matched', title: '🤝 ' + opponent + ' took ' + opponentTeam, body: stakeCopy };
   }
-  const games = matches.length + ' games';
+  const games = matches.length + (matches.some(m => m.opponentSpread === null) ? ' bets' : ' games');
   let title = '🤝 ' + opponent + ' picked against you in ' + games;
   if (matches.every(({ opponentSpread }) => Number.isFinite(opponentSpread) && opponentSpread > 0)) {
     title = '🤝 ' + opponent + ' took the points in ' + games;
@@ -326,7 +337,7 @@ export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
   const clockTime = start => clock.format(start).replace(/^12:00 PM$/, 'noon');
   const localHour = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone });
   const team = mustWatch[mustWatch.side];
-  const pick = pickLabel(team.name.length > 18 ? team.abbr ?? team.name : team.name,
+  const pick = mustWatch.isTotal ? totalLabel(mustWatch, mustWatch.side, mustWatch.homeLine) : pickLabel(team.name.length > 18 ? team.abbr ?? team.name : team.name,
     mustWatch.side === 'home' ? mustWatch.homeLine : -mustWatch.homeLine);
   const gap = errandWindow(remaining, now);
   const errand = gap && (gap.from === now ? 'Get the groceries in before ' + clockTime(gap.to) + '.'
@@ -337,7 +348,7 @@ export function actionReportAlert(slate, { player, timeZone }, weekday, now) {
   const football = card.every(game => game.league === 'nfl' || game.league === 'ncaaf');
   const basketball = card.every(game => game.league === 'nba' || game.league === 'ncaam');
   const emoji = football ? '🏈' : basketball ? '🏀' : '📋';
-  const lastTeam = last[last.side].name;
+  const lastTeam = last.isTotal ? totalLabel(last,last.side,last.homeLine) : last[last.side].name;
   const lastTime = clockTime(last.startsAt);
   const dollars = '$' + mustWatch.amount;
   const biggestIsLast = last === mustWatch && last.state === 'pre';
@@ -405,5 +416,5 @@ export function pickReminderAlert(games, player, window, weekday, now) {
   const firstGame = open.find(game => Date.parse(game.start) === first);
   if (!firstGame) return null;
   const emoji = football ? '🏈' : soccer ? '⚽' : '🏀';
-  return { type: 'lastChance', title: emoji + ' ' + label + timing, body, gameId: firstGame.id };
+  return { type: 'lastChance', title: emoji + ' ' + label + timing, body, gameId: (firstGame.eventId ?? firstGame.id) };
 }
