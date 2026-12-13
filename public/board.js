@@ -2,7 +2,6 @@ import { setAlertsAvailable } from './alerts.js?v=2';
 import { updateSeason } from './settle-poll.js?v=4';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
-const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀', ucl: '⚽' };
 // Google Material Symbols Rounded, weight 300. See licenses/material-symbols.txt.
 const sportIconPaths = {
   basketball: 'M161 -510H288Q283 -553 264.0 -591.5Q245 -630 215 -659Q193 -627 179.0 -589.5Q165 -552 161 -510ZM672 -510H799Q795 -551 781.0 -588.5Q767 -626 745 -658Q714 -629 695.5 -591.0Q677 -553 672 -510ZM215 -302Q245 -331 264.0 -369.0Q283 -407 288 -450H161Q165 -408 179.0 -371.0Q193 -334 215 -302ZM745 -302Q767 -334 781.0 -371.5Q795 -409 799 -450H672Q677 -407 695.5 -369.0Q714 -331 745 -302ZM349 -510H450V-799Q392 -793 341.5 -769.0Q291 -745 253 -705Q293 -666 318.0 -616.5Q343 -567 349 -510ZM510 -510H611Q617 -567 642.0 -617.0Q667 -667 707 -705Q669 -745 618.5 -769.0Q568 -793 510 -799ZM450 -161V-450H349Q343 -392 318.0 -343.0Q293 -294 253 -256Q291 -216 341.0 -191.5Q391 -167 450 -161ZM510 -161Q568 -167 618.5 -191.0Q669 -215 707 -255Q667 -293 642.0 -342.5Q617 -392 611 -450H510ZM480 -480Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480 -480ZM480 -100Q401 -100 332.0 -130.0Q263 -160 211.5 -211.5Q160 -263 130.0 -332.0Q100 -401 100.0 -480.0Q100 -559 130.0 -628.0Q160 -697 211.5 -748.5Q263 -800 332.0 -830.0Q401 -860 480 -860Q559 -860 628.0 -830.0Q697 -800 748.5 -748.5Q800 -697 830.0 -628.0Q860 -559 860.0 -480.0Q860 -401 830.0 -332.0Q800 -263 748.5 -211.5Q697 -160 628.0 -130.0Q559 -100 480 -100Z',
@@ -11,10 +10,19 @@ const sportIconPaths = {
 };
 const leagueSports = { ncaaf: 'football', ncaam: 'basketball', nfl: 'football', nba: 'basketball', ucl: 'soccer' };
 
-function sportIcon(league) {
-  const path = sportIconPaths[leagueSports[league]];
-  return path ? '<svg class="game-sport-icon" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor">'
-    + '<path d="' + path + '"/></svg>' : '';
+const regularSportIconPaths = {
+  basketball: 'M162-520h114q-6-38-23-71t-43-59q-18 29-30.5 61.5T162-520Zm522 0h114q-5-36-17.5-68.5T750-650q-26 26-43 59t-23 71ZM210-310q26-26 43-59t23-71H162q5 36 17.5 68.5T210-310Zm540 0q18-29 30.5-61.5T798-440H684q6 38 23 71t43 59ZM358-520h82v-278q-53 8-98.5 29.5T260-712q39 38 64.5 86.5T358-520Zm162 0h82q8-57 33.5-105.5T700-712q-36-35-81.5-56.5T520-798v278Zm-80 358v-278h-82q-8 57-33.5 105.5T260-248q36 35 81.5 56.5T440-162Zm80 0q53-8 98.5-29.5T700-248q-39-38-64.5-86.5T602-440h-82v278Zm-40-318Zm0 400q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z',
+  football: 'M480-480ZM362-202 202-362q-3 38-1.5 79t7.5 73q23 7 69.5 9t84.5-1Zm96-16q59-13 106-37t82-59q34-34 58-80.5T742-500L500-742q-57 14-103 38.5T316-644q-35 35-59.5 81.5T218-458l240 240Zm300-378q4-39 2.5-81t-8.5-73q-23-8-69.5-10t-84.5 2l160 162ZM310-120q-57 0-104-8.5T148-148q-11-12-19.5-60T120-314q0-119 36-220.5T258-702q66-66 169-102t223-36q58 0 104.5 8.5T812-812q11 12 19.5 60t8.5 108q0 117-36 218.5T702-258q-65 65-168 101.5T310-120Zm58-304 168-168q11-11 28-11t28 11q11 11 11 28t-11 28L424-368q-11 11-28 11t-28-11q-11-11-11-28t11-28Z',
+  soccer: 'M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm200-500 54-18 16-54q-32-48-77-82.5T574-786l-54 38v56l160 112Zm-400 0 160-112v-56l-54-38q-54 17-99 51.5T210-652l16 54 54 18Zm-42 308 46-4 30-54-58-174-56-20-40 30q0 65 18 118.5T238-272Zm242 112q26 0 51-4t49-12l28-60-26-44H378l-26 44 28 60q24 8 49 12t51 4Zm-90-200h180l56-160-146-102-144 102 54 160Zm332 88q42-50 60-103.5T800-494l-40-28-56 18-58 174 30 54 46 4Z',
+};
+
+function sportIcon(league, labeled = false) {
+  const paths = labeled ? regularSportIconPaths : sportIconPaths;
+  const path = paths[leagueSports[league]];
+  if (!path) return '';
+  const accessibility = labeled ? 'role="img" aria-label="' + labels[league] + '"' : 'aria-hidden="true"';
+  return '<svg class="sport-icon" ' + accessibility + ' viewBox="0 -960 960 960" fill="currentColor">'
+    + '<path d="' + path + '"/></svg>';
 }
 
 const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA', ucl: 'UCL' };
@@ -914,19 +922,11 @@ function renderSettlements() {
     : '<p class="empty">No payments needed. Everyone is even.</p>';
 }
 
-function offshoreSportSuffix(league) {
-  return sportEmojis[league] ? ' · ' + sportEmojis[league] : '';
-}
-
 function offshoreTeamName(name, abbr, league) {
   if (league !== 'ncaaf' && league !== 'ncaam') return name;
   if (name === 'Alabama') return 'BAMA';
   if (/^San Jos[eé] (?:St\.?|State)$/i.test(name)) return 'SJSU';
   return abbr || name;
-}
-
-function offshoreMatchDetail(stat) {
-  return stat && stat.match + offshoreSportSuffix(stat.league);
 }
 
 function renderOffshoreNotes() {
@@ -973,21 +973,22 @@ function renderOffshoreNotes() {
       worstDay && formatDay(worstDay.day, shortDate)],
     ['Best underdog record', bestUnderdog && bestUnderdog.name + ' · ' + bestUnderdog.wins + '–' + bestUnderdog.losses],
     ['Worst underdog record', worstUnderdog && worstUnderdog.name + ' · ' + worstUnderdog.wins + '–' + worstUnderdog.losses],
-    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, offshoreMatchDetail(biggestWin)],
-    ['Biggest loss on one game', biggestLoss && biggestLoss.names.join(' & ') + ' · ' + signedMoney(biggestLoss.amount), offshoreMatchDetail(biggestLoss)],
+    ['Biggest win on one game', biggestWin && biggestWin.names.join(' & ') + ' · $' + biggestWin.amount, biggestWin?.match, biggestWin?.league],
+    ['Biggest loss on one game', biggestLoss && biggestLoss.names.join(' & ') + ' · ' + signedMoney(biggestLoss.amount), biggestLoss?.match, biggestLoss?.league],
     ['Biggest underdog to cover', biggestUnderdog && offshoreTeamName(biggestUnderdog.winner, biggestUnderdog.winnerAbbr, biggestUnderdog.league) + ' +' + biggestUnderdog.spread
-     , offshoreMatchDetail(biggestUnderdog), biggestUnderdog?.league],
+     , biggestUnderdog?.match, biggestUnderdog?.league],
     ['Biggest outright upset', biggestUpset && offshoreTeamName(biggestUpset.winner, biggestUpset.winnerAbbr, biggestUpset.league) + ' +' + biggestUpset.spread
-     , offshoreMatchDetail(biggestUpset), biggestUpset?.league],
+     , biggestUpset?.match, biggestUpset?.league],
     ['Closest cover', closestCover && offshoreTeamName(closestCover.winner, closestCover.winnerAbbr, closestCover.league) + ' · ' + closestCover.margin
-      + (closestCover.margin === 1 ? ' point' : ' points'), offshoreMatchDetail(closestCover), closestCover?.league],
+      + (closestCover.margin === 1 ? ' point' : ' points'), closestCover?.match, closestCover?.league],
   ];
   target.innerHTML = '<ul class="settlement-list">' + rows
-    .map(([label, value, detail, league]) => '<li><span>' + text(label) + '</span><strong'
-      + (detail ? ' title="' + text(detail) + '"' : '') + '>' + text(value ?? '—')
-      + (sportEmojis[league] ? ' · <span class="offshore-sport-emoji" role="img" aria-label="'
-        + text(labels[league]) + '">' + sportEmojis[league] + '</span>' : '')
-      + '</strong></li>').join('') + '</ul>';
+    .map(([label, value, detail, league]) => {
+      const icon = sportIcon(league, true);
+      return '<li><span>' + text(label) + '</span><strong'
+        + (detail ? ' title="' + text(detail) + '"' : '') + '>' + text(value ?? '—')
+        + (icon ? ' ·&nbsp;' + icon : '') + '</strong></li>';
+    }).join('') + '</ul>';
 }
 
 function namesLabel(rows) {
