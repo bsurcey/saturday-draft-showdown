@@ -79,22 +79,9 @@
   background: var(--white);
   border-bottom: 1px solid var(--surface-border);
 }
-.invest-view .masthead .header-inner {
-  display: grid;
-  grid-template-columns: clamp(48px, 13.8vw, 68px) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 10px;
-  padding-block: 14px;
-}
-.invest-view .header-brand { display: contents; }
-.invest-view .header-brand > div { grid-area: 1 / 2; }
-.invest-view .brand {
-  text-transform: none;
-  color: var(--ink);
-}
+.invest-view .masthead .header-inner { padding-block: 14px; }
 .invest-view .brand-logo {
-  grid-area: 1 / 1;
-  width: 100%;
+  width: clamp(48px, 13.8vw, 68px);
   height: auto;
 }
 .invest-view :is(.brand-logo, .sticky-herb) {
@@ -103,9 +90,8 @@
   background: var(--bright) url('/herb-header.png') center / auto 83% no-repeat;
 }
 .invest-view .brand-logo img { display: none; }
-.invest-view .header-status { grid-area: 1 / 3; }
 .invest-view .identity, .invest-view .refresh-label { color: var(--muted); }
-.invest-view .season-note, .invest-view .ledger-cutoff, .invest-view .settlement-source { display: none; }
+.invest-view .ledger-cutoff, .invest-view .settlement-source { display: none; }
 .invest-view .invest-settlement-note { display: inline; }
 .invest-view .identity strong { color: var(--ink); }
 .invest-view .draft-archive-link { display: none; }
@@ -116,8 +102,7 @@
   padding-bottom: 20px;
   margin-bottom: 20px;
 }
-.invest-view #statement-title,
-.invest-view .brand {
+.invest-view #statement-title {
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.05;

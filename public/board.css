@@ -33,16 +33,18 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 a { color: inherit; }
 .masthead { background: var(--ink); color: var(--white); }
 .header-inner, main, footer { width: min(1100px, calc(100% - 48px)); margin-inline: auto; }
-.header-inner { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.header-brand { display: flex; align-items: center; gap: 12px; }
-.brand { color: #ff9c35; font-weight: 850; line-height: 1.2; letter-spacing: .025em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
-.season-note { margin: 4px 0 0; color: #e0e3e5; font-size: .875rem; line-height: 1.35; }
-.invest-settlement-note { display: none; }
+.header-inner {
+  min-height: 82px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
 .refresh-site { padding: 0; border: 0; }
 .sticky-herb-button { display: grid; place-items: center; width: 44px; min-height: 44px; background: transparent; }
-.brand-logo { position: relative; display: block; width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--white); }
+.brand-logo { grid-area: 1 / 2; position: relative; display: block; width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--white); }
 .brand-logo img { position: absolute; left: 50%; top: 50%; height: 123%; width: auto; max-width: none; transform: translate(-50%, -50%); filter: grayscale(1) contrast(1.12); }
-.header-status { display: grid; justify-items: end; gap: 4px; flex-shrink: 0; text-align: right; font-size: .875rem; }
+.header-status { grid-area: 1 / 1; display: grid; justify-items: start; gap: 4px; font-size: .875rem; }
 .identity { color: #e0e3e5; }
 .identity[hidden] + .header-actions { display: none; }
 select {
@@ -144,7 +146,7 @@ button.guide-close:focus-visible { outline: none; }
 .segments button { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 7px 9px; font-size: .875rem; font-weight: 680; border-radius: var(--control-radius); min-height: 39px; }
 .segments button:hover { background: #f1f2f3; color: var(--ink); }
 .segments button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
-.refresh-label { color: #adb4ba; font-size: .75rem; text-align: right; }
+.refresh-label { grid-area: 1 / 3; justify-self: end; color: #adb4ba; font-size: .75rem; text-align: right; }
 #notice { background: #fff1e4; border-left: 3px solid var(--bright); padding: 10px 13px; margin: 0 0 12px; color: #69351b; }
 .empty { color: var(--muted); padding: 22px 16px; line-height: 1.45; }
 .balance-head, .balance-row { display: grid; grid-template-columns: minmax(108px, .95fr) minmax(160px, 1.2fr) minmax(160px, 1.2fr); gap: 12px; align-items: center; }
@@ -341,11 +343,9 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
 @media (max-width: 850px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .header-inner, main, footer { width: calc(100% - 24px); }
-  .header-inner { flex-direction: column; align-items: stretch; gap: 10px; padding-block: 14px; }
-  .header-brand { gap: 8px; }
+  .header-inner { column-gap: 8px; padding-block: 14px; }
   main { padding-top: 24px; }
   .header-status { font-size: .75rem; }
-  .brand { font-size: .875rem; white-space: normal; }
   .brand-logo { width: 43px; height: 43px; }
   .week-selector span { display: none; }
   .overview { align-items: flex-end; gap: 6px; }
@@ -362,7 +362,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   .game-grid { grid-template-columns: 1fr; }
 }
 
-.header-actions { display: flex; margin: -5px -9px -5px 0; }
+.header-actions { display: flex; margin-block: -5px; margin-inline-start: -8px; }
 .header-icon {
   display: grid;
   place-items: center;

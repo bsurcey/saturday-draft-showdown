@@ -19,7 +19,6 @@
 .statement-view .masthead { background: #131820; border-bottom: 1px solid var(--border); }
 .statement-view .identity strong { color: var(--ink); }
 .statement-view .brand-logo { background: #fff; }
-.statement-view .season-note { color: var(--muted); }
 .statement-view .primary { color: var(--paper); background: var(--bright); }
 .statement-view .player-dialog { background: var(--white); }
 .statement-view :focus-visible { outline-color: var(--orange); }

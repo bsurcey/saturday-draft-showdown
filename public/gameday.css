@@ -20,14 +20,7 @@
   border-bottom: 1px solid var(--border);
 }
 .gameday-view .header-inner { min-height: 104px; }
-.gameday-view .header-brand { gap: 14px; }
 .gameday-view .brand-logo { border: 1px solid var(--border); border-radius: 50%; background: #fff; }
-.gameday-view .brand {
-  color: var(--ink);
-  font: 700 clamp(1.125rem, 3vw, 2rem)/1.05 var(--font-sans);
-  letter-spacing: -.055em;
-}
-.gameday-view .season-note { margin-top: 6px; color: var(--muted); font-size: .8125rem; }
 .gameday-view .identity, .gameday-view .refresh-label { color: var(--muted); }
 .gameday-view .identity strong { color: var(--ink); }
 .gameday-view .statement-classic { display: inline; }
@@ -98,9 +91,6 @@
 
 @media (max-width: 600px) {
   .gameday-view .header-inner, .gameday-view main, .gameday-view footer { width: calc(100% - 32px); }
-  .gameday-view .header-brand { gap: 10px; }
-  .gameday-view .brand { font-size: clamp(.95rem, 4.3vw, 1.25rem); white-space: normal; }
-  .gameday-view .header-status { margin-left: 53px; }
   .gameday-view main { padding-block: 24px; }
   .gameday-view .segments button, .gameday-view .team { min-height: 44px; }
   .gameday-view .game-grid { gap: 10px; }
