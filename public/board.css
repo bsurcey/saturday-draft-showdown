@@ -208,7 +208,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   box-shadow: none;
 }
 .teams .team.selected[data-live-outcome] .spread { color: var(--live-pick-color); }
-.total-arrow { font-size: 1.2em; line-height: 1; text-align: center; }
+.total-arrow { font-size: 1.4em; line-height: 1; text-align: center; }
 .team-logo {
   width: 23px;
   height: 23px;
