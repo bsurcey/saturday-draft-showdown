@@ -185,6 +185,5 @@ export function updateSeason(board,player) {
   banner.hidden = stage !== 'settlement';
   if (!banner.hidden) banner.textContent = board.pendingSettlement ? 'Picks paused. Waiting for the last bets to settle.' :
     'Season closed. Balances are frozen until everyone is paid.' + (player==='Brad' ? ' Open Settle Up Day below to start the next season.' : '');
-  document.querySelector('.season-note').textContent = stage === 'archived' ? 'New season' : stage ? 'Settle Up Day · March 15' : '2026–27 season';
   open();
 }

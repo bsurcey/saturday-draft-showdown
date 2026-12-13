@@ -1,5 +1,5 @@
 import { setAlertsAvailable } from './alerts.js?v=2';
-import { updateSeason } from './settle-poll.js?v=4';
+import { updateSeason } from './settle-poll.js?v=5';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
 // Google Material Symbols Rounded, weight 300. See licenses/material-symbols.txt.
