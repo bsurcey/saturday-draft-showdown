@@ -753,8 +753,8 @@ function renderMarket(game) {
     + '<button class="line-details" type="button" aria-haspopup="dialog" aria-expanded="false"'
     + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">' + detailsLabel + '</button>' : '';
   const combined = ['live','final'].includes(game.state) && [game.home.score, game.away.score].every(Number.isFinite)
-    ? (game.home.score + game.away.score) + ' combined' : 'Full game';
-  return (game.isTotal ? '<div class="total-heading"><strong>Total points</strong><span>' + combined + '</span></div>' : '')
+    ? '<span>' + (game.home.score + game.away.score) + ' combined</span>' : '';
+  return (game.isTotal ? '<div class="total-heading"><strong>Total points</strong>' + combined + '</div>' : '')
     + '<div class="teams">'
     + renderTeam(game, game.isTotal ? 'home' : 'away', editable, picked, picked === (game.isTotal ? 'home' : 'away') ? liveResult : null, finalOutcome)
     + renderTeam(game, game.isTotal ? 'away' : 'home', editable, picked, picked === (game.isTotal ? 'away' : 'home') ? liveResult : null, finalOutcome) + '</div>'
