@@ -12,10 +12,8 @@ const sportIconPaths = {
 const leagueSports = { ncaaf: 'football', ncaam: 'basketball', nfl: 'football', nba: 'basketball', ucl: 'soccer' };
 
 function sportIcon(league) {
-  const sport = leagueSports[league];
-  const path = sportIconPaths[sport];
-  return path ? '<svg class="game-sport-icon" data-sport="' + sport
-    + '" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor">'
+  const path = sportIconPaths[leagueSports[league]];
+  return path ? '<svg class="game-sport-icon" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor">'
     + '<path d="' + path + '"/></svg>' : '';
 }
 

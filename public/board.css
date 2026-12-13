@@ -177,10 +177,6 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .game-meta strong { color: var(--ink); font-size: .8rem; letter-spacing: .01em; }
 .game-league { flex-shrink: 0; white-space: nowrap; }
 .game-sport-icon { width: 1.25em; height: 1.25em; margin-inline-end: 5px; vertical-align: -.24em; }
-.game-sport-icon[data-sport="basketball"] { color: #9a4d1f; }
-.game-sport-icon[data-sport="football"] { color: #825b43; }
-:is(.invest-view, .statement-view) .game-sport-icon[data-sport="basketball"] { color: #de955f; }
-:is(.invest-view, .statement-view) .game-sport-icon[data-sport="football"] { color: #bd8d68; }
 .live strong { color: #9b301f; }
 /* Keep the first line of whole network names, including their separators. */
 .game-timing {
