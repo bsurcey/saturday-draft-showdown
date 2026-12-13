@@ -48,7 +48,7 @@
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=99';
+      stylesheet.href = '/invest.css?v=100';
       document.head.append(stylesheet);
     }
   </script>
@@ -569,7 +569,11 @@
   </main>
   <div class="sticky-balance" id="sticky-balance" role="region" aria-label="Balance at a glance" hidden inert>
     <div class="header-inner sticky-balance-inner">
-      <a class="sticky-balance-link" href="#statement-summary"><span class="sticky-balance-label">Balance</span> <strong id="sticky-settled" class="points"></strong></a>
+      <a class="sticky-balance-link" href="#statement-summary">
+        <span class="sr-only">Balance</span>
+        <svg class="sticky-balance-icon" aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor"><path d="M200 -240V-212Q200 -207 200.0 -203.5Q200 -200 200 -200Q200 -200 200.0 -203.5Q200 -207 200 -212V-748Q200 -753 200.0 -756.5Q200 -760 200 -760Q200 -760 200.0 -756.5Q200 -753 200 -748V-720Q200 -720 200.0 -683.5Q200 -647 200 -588V-372Q200 -313 200.0 -276.5Q200 -240 200 -240ZM212 -140Q182 -140 161.0 -161.0Q140 -182 140 -212V-748Q140 -778 161.0 -799.0Q182 -820 212 -820H748Q778 -820 799.0 -799.0Q820 -778 820 -748V-639H760V-748Q760 -753 756.5 -756.5Q753 -760 748 -760H212Q207 -760 203.5 -756.5Q200 -753 200 -748V-212Q200 -207 203.5 -203.5Q207 -200 212 -200H748Q753 -200 756.5 -203.5Q760 -207 760 -212V-321H820V-212Q820 -182 799.0 -161.0Q778 -140 748 -140ZM532 -300Q502 -300 481.0 -321.0Q460 -342 460 -372V-588Q460 -618 481.0 -639.0Q502 -660 532 -660H788Q818 -660 839.0 -639.0Q860 -618 860 -588V-372Q860 -342 839.0 -321.0Q818 -300 788 -300ZM788 -360Q793 -360 796.5 -363.5Q800 -367 800 -372V-588Q800 -593 796.5 -596.5Q793 -600 788 -600H532Q527 -600 523.5 -596.5Q520 -593 520 -588V-372Q520 -367 523.5 -363.5Q527 -360 532 -360ZM700 -480Q700 -505 682.5 -522.5Q665 -540 640.0 -540.0Q615 -540 597.5 -522.5Q580 -505 580 -480Q580 -455 597.5 -437.5Q615 -420 640.0 -420.0Q665 -420 682.5 -437.5Q700 -455 700 -480Z"/></svg>
+        <strong id="sticky-settled" class="points"></strong>
+      </a>
       <button class="sticky-herb-button refresh-site" type="button" aria-label="Refresh site" title="Refresh site">
         <span class="sticky-herb" aria-hidden="true"></span>
       </button>
