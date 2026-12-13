@@ -58,6 +58,13 @@ function shiftDay(day, offset) {
   return date.toISOString().slice(0, 10);
 }
 
+function relativeDayLabel(day, today) {
+  if (day === today) return 'Today';
+  if (day === shiftDay(today, -1)) return 'Yesterday';
+  if (day === shiftDay(today, 1)) return 'Tomorrow';
+  return '';
+}
+
 function currentSlateDay(now = Date.now()) {
   const { year, month, day, hour } = Object.fromEntries(
     easternSlateTime.formatToParts(now).map(({ type, value }) => [type, value]),
@@ -796,9 +803,8 @@ function renderGames(slateDay = currentSlateDay()) {
   if (!days.includes(activeDay)) activeDay = undefined;
   const selectedDay = activeDay ?? slateDay;
   if (dayInput.options[0]?.value !== days[0]) {
-    const relativeLabels = [null, 'Yesterday', 'Today', 'Tomorrow', null];
-    dayInput.replaceChildren(...days.map((day, index) => {
-      const relative = relativeLabels[index];
+    dayInput.replaceChildren(...days.map(day => {
+      const relative = relativeDayLabel(day, board.today);
       const label = relative ? relative + ' · ' + formatDay(day, shortDate) : formatDay(day);
       return new Option(label, day);
     }));
@@ -1070,7 +1076,7 @@ function drawStatementChart() {
   context.fill();
 }
 
-function nightlyRecap(pairs, day, name, { currentSlate = false, soFar = false } = {}) {
+function nightlyRecap(pairs, day, name, label, soFar = false) {
   let wins = 0;
   let losses = 0;
   let pushes = 0;
@@ -1099,17 +1105,20 @@ function nightlyRecap(pairs, day, name, { currentSlate = false, soFar = false } 
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const finish = total ? signedMoney(total) : 'Even';
-  const period = currentSlate && (soFar || hasUnsettledBets) ? 'Today so far'
-    : allEvening ? (currentSlate ? 'Tonight' : 'Last night') : (currentSlate ? 'Today' : 'Yesterday');
+  const period = label === 'Today' && (soFar || hasUnsettledBets) ? 'Today so far'
+    : label === 'Today' && allEvening ? 'Tonight' : label;
   return [period, record, finish].join(' · ');
 }
 
-function balanceRecap(pairs, games, slateDay, name) {
+function balanceRecap(pairs, games, slateDay, today, name) {
+  const label = relativeDayLabel(slateDay, today) || formatDay(slateDay);
   const slate = games.filter(game => game.day === slateDay);
   const started = slate.some(game => game.state === 'live' || game.state === 'final');
   const soFar = started && slate.some(game => game.state === 'live' || game.state === 'pre');
-  return nightlyRecap(pairs, slateDay, name, { currentSlate: true, soFar })
-    || (started ? 'Today · No bets settled' : nightlyRecap(pairs, shiftDay(slateDay, -1), name));
+  const previousDay = shiftDay(slateDay, -1);
+  return nightlyRecap(pairs, slateDay, name, label, soFar)
+    || (started ? label + ' · No bets settled'
+      : nightlyRecap(pairs, previousDay, name, relativeDayLabel(previousDay, today) || formatDay(previousDay)));
 }
 
 function renderBalanceSummary(slateDay) {
@@ -1125,7 +1134,7 @@ function renderBalanceSummary(slateDay) {
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
   if (investView) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
-    const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, player) : '';
+    const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, board.today, player) : '';
     const recapLine = $('statement-recap');
     recapLine.hidden = !recap;
     $('statement-recap-text').textContent = recap;
