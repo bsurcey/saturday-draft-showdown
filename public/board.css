@@ -367,6 +367,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
 }
 
 .header-actions { display: flex; margin-block: -5px; margin-inline-end: -8px; }
+.header-start, .header-actions { gap: 8px; }
 .header-icon {
   display: grid;
   place-items: center;
