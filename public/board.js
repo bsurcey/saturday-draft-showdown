@@ -70,8 +70,13 @@ function scrollToShortcut(target) {
 
   const startTime = performance.now();
   const duration = Math.min(560, 270 + Math.abs(distance) / 10);
+  const settleAt = duration * (1 - 0.03 ** (1 / 5));
   function step(now) {
-    const progress = Math.min(1, (now - startTime) / duration);
+    const elapsed = Math.max(0, now - startTime);
+    const settleElapsed = Math.max(0, elapsed - settleAt);
+    // Ease the clock down to one-third speed without a velocity jump at 97%.
+    const transition = 20 * (1 - Math.exp(-settleElapsed / 30));
+    const progress = Math.min(1, (Math.min(elapsed, settleAt) + settleElapsed / 3 + transition) / duration);
     const eased = 1 - (1 - progress) ** 5;
     window.scrollTo({ top: start + distance * eased, behavior: 'instant' });
     shortcutScrollFrame = progress < 1 ? requestAnimationFrame(step) : undefined;
