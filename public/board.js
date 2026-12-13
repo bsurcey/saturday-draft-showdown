@@ -17,7 +17,7 @@ const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const historyChart = $('history-balance-chart');
 const balanceHistoryChart = $('balance-history-chart');
-const showBalanceChart = window.matchMedia('(width > 600px)');
+const multiColumnLayout = window.matchMedia('(width > 600px)');
 const dayInput = $('game-day');
 const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
@@ -428,7 +428,7 @@ function settledAmountBottom(amount) {
 }
 
 function renderBalanceHistory() {
-  if (!investView || !showBalanceChart.matches || !board || !player) {
+  if (!investView || !multiColumnLayout.matches || !board || !player) {
     balanceHistoryChart.hidden = true;
     drawBalanceHistoryChart();
     return;
@@ -450,7 +450,7 @@ if (typeof ResizeObserver === 'function') {
   new ResizeObserver(() => drawHistoryChart(historyChart, historyChartSeries)).observe(historyChart);
   if (investView) new ResizeObserver(drawBalanceHistoryChart).observe(balanceSummary);
 }
-showBalanceChart.addEventListener('change', renderBalanceHistory);
+multiColumnLayout.addEventListener('change', renderBalanceHistory);
 if (investView) document.fonts?.ready.then(drawBalanceHistoryChart);
 
 function renderBettingHistory(history, name) {
@@ -759,15 +759,17 @@ function renderMarket(game) {
 
 // Let the grid size each row to its content. A total spans two rows
 // including their gutter. Picks can grow a row without reshuffling cards.
-const desktopGames = matchMedia('(min-width: 851px)');
+const threeColumnLayout = matchMedia('(width > 850px)');
 
 function refreshGameLayout() {
   if (statementView) return;
+  const columns = threeColumnLayout.matches ? 3 : multiColumnLayout.matches ? 2 : 1;
+  const stacked = columns > 1;
   for (const grid of $('games').querySelectorAll('.game-grid')) {
-    grid.classList.toggle('stacked-games', desktopGames.matches);
-    const nextRow = [1, 1, 1];
+    grid.classList.toggle('stacked-games', stacked);
+    const nextRow = Array(columns).fill(1);
     for (const card of grid.children) {
-      if (!desktopGames.matches) {
+      if (!stacked) {
         card.style.removeProperty('grid-area');
         continue;
       }
@@ -779,7 +781,8 @@ function refreshGameLayout() {
     }
   }
 }
-desktopGames.addEventListener('change', refreshGameLayout);
+multiColumnLayout.addEventListener('change', refreshGameLayout);
+threeColumnLayout.addEventListener('change', refreshGameLayout);
 
 function renderGames(slateDay = currentSlateDay()) {
   const days = [-2, -1, 0, 1, 2].map(offset => shiftDay(board.today, offset));
