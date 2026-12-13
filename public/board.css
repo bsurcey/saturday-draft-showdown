@@ -49,8 +49,8 @@ a { color: inherit; }
 .identity[hidden] + .standings-link,
 .header-start:has(.identity[hidden]) ~ .header-status .header-actions { display: none; }
 .header-start > .header-icon { flex: none; }
-.identity { --header-icon-offset: -4px; }
-.standings-link { --header-icon-offset: -12px; -webkit-tap-highlight-color: transparent; }
+.identity { --header-icon-offset: 4px; }
+.standings-link { --header-icon-offset: -4px; -webkit-tap-highlight-color: transparent; }
 #standings:focus { outline: none; }
 select {
   appearance: none; color: var(--ink); border: 1px solid var(--border); background: var(--white);
@@ -120,8 +120,6 @@ h1 { font-size: clamp(2rem, 6vw, 3.15rem); line-height: 1.05; letter-spacing: -.
 body:has(.guide-dialog[open]) { overflow: hidden; }
 .guide-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 20px; border-bottom: 1px solid var(--border); }
 .guide-heading h2 { font-size: 1.75rem; }
-.profile-dialog { width: min(320px, calc(100% - 32px)); }
-.profile-dialog .guide-heading { border-bottom: 0; }
 .guide-close {
   width: 44px;
   height: 44px;
@@ -237,7 +235,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   padding: 4px 0; border: 0; background: none; color: var(--orange); font: inherit;
   text-decoration: none; white-space: nowrap;
 }
-.line-movement-popover {
+:is(.line-movement-popover, .profile-popover) {
   position: fixed; inset: auto; margin: 0;
   box-sizing: border-box; width: 224px; max-width: calc(100% - 16px);
   max-height: calc(100% - 16px); overflow: auto; padding: 12px 14px;
@@ -245,6 +243,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   border: 1px solid var(--border); border-radius: 12px;
   box-shadow: var(--popup-shadow); font-size: .875rem;
 }
+.profile-popover { width: max-content; }
 #line-movement-title { margin: 0 0 8px; font-size: inherit; font-weight: 700; }
 .line-movement-values {
   display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0;
@@ -255,7 +254,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 }
 .line-movement-popover p { margin: 8px 0 0; color: var(--muted); font-size: .75rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .line-movement-popover {
+  :is(.line-movement-popover, .profile-popover) {
     --dropdown-enter-offset: -14px;
     --dropdown-exit-offset: -12px;
     opacity: 0;
@@ -265,13 +264,13 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
     transition: opacity 210ms ease-in, transform 210ms cubic-bezier(.45, 0, .75, .45),
       display 210ms allow-discrete, overlay 210ms allow-discrete;
   }
-  .line-movement-popover[data-scroll-dismissed] { transition: none; }
-  .line-movement-popover[data-placement="above"] {
+  :is(.line-movement-popover, .profile-popover)[data-scroll-dismissed] { transition: none; }
+  :is(.line-movement-popover, .profile-popover)[data-placement="above"] {
     --dropdown-enter-offset: 14px;
     --dropdown-exit-offset: 12px;
     transform-origin: center bottom;
   }
-  .line-movement-popover:popover-open {
+  :is(.line-movement-popover, .profile-popover):popover-open {
     opacity: 1;
     transform: none;
     pointer-events: auto;

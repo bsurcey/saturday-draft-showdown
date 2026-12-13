@@ -1462,7 +1462,7 @@ function openGuide() {
 for (const label of document.querySelectorAll('[data-projected-balance-label]')) {
   label.textContent = projectedBalanceLabel;
 }
-for (const button of document.querySelectorAll(':is(.panel-info, .identity)[aria-controls]')) {
+for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
   const dialog = $(button.getAttribute('aria-controls'));
   button.addEventListener('click', () => dialog.showModal());
 }
@@ -1569,26 +1569,29 @@ function updateLineMovement(gameId) {
   return true;
 }
 
-function positionLineMovement() {
-  if (!lineMovementTrigger) return;
-  const anchor = lineMovementTrigger.getBoundingClientRect();
-  const width = lineMovement.offsetWidth;
-  const height = lineMovement.offsetHeight;
+function positionPopover(popover, trigger, preferAbove = true) {
+  const anchor = trigger.getBoundingClientRect();
+  const width = popover.offsetWidth;
+  const height = popover.offsetHeight;
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
   const edge = 8;
   const gap = 6;
   if (anchor.bottom <= 0 || anchor.top >= viewportHeight) {
-    lineMovement.hidePopover();
+    popover.hidePopover();
     return;
   }
   const below = anchor.bottom + gap;
   const above = anchor.top - height - gap;
-  const placeAbove = above >= edge;
+  const placeAbove = above >= edge && (preferAbove || below + height + edge > viewportHeight);
   const top = placeAbove ? above : below;
-  lineMovement.dataset.placement = placeAbove ? 'above' : 'below';
-  lineMovement.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
-  lineMovement.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
+  popover.dataset.placement = placeAbove ? 'above' : 'below';
+  popover.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
+  popover.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
+}
+
+function positionLineMovement() {
+  if (lineMovementTrigger) positionPopover(lineMovement, lineMovementTrigger);
 }
 
 lineMovement.addEventListener('beforetoggle', event => {
@@ -1599,10 +1602,30 @@ lineMovement.addEventListener('beforetoggle', event => {
     lineMovement.removeAttribute('data-scroll-dismissed');
   }
 });
-window.addEventListener('resize', positionLineMovement);
+const profileButton = $('identity');
+const profilePopover = $('profile-popover');
+profileButton.addEventListener('click', event => {
+  event.preventDefault();
+  if (profilePopover.matches(':popover-open')) {
+    profilePopover.hidePopover();
+  } else {
+    profilePopover.removeAttribute('data-scroll-dismissed');
+    profilePopover.showPopover({ source: profileButton });
+    positionPopover(profilePopover, profileButton, false);
+  }
+});
+
+window.addEventListener('resize', () => {
+  positionLineMovement();
+  if (profilePopover.matches(':popover-open')) positionPopover(profilePopover, profileButton, false);
+});
 window.addEventListener('scroll', () => {
   lineMovement.toggleAttribute('data-scroll-dismissed', true);
   if (lineMovementTrigger) lineMovement.hidePopover();
+  if (profilePopover.matches(':popover-open')) {
+    profilePopover.setAttribute('data-scroll-dismissed', '');
+    profilePopover.hidePopover();
+  }
 
   if (!investView || !CSS.supports('selector(select:open::picker(select))')) return;
   const select = document.querySelector(':is(#game-day, #history-player, #player):open');
