@@ -40,7 +40,7 @@ a { color: inherit; }
   align-items: center;
   column-gap: 12px;
 }
-.refresh-site { padding: 0; border: 0; }
+.refresh-site, .sticky-herb-button { padding: 0; border: 0; }
 .sticky-herb-button { display: grid; place-items: center; width: 44px; min-height: 44px; background: transparent; }
 .brand-logo { grid-area: 1 / 2; position: relative; display: block; width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--white); }
 .brand-logo img { position: absolute; left: 50%; top: 50%; height: 123%; width: auto; max-width: none; transform: translate(-50%, -50%); filter: grayscale(1) contrast(1.12); }

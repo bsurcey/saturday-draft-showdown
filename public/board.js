@@ -48,6 +48,10 @@ const investView = document.documentElement.classList.contains('invest-view');
 const boardContent = $('board-content');
 const balanceSummary = $('statement-summary');
 const stickyBalance = $('sticky-balance');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+stickyBalance.querySelector('.sticky-herb-button').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+});
 for (const button of document.querySelectorAll('.refresh-site')) {
   button.addEventListener('click', () => {
     const url = new URL(location.href);
@@ -1472,8 +1476,7 @@ document.querySelector('.standings-link').addEventListener('click', event => {
   event.preventDefault();
   const standings = $('standings');
   standings.focus({ preventScroll: true });
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  standings.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth' });
+  standings.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 });
 
 for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
