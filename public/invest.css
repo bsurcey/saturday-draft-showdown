@@ -87,8 +87,8 @@
 .invest-view :is(.brand-logo, .sticky-herb) {
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--bright) url('/herb-header.png') center / auto 83% no-repeat;
 }
+.invest-view .brand-logo { background: var(--bright) url('/herb-header.png') center / auto 83% no-repeat; }
 .invest-view .brand-logo img { display: none; }
 .invest-view .refresh-label { color: var(--muted); }
 .invest-view .ledger-cutoff, .invest-view .settlement-source { display: none; }
@@ -166,6 +166,7 @@
 }
 .invest-view .sticky-herb {
   width: 28px;
+  background: url('/herb-closer.webp') center / contain no-repeat;
   justify-self: center;
   opacity: .65;
   transform: translateY(-4px) scale(.88);
