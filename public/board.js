@@ -49,8 +49,42 @@ const boardContent = $('board-content');
 const balanceSummary = $('statement-summary');
 const stickyBalance = $('sticky-balance');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let shortcutScrollFrame;
+
+function cancelShortcutScroll() {
+  if (shortcutScrollFrame === undefined) return;
+  cancelAnimationFrame(shortcutScrollFrame);
+  shortcutScrollFrame = undefined;
+}
+
+function scrollToShortcut(target) {
+  cancelShortcutScroll();
+  const root = document.scrollingElement;
+  const start = window.scrollY;
+  const end = Math.max(0, Math.min(target, root.scrollHeight - root.clientHeight));
+  const distance = end - start;
+  if (reducedMotion.matches || Math.abs(distance) < 2) {
+    window.scrollTo({ top: end, behavior: 'instant' });
+    return;
+  }
+
+  const startTime = performance.now();
+  const duration = Math.min(480, 220 + Math.abs(distance) / 10);
+  function step(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - (1 - progress) ** 3;
+    window.scrollTo({ top: start + distance * eased, behavior: 'instant' });
+    shortcutScrollFrame = progress < 1 ? requestAnimationFrame(step) : undefined;
+  }
+  shortcutScrollFrame = requestAnimationFrame(step);
+}
+
+for (const event of ['pointerdown', 'wheel', 'keydown']) {
+  window.addEventListener(event, cancelShortcutScroll, { passive: true });
+}
+
 stickyBalance.querySelector('.sticky-herb-button').addEventListener('click', () => {
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  scrollToShortcut(0);
 });
 for (const button of document.querySelectorAll('.refresh-site')) {
   button.addEventListener('click', () => {
@@ -1476,7 +1510,8 @@ document.querySelector('.standings-link').addEventListener('click', event => {
   event.preventDefault();
   const standings = $('standings');
   standings.focus({ preventScroll: true });
-  standings.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  const clearance = parseFloat(getComputedStyle(standings).scrollMarginTop) || 0;
+  scrollToShortcut(window.scrollY + standings.getBoundingClientRect().top - clearance);
 });
 
 for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
