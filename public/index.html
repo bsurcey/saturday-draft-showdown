@@ -48,7 +48,7 @@
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=102';
+      stylesheet.href = '/invest.css?v=103';
       document.head.append(stylesheet);
     }
   </script>
@@ -575,7 +575,22 @@
         <strong id="sticky-settled" class="points"></strong>
       </a>
       <button class="sticky-herb-button refresh-site" type="button" aria-label="Refresh site" title="Refresh site">
-        <span class="sticky-herb" aria-hidden="true"></span>
+        <svg class="sticky-herb" aria-hidden="true" width="28" height="28" viewBox="0 0 100 100">
+          <defs>
+            <filter id="sticky-herb-lime" color-interpolation-filters="sRGB">
+              <!-- The green channel captures the black artwork against the original lime. -->
+              <feColorMatrix in="SourceGraphic" result="artwork" type="matrix" values="
+                0 1.06 0 0 0
+                0 1.06 0 0 0
+                0 1.06 0 0 0
+                0 0 0 0 1"/>
+              <feFlood class="sticky-herb-color" result="lime"/>
+              <feBlend in="artwork" in2="lime" mode="multiply"/>
+              <feComposite in2="SourceAlpha" operator="in"/>
+            </filter>
+          </defs>
+          <image href="/herb-small-2.webp" width="100" height="100" filter="url(#sticky-herb-lime)"/>
+        </svg>
       </button>
       <span id="sticky-active-bets"></span>
     </div>

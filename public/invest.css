@@ -166,12 +166,12 @@
 }
 .invest-view .sticky-herb {
   width: 28px;
-  background: url('/herb-small-2.webp') center / contain no-repeat;
   justify-self: center;
   opacity: .65;
   transform: translateY(-4px) scale(.88);
   transition: transform 120ms ease-in, opacity 120ms ease-in;
 }
+.invest-view .sticky-herb-color { flood-color: var(--bright); }
 .invest-view .sticky-balance.is-visible .sticky-herb {
   opacity: 1;
   transform: none;
