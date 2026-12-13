@@ -335,10 +335,10 @@
   .invest-view :is(#game-day, #history-player, #player) option:is(:hover, :focus-visible) {
     background: var(--menu-hover);
   }
-  .invest-view :is(#game-day, #history-player, #player) option::checkmark {
+  .invest-view #player option::checkmark {
     color: var(--bright);
   }
-  .invest-view #game-day option::checkmark {
+  .invest-view :is(#game-day, #history-player) option::checkmark {
     display: none;
   }
 }
