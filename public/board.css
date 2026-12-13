@@ -55,7 +55,7 @@ select {
 .identity strong { color: var(--white); }
 .identity-status { width: min(400px, calc(100% - 40px)); margin: 32px auto; text-align: center; color: var(--muted); }
 .identity-status button { margin-top: 12px; }
-.player-dialog { color: var(--ink); width: min(420px, calc(100% - 32px)); border: 1px solid var(--border); border-top: 4px solid var(--bright); border-radius: 10px; padding: 25px; }
+.player-dialog { color: var(--ink); width: min(420px, calc(100% - 32px)); border: 1px solid var(--border); border-radius: 10px; padding: 25px; }
 .player-dialog::backdrop { background: #1a1d20a8; }
 .player-dialog form { display: grid; gap: 12px; }
 .player-dialog h1 { font-size: 2rem; }
