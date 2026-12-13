@@ -69,10 +69,10 @@ function scrollToShortcut(target) {
   }
 
   const startTime = performance.now();
-  const duration = Math.min(480, 220 + Math.abs(distance) / 10);
+  const duration = Math.min(560, 270 + Math.abs(distance) / 10);
   function step(now) {
     const progress = Math.min(1, (now - startTime) / duration);
-    const eased = 1 - (1 - progress) ** 3;
+    const eased = 1 - (1 - progress) ** 5;
     window.scrollTo({ top: start + distance * eased, behavior: 'instant' });
     shortcutScrollFrame = progress < 1 ? requestAnimationFrame(step) : undefined;
   }
