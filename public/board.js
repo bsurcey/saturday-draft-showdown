@@ -576,6 +576,7 @@ function hasLiveMatchedBet(name) {
 }
 
 function belongsOnActiveBoard(game) {
+  if (!game.isTotal && (game.isCollegeBowl || game.isCollegeFootballPlayoff)) return true;
   const hasStarted = game.state !== 'pre'
     || (game.timeKnown && Date.parse(game.start) <= Date.now());
   return !hasStarted || hasOpposingPicks(game.picks);

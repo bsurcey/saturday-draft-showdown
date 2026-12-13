@@ -324,6 +324,8 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   const postseason = postseasonName(league, competition, seasonType);
   const isCollegeFootballPlayoff = league === 'ncaaf' && competition.notes?.some(note =>
     note.type === 'event' && /\b(?:College Football Playoff|CFP)\b/i.test(note.headline));
+  const isCollegeBowl = league === 'ncaaf' && Number(seasonType) === 3 && competition.notes?.some(note =>
+    note.type === 'event' && /\b(?:Bowl|Frisco Football Classic)\b/i.test(note.headline));
   const type = status?.type;
   let state = 'unknown';
   if (/CANCEL|FORFEIT|NO_CONTEST/.test(type?.name ?? '')) state = 'void';
@@ -335,6 +337,7 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
     id: league + ':' + id, league, start, day: dayOf(start),
     ...(postseason && { postseason }),
     ...(isCollegeFootballPlayoff && { isCollegeFootballPlayoff: true }),
+    ...(isCollegeBowl && { isCollegeBowl: true }),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
     ...homeSpreads(competition),
@@ -424,8 +427,9 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
   const query = new URLSearchParams({ dates: day.replaceAll('-', ''), limit: '250' });
   if (group) query.set('groups', String(group));
   const nearby = day >= shiftDay(today, -1) && day <= shiftDay(today, 1);
-  return load(league + '/' + day, base + '/' + path + '/scoreboard?' + query,
-    nearby ? 18000 : 180000, async data => {
+  const ttl = nearby ? 18000 : 180000;
+  const mainFeed = load(league + '/' + day, base + '/' + path + '/scoreboard?' + query,
+    ttl, async data => {
       if (!Array.isArray(data.events)) throw new Error('ESPN scoreboard was incomplete');
       const divisionOneTeams = league === 'ncaam' ? await basketballDivisionOneTeams().catch(() => null) : null;
       const nbaSeason = league === 'nba' && data.events.find(event => Number.isInteger(event.season?.year))?.season.year;
@@ -442,6 +446,18 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
       }));
       return selectTotals(games.filter(Boolean));
     });
+  if (league !== 'ncaaf' || !['12', '01'].includes(day.slice(5, 7))) return mainFeed;
+
+  // ESPN lists the Celebration Bowl in its FCS feed.
+  query.set('groups', '81');
+  const fcsBowls = load('fcs-bowls/' + day, base + '/' + path + '/scoreboard?' + query, ttl, data => {
+    if (!Array.isArray(data.events)) throw new Error('ESPN FCS scoreboard was incomplete');
+    const games = data.events.map(event => normalize(league, event.id, event.competitions?.[0],
+      event.status, undefined, event.season?.type));
+    return games.filter(game => game?.isCollegeBowl);
+  }).catch(() => []);
+  return Promise.all([mainFeed, fcsBowls]).then(([games, bowls]) =>
+    [...games, ...bowls.filter(bowl => !games.some(game => game.id === bowl.id))]);
 }
 
 export function summary(game) {
@@ -522,6 +538,7 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRa
   return [...picks, ...group.filter(game => !included.has(game)
     && (hasFollowedTeam(game) || requestedGames.has(game.id)
       || game.offerTotal || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
+      || game.isCollegeBowl || game.isCollegeFootballPlayoff
       || shouldAddBasketballGame(game)))];
 }
 
