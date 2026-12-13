@@ -338,6 +338,9 @@
   .invest-view :is(#game-day, #history-player, #player) option::checkmark {
     color: var(--bright);
   }
+  .invest-view #game-day option::checkmark {
+    display: none;
+  }
 }
 
 @supports (appearance: base-select) and selector(select:open::picker(select)) {
