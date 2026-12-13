@@ -56,33 +56,6 @@ a { color: inherit; }
   line-height: 1.2;
 }
 :is(.invest-view, .gameday-view, .statement-view) .identity { color: var(--muted); }
-.identity .profile-icon { margin-block-start: -11px; align-items: end; anchor-name: --profile-icon; }
-.profile-menu {
-  position: fixed;
-  position-anchor: --profile-icon;
-  inset: 76px auto auto 12px;
-  top: anchor(bottom);
-  left: max(12px, anchor(left));
-  margin: 4px 0 0;
-  max-inline-size: min(240px, calc(100vw - 24px));
-  padding: 4px;
-  border: 1px solid var(--menu-border, var(--border));
-  border-radius: var(--control-radius);
-  background: var(--menu-surface, var(--white));
-  color: var(--ink);
-  box-shadow: var(--popup-shadow);
-}
-.profile-menu button {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: start;
-}
-.profile-menu button:hover { background: var(--menu-hover, var(--paper)); }
-.profile-menu p { margin: 6px 12px 10px; font-size: .875rem; }
 .identity[hidden] ~ .header-status .header-actions { display: none; }
 select {
   appearance: none; color: var(--ink); border: 1px solid var(--border); background: var(--white);

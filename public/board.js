@@ -34,8 +34,6 @@ const playerPin = $('player-pin');
 const repeatPin = $('player-pin-repeat');
 let pinModes = {};
 let lockedPlayer;
-let switchingPlayer = false;
-const cancelSwitchPlayer = $('cancel-switch-player');
 const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
@@ -1340,7 +1338,16 @@ async function checkIdentity() {
     $('identity-status').hidden = true;
     boardContent.hidden = true;
     $('board-footer').hidden = true;
-    openPlayerPicker(identity);
+    nameInput.length = 1;
+    for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
+    pinModes = identity.pinModes ?? {};
+    lockedPlayer = identity.lockedPlayer;
+    nameInput.value = lockedPlayer ?? '';
+    nameInput.disabled = Boolean(lockedPlayer);
+    updatePlayerForm();
+    if (!playerDialog.open) playerDialog.showModal();
     if (lockedPlayer) playerPin.focus();
   } catch (error) {
     player = undefined;
@@ -1355,50 +1362,7 @@ async function checkIdentity() {
   }
 }
 
-function openPlayerPicker(identity) {
-  nameInput.length = 1;
-  for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
-    nameInput.add(new Option(name, name));
-  }
-  pinModes = identity.pinModes ?? {};
-  lockedPlayer = identity.lockedPlayer;
-  nameInput.value = lockedPlayer ?? '';
-  nameInput.disabled = Boolean(lockedPlayer);
-  updatePlayerForm();
-  if (!playerDialog.open) playerDialog.showModal();
-}
-
-$('switch-player').addEventListener('click', async event => {
-  const button = event.currentTarget;
-  const menu = $('profile-menu');
-  const errorMessage = $('switch-player-error');
-  button.disabled = true;
-  errorMessage.hidden = true;
-  try {
-    const choices = await readResponse(await fetch('/api/player?switch=1', { cache: 'no-store' }));
-    if (!menu.matches(':popover-open')) return;
-    menu.hidePopover();
-    switchingPlayer = true;
-    cancelSwitchPlayer.hidden = $('switch-player-note').hidden = false;
-    openPlayerPicker(choices);
-  } catch (error) {
-    errorMessage.textContent = error.message;
-    errorMessage.hidden = false;
-  } finally {
-    button.disabled = false;
-  }
-});
-
-cancelSwitchPlayer.addEventListener('click', () => playerDialog.close());
-playerDialog.addEventListener('cancel', event => {
-  if (!switchingPlayer || nameInput.disabled) event.preventDefault();
-});
-playerDialog.addEventListener('close', () => {
-  if (!switchingPlayer) return;
-  switchingPlayer = false;
-  cancelSwitchPlayer.hidden = $('switch-player-note').hidden = true;
-  document.querySelector('.profile-icon').focus({ preventScroll: true });
-});
+playerDialog.addEventListener('cancel', event => event.preventDefault());
 $('retry-identity').addEventListener('click', checkIdentity);
 function updatePlayerForm() {
   const name = nameInput.value;
@@ -1437,14 +1401,12 @@ $('player-form').addEventListener('submit', async event => {
     return;
   }
   nameInput.disabled = true;
-  cancelSwitchPlayer.disabled = true;
   confirmPlayer.disabled = true;
   errorMessage.hidden = true;
   try {
     const response = await fetch('/api/player', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }),
-        ...(switchingPlayer && { switchPlayer: true }) }),
+      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }) }),
     });
     if (response.status === 409 && mode) {
       const conflict = await response.clone().json().catch(() => null);
@@ -1456,16 +1418,11 @@ $('player-form').addEventListener('submit', async event => {
     const identity = await readResponse(response);
     playerPin.value = '';
     repeatPin.value = '';
-    if (switchingPlayer) {
-      location.reload();
-      return;
-    }
     await showBoard(identity.player, !lockedPlayer && mode !== 'enter');
   } catch (error) {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
   } finally {
-    cancelSwitchPlayer.disabled = false;
     nameInput.disabled = Boolean(lockedPlayer);
     confirmPlayer.disabled = !nameInput.value;
   }

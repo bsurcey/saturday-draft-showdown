@@ -1,10 +1,8 @@
-import { createHash } from 'node:crypto';
 import { ledgerKey } from './season.mjs';
 import { getStore } from '@netlify/blobs';
 import { pairAmount, result, riskFor, stake } from './ledger.mjs';
 
 export const defaults = { matched: true, settled: true, lastChance: false, inGame: false };
-export const alertDeviceKey = token => 'device/' + createHash('sha256').update(token).digest('hex');
 export const openAlerts = () => getStore({ name: 'fripp-alerts', consistency: 'strong' });
 export const openGames = () => getStore({ name: 'fripp-points', consistency: 'strong' });
 export const readGames = async (store, now = Date.now()) => Object.values(await store.get(await ledgerKey(store,now), { type: 'json' }) ?? {});
