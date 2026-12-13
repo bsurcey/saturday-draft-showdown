@@ -50,7 +50,8 @@ export function inGameAlerts({ game, picks, line }, current, { player }) {
   if (!opponents || !Number.isFinite(line)) return [];
 
   const { period, statusName } = current;
-  const clock = Math.ceil(current.clock);
+  const exactClock = Number(current.clock);
+  const clock = Math.ceil(exactClock);
   const playing = statusName === 'STATUS_IN_PROGRESS' && Number.isInteger(period);
   const halftime = statusName === 'STATUS_HALFTIME';
   const overtime = playing && period > timing.regulationPeriods;
@@ -82,11 +83,11 @@ export function inGameAlerts({ game, picks, line }, current, { player }) {
     : margin === 0 ? 'You’re on a push.'
     : margin > 0 ? 'Covering by ' + (margin === 0.5 ? 'half a point' : margin + (margin === 1 ? ' point' : ' points')) + '.'
       : 'You need a ' + (Math.floor(-margin) + 1) + '-point swing to cover.';
-  const roundedClock = Math.round(current.clock / 30) * 30;
+  const roundedClock = Math.round(exactClock / 30) * 30;
   const minutes = Math.floor(roundedClock / 60);
   const roundedTime = [minutes && minutes + (minutes === 1 ? ' minute' : ' minutes'),
     roundedClock % 60 && '30 seconds'].filter(Boolean).join(' and ');
-  const timeLeft = roundedClock ? 'About ' + roundedTime : 'Under 15 seconds';
+  const timeLeft = exactClock < 30 ? exactClock + (exactClock === 1 ? ' second' : ' seconds') : 'About ' + roundedTime;
   const time = halftime ? '' : overtime && timing.untimedOvertime ? ' In overtime.'
     : ' ' + timeLeft + ' left' + (overtime ? ' in overtime.' : '.');
   alerts.push(alert(halftime ? 'halftime' : 'cover-watch', halftime ? 'Halftime update' : 'Cover watch',
