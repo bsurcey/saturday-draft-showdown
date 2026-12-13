@@ -139,12 +139,15 @@
   transition: transform 160ms cubic-bezier(.45, 0, .8, .4), opacity 140ms ease-in, visibility 0s 160ms;
 }
 
+.invest-view #standings { scroll-margin-top: calc(55px + env(safe-area-inset-top, 0px)); }
+
 /* iOS Home Screen apps can blur content just below the portrait status bar. */
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) and (orientation: portrait) and (max-width: 600px) {
     .invest-view :is(.masthead, .sticky-balance) {
       padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
     }
+    .invest-view #standings { scroll-margin-top: calc(79px + env(safe-area-inset-top, 0px)); }
   }
 }
 

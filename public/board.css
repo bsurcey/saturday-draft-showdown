@@ -45,9 +45,8 @@ a { color: inherit; }
 .brand-logo { grid-area: 1 / 2; position: relative; display: block; width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--white); }
 .brand-logo img { position: absolute; left: 50%; top: 50%; height: 123%; width: auto; max-width: none; transform: translate(-50%, -50%); filter: grayscale(1) contrast(1.12); }
 .header-status { grid-area: 1 / 3; display: grid; justify-items: end; gap: 4px; }
+.header-start { grid-area: 1 / 1; display: flex; align-items: center; }
 .identity {
-  grid-area: 1 / 1;
-  justify-self: start;
   display: grid;
   justify-items: center;
   color: #e0e3e5;
@@ -56,7 +55,9 @@ a { color: inherit; }
   line-height: 1.2;
 }
 :is(.invest-view, .gameday-view, .statement-view) .identity { color: var(--muted); }
-.identity[hidden] ~ .header-status .header-actions { display: none; }
+.identity[hidden] + .standings-link,
+.header-start:has(.identity[hidden]) ~ .header-status .header-actions { display: none; }
+.standings-link { flex: none; }
 select {
   appearance: none; color: var(--ink); border: 1px solid var(--border); background: var(--white);
   border-radius: var(--control-radius); padding: 8px 30px 8px 10px; min-height: 40px;
