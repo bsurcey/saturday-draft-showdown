@@ -1462,10 +1462,19 @@ function openGuide() {
 for (const label of document.querySelectorAll('[data-projected-balance-label]')) {
   label.textContent = projectedBalanceLabel;
 }
-for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
+for (const button of document.querySelectorAll(':is(.panel-info, .identity)[aria-controls]')) {
   const dialog = $(button.getAttribute('aria-controls'));
   button.addEventListener('click', () => dialog.showModal());
 }
+
+document.querySelector('.standings-link').addEventListener('click', event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const standings = $('standings');
+  standings.focus({ preventScroll: true });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  standings.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth' });
+});
 
 for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
   const isOnBackdrop = event => {
