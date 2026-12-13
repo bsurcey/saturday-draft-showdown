@@ -1,10 +1,11 @@
+import { ledgerKey } from './season.mjs';
 import { getStore } from '@netlify/blobs';
 import { pairAmount, result, riskFor, stake } from './ledger.mjs';
 
 export const defaults = { matched: true, settled: true, lastChance: false, inGame: false };
 export const openAlerts = () => getStore({ name: 'fripp-alerts', consistency: 'strong' });
 export const openGames = () => getStore({ name: 'fripp-points', consistency: 'strong' });
-export const readGames = async store => Object.values(await store.get('games-v2', { type: 'json' }) ?? {});
+export const readGames = async (store, now = Date.now()) => Object.values(await store.get(await ledgerKey(store,now), { type: 'json' }) ?? {});
 export const fiveMinutes = 5 * 60_000;
 export const finalWindow = 12 * 60 * 60_000;
 

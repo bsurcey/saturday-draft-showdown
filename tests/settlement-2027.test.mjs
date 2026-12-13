@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from 'node:assert/strict';
+import {makeSeasonHandler} from '../netlify/functions/settle-poll.mjs';
+import {makeBoardHandler} from '../netlify/functions/board.mjs';
+import {phase,inSeason,cutoff,ledgerKey,originalKey,nextKey,archiveKey} from '../netlify/lib/season.mjs';
+import {readGames} from '../netlify/lib/alerts.mjs';
+test("Fripp settlement windows, acknowledgments, archive and protected reset", async t => {
+const originalFetch = global.fetch, originalNow = Date.now;
+t.after(() => {global.fetch=originalFetch; Date.now=originalNow;});
+const map=new Map();
+const store={get:async k=>map.get(k)??null,getMetadata:async k=>map.has(k)?{etag:'v'}:null,getWithMetadata:async k=>map.has(k)?{data:map.get(k),etag:'v'}:null,setJSON:async(k,d,opt)=>{if(opt.onlyIfNew&&map.has(k))return {modified:false};map.set(k,d);return {modified:true}}};
+let player='Brad',now=0;Date.now=()=>now;
+const token='11111111-1111-1111-1111-111111111111';
+const devices=()=>({get:async k=>k===token?player:token});
+const handler=makeSeasonHandler(()=>store,devices,()=>now);
+const board=makeBoardHandler(()=>store,devices);
+const request=(body,path='settle-poll?season=2027')=>new Request('https://test.app/api/'+path,{method:body?'PUT':'GET',headers:{'content-type':'application/json',origin:'https://test.app',cookie:'__Host-fripp-device='+token+'; __Host-fripp-pin='+token},body:JSON.stringify(body)});
+const api=async(body,status=200)=>{let r=await handler(request(body));const v=await r.json();assert.equal(r.status,status,JSON.stringify(v));return v};
+let prior=null;
+for(const [t,stage] of [['2026-12-13T07:00Z','announce'],['2027-02-15T07:00Z','month'],['2027-03-08T07:00Z','week']]){
+ now=Date.parse(t);assert.equal(phase(now-1),prior);assert.equal(phase(now),stage);
+ assert.equal((await api()).seen,false);await api({action:'ack',player,stage});assert.equal((await api()).seen,true);
+ player='Jeff';assert.equal((await api()).seen,false);player='Brad';prior=stage;
+}
+const reset={action:'reset',player,paid:true,confirmation:'RESET',version:'v'};
+await api(reset,409);
+assert.equal(phase(cutoff-1),'week');now=cutoff;assert.equal(phase(now),'settlement');
+const g={id:'nfl:123',league:'nfl',day:'2027-03-14',start:new Date(now-1000).toISOString(),home:{id:'1',name:'Home',abbr:'H',score:14},away:{id:'2',name:'Away',abbr:'A',score:10},state:'pre',timeKnown:true};
+assert(inSeason(g,originalKey));assert(!inSeason({...g,start:new Date(now).toISOString()},originalKey));
+const entry={game:g,picks:{Brad:'home',Jeff:'away'},line:-2,week:'2027-03-11'};
+map.set(originalKey,{[g.id]:entry});
+assert.equal((await api()).pending,1);await api(reset,409);
+entry.final={...g,state:'final'};player='Jeff';await api({...reset,player},403);player='Brad';
+await api({...reset,paid:false},409);await api({...reset,version:'old'},409);
+global.fetch=async()=>Response.json({events:[]});
+const readBoard=async()=>{const r=await board(request(undefined,'board'));assert.equal(r.status,200);return r.json()};
+assert.equal((await readBoard()).standings.find(p=>p.name==='Brad').settled,20);
+assert.equal((await api()).version,'v');
+await api(reset);await api(reset,409);assert.equal(await ledgerKey(store,now),nextKey);
+assert.equal((await readBoard()).standings.every(p=>p.settled===0),true);assert.equal((await readGames(store,now)).length,0);
+const archive=map.get(archiveKey);assert.equal(archive.transactions.length,1);assert.equal(archive.standings[0].settled,20);assert.equal(map.get(originalKey)[g.id],entry);
+});

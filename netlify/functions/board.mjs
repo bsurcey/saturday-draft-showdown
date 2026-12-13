@@ -4,7 +4,7 @@ import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, pla
 import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 
-const key = 'games-v2';
+import { ledgerKey, inSeason, phase, originalKey, cutoff, pendingCount } from '../lib/season.mjs';
 const isGameId = /^(ncaaf|ncaam|nfl|nba|ucl):\d{1,15}$/;
 const json = (value, status = 200) => Response.json(value, {
   status, headers: { 'Cache-Control': 'no-store' },
@@ -14,13 +14,13 @@ function fail(message, status) {
   return Object.assign(new Error(message), { status });
 }
 
-async function read(store) {
+async function read(store, key) {
   return await store.getWithMetadata(key, { type: 'json' }) ?? { data: {}, etag: null };
 }
 
-async function change(store, update) {
+async function change(store, key, update) {
   for (let attempt = 0; attempt < 7; attempt++) {
-    const previous = await read(store);
+    const previous = await read(store, key);
     const next = update(previous.data);
     if (next === previous.data) return next;
     const condition = previous.etag ? { onlyIfMatch: previous.etag } : { onlyIfNew: true };
@@ -49,6 +49,8 @@ async function savePick(request, store, deviceStore, now) {
     throw fail('Soccer picks are paused for now.', 409);
   }
 
+  const key = await ledgerKey(store,now);
+  if (key === originalKey && now >= cutoff) throw fail('Picks are paused until settlement is complete.',409);
   const currentWeek = weekOf(now);
   const today = dayOf(now);
   const day = body.day;
@@ -64,7 +66,7 @@ async function savePick(request, store, deviceStore, now) {
   const eventId = total ? body.id.slice(0, -6) : body.id;
   const event = feed.find(item => item.id === eventId && item.day === day);
   const game = total && event ? totalMarket(event) : event;
-  if (!game || !game.timeKnown || game.state !== 'pre' || Date.parse(game.start) <= Date.now()) {
+  if (!game || !inSeason(game,key) || !game.timeKnown || game.state !== 'pre' || Date.parse(game.start) <= Date.now()) {
     throw fail('Picks are closed for this matchup.', 409);
   }
   const displayGame = alignGame(game, { home: { id: body.home }, away: { id: body.away } });
@@ -72,8 +74,8 @@ async function savePick(request, store, deviceStore, now) {
     throw fail('The matchup changed. Check the board and pick again.', 409);
   }
 
-  await change(store, data => {
-    if (Date.parse(game.start) <= Date.now()) throw fail('This game has started.', 409);
+  await change(store, key, data => {
+    if ((key === originalKey && Date.now() >= cutoff) || Date.parse(game.start) <= Date.now()) throw fail('This game has started.', 409);
     const saved = data[game.id];
     if (saved?.final) throw fail('Picks are closed for this matchup.', 409);
     const existing = saved && Object.keys(saved.picks).length && (!soccer || saved.risks) ? saved : null;
@@ -117,6 +119,7 @@ async function savePick(request, store, deviceStore, now) {
 }
 
 async function readBoard(request, store, now) {
+  const key = await ledgerKey(store,now);
   const currentWeek = weekOf(now);
   const today = dayOf(now);
   const displayDay = slateDay(now);
@@ -131,16 +134,16 @@ async function readBoard(request, store, now) {
   for (let day = firstFeedDay; day <= lastFeedDay; day = shiftDay(day, 1)) {
     for (const league of Object.keys(leagues)) todayFeeds.push({ day, league });
   }
-  let previous = await read(store);
+  let previous = await read(store, key);
   const obsoleteSoccerIds = Object.entries(previous.data)
     .filter(([id, entry]) => id.startsWith('ucl:') && !entry.risks).map(([id]) => id);
   if (obsoleteSoccerIds.length) {
-    await change(store, data => {
+    await change(store, key, data => {
       const next = { ...data };
       for (const id of obsoleteSoccerIds) delete next[id];
       return next;
     });
-    previous = await read(store);
+    previous = await read(store, key);
   }
   const feeds = await Promise.allSettled(todayFeeds.map(({ league, day }) => scoreboard(league, day, today)));
 
@@ -166,7 +169,7 @@ async function readBoard(request, store, now) {
     return game && (game.state === 'final' || game.state === 'void') && result(game, entry.line)
       ? [[game.id, game]] : [];
   });
-  const data = finals.length ? await change(store, latest => {
+  const data = finals.length ? await change(store, key, latest => {
     const next = { ...latest };
     let modified = false;
     for (const [id, final] of finals) {
@@ -188,7 +191,7 @@ async function readBoard(request, store, now) {
     pickedNbaByDay.get(day).add(id);
   }
   const candidates = week === currentWeek ? [...feedGames.values()]
-    .filter(game => !game.isTotal && game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
+    .filter(game => !game.isTotal && inSeason(game,key) && game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
   const netRanks = await basketballNetRankings(candidates);
   // Keep the stricter slate until every other-sport feed has confirmed a quiet day.
   const incompleteSportsDays = todayFeeds.filter(({ league }, index) =>
@@ -251,6 +254,8 @@ async function readBoard(request, store, now) {
     .map(item => item.league))];
   const transactions = transactionHistory(entries, feedGames);
   return json({
+    season: key === originalKey ? phase(now) : 'archived',
+    pendingSettlement: now >= cutoff && key === originalKey ? pendingCount(entries) : 0,
     week, currentWeek, today, displayDay, history, games, totals, players, stake, errors, updatedAt: new Date().toISOString(),
     groupStats: groupStats(entries, feedGames),
     offshoreNotes: offshoreNotes(transactions, entries),

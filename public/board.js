@@ -1,5 +1,5 @@
 import { setAlertsAvailable } from './alerts.js?v=2';
-import { readSettlePoll, requireSettleVote } from './settle-poll.js?v=3';
+import { updateSeason } from './settle-poll.js?v=4';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
 const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀', ucl: '⚽' };
@@ -583,7 +583,7 @@ function renderSoccerGame(game) {
   const picked = game.picks?.[player];
   const risks = game.outcomeMarket?.risks;
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
-    && board.currentWeek === board.week;
+    && board.season !== 'settlement' && board.currentWeek === board.week;
   const editable = !!player && open && game.bettingEnabled !== false && risks
     && ['home', 'draw', 'away'].every(side => Number.isFinite(risks[side]));
   const scoresValid = [game.home.score, game.away.score].every(Number.isFinite);
@@ -723,7 +723,7 @@ function renderGame(game) {
 function renderMarket(game) {
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
-    && board.currentWeek === board.week;
+    && board.season !== 'settlement' && board.currentWeek === board.week;
   const editable = !!player && open && game.homeLine !== null;
   const opponents = opponentCount(game.picks, player);
   const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
@@ -1207,7 +1207,12 @@ async function load() {
         : refreshHistory ? '/api/board?view=history' : '/api/board';
       const next = await readResponse(await fetch(url, { cache: 'no-store' }));
       next.games.push(...(next.totals ?? []));
+      if (board && board.season !== 'archived' && next.season === 'archived') {
+        location.reload();
+        return;
+      }
       board = next;
+      updateSeason(next,player);
       loadError = '';
       render();
       if (next.transactions && historyPanel.open && openHistoryRequest === historyRequest) {
@@ -1251,10 +1256,7 @@ function scrollToReminderGame() {
 window.addEventListener('hashchange', scrollToReminderGame);
 
 async function showBoard(name, showGuide = false) {
-  const poll = await readSettlePoll();
   if (playerDialog.open) playerDialog.close();
-  if (poll?.active) await requireSettleVote(poll);
-  $('settle-poll-link').hidden = !poll?.active;
   player = name;
   $('player-name').textContent = name;
   $('identity').hidden = false;

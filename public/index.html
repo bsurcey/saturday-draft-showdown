@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=133"></script>
+  <script type="module" src="/board.js?v=134"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     .game-grid.stacked-games{align-items:stretch;align-content:start}
@@ -65,6 +65,22 @@
     .total-heading{margin:0 12px;padding:10px 0 8px;border-top:1px solid var(--surface-border,var(--border));display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.8rem}
     .game:has(.total-heading) .game-bottom{margin-top:0}
     .game-grid:not(.stacked-games):has(.total-heading){align-items:start}
+    #settle-poll{width:min(450px,calc(100% - 32px));background:var(--white)}
+    #settle-poll .guide-content{padding:clamp(20px,5vw,30px);line-height:1.45}
+    #settle-poll h2{font-weight:500;font-size:1rem;letter-spacing:0;margin:0}
+    #season-date{font-variant-numeric:proportional-nums;font-size:clamp(3.4rem,15vw,5.6rem);font-weight:300;letter-spacing:-.055em;line-height:1.1;margin:5px 0 20px}
+    #season-copy p,#season-status:not(:empty){margin:14px 0;text-wrap:pretty}
+    #season-copy .season-balance{border-block:1px solid var(--border);padding:12px 0;margin:16px 0}
+    #season-copy .season-amount{font-size:2.6rem;line-height:1.15;font-weight:300;letter-spacing:-.03em}
+    #settle-poll .primary{width:100%;margin-top:12px}
+    #season-copy details{border-top:1px solid var(--border);padding:12px 0}
+    #season-copy summary{cursor:pointer;font-weight:600}
+    #season-copy .archive-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:.9rem}
+    #season-copy .archive-row strong{white-space:nowrap}
+    #season-copy select,#season-copy input[type=text]{display:block;width:100%;padding:10px;margin:10px 0;border:1px solid var(--border);border-radius:10px;background:var(--paper);color:var(--ink)}
+    #season-copy input[type=checkbox]{accent-color:var(--bright)}
+    #season-status,#season-banner{font-size:.9rem;color:var(--muted)}
+    #season-banner{margin:12px 0}
   </style>
 </head>
 <body>
@@ -74,7 +90,7 @@
         <button class="brand-logo refresh-site" type="button" aria-label="Refresh site" title="Refresh site"><img src="/fripp-logo.webp" alt=""></button>
         <div>
           <a class="brand" href="/" aria-label="Fripp Island Offshore home">Fripp Island Offshore</a>
-          <p class="season-note">We’ll announce the settle-up date.</p>
+          <p class="season-note">2026–27 season</p>
         </div>
       </div>
       <div class="header-status">
@@ -83,7 +99,7 @@
           <button type="button" class="header-icon alerts-bell" id="alerts-bell" aria-label="Alerts" aria-haspopup="dialog" hidden>
             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
           </button>
-          <a class="header-icon" id="guide-link" href="/how-to-play.html?v=totals2" aria-label="How to play" aria-haspopup="dialog" aria-controls="guide-dialog" title="How to play">
+          <a class="header-icon" id="guide-link" href="/how-to-play.html?v=season1" aria-label="How to play" aria-haspopup="dialog" aria-controls="guide-dialog" title="How to play">
             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10.8" fill="none" stroke="currentColor" stroke-width="2.1"/>
               <path d="M9 8.9a3 3 0 1 1 4.8 2.4c-1.2.9-1.8 1.4-1.8 2.7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
@@ -121,20 +137,12 @@
     </form>
   </dialog>
   <dialog class="guide-dialog" id="settle-poll" aria-labelledby="settle-poll-title">
-    <div class="guide-heading">
-      <h2 id="settle-poll-title">When should we settle up?</h2>
-      <button type="button" class="guide-close" id="settle-poll-close" aria-label="Close the settle-up poll" hidden>×</button>
-    </div>
     <div class="guide-content">
-      <form id="settle-poll-form" hidden>
-        <p id="settle-poll-intro">Pick the date you’d prefer.</p>
-        <fieldset id="settle-poll-choices" aria-label="Settle-up dates"></fieldset>
-        <div class="settle-poll-actions">
-          <button class="primary" id="settle-poll-submit" type="submit">Submit vote</button>
-          <span id="settle-poll-turnout"></span>
-        </div>
-      </form>
-      <p id="settle-poll-status" role="status"></p>
+      <h2 id="settle-poll-title">Settle Up Day</h2>
+      <div id="season-date">March 15</div>
+      <div id="season-copy"></div>
+      <div id="season-status" role="status"></div>
+      <button type="button" class="primary" id="season-close" autofocus>Got it</button>
     </div>
   </dialog>
   <dialog class="guide-dialog alerts-dialog" id="alerts-dialog" aria-labelledby="alerts-title">
@@ -166,7 +174,7 @@
     </div>
     <div class="guide-content how-to-play" id="guide-content">
       <p id="guide-status" role="status"></p>
-      <a class="help-link" id="guide-fallback" href="/how-to-play.html?v=totals2" hidden>Open the guide</a>
+      <a class="help-link" id="guide-fallback" href="/how-to-play.html?v=season1" hidden>Open the guide</a>
     </div>
   </dialog>
   <dialog class="guide-dialog soccer-help-dialog" id="soccer-help-dialog" aria-labelledby="soccer-help-title">
@@ -260,9 +268,9 @@
     </div>
     <dl class="guide-content panel-help-content">
       <dt>Who pays whom</dt>
-      <dd>This shows how the group could settle today based on completed bets. It combines everyone’s balances to keep the number of payments down, so you might pay someone you never bet against.</dd>
+      <dd>Brad collects the final amounts owed and pays the winners.</dd>
       <dt>When we pay</dt>
-      <dd>We’ll settle up after the last game that starts on Dec. 31 is final. Fripp shows the amounts, and the group handles payments separately.</dd>
+      <dd>Settle Up Day is Monday, March 15, 2027. All games starting through March 14 Eastern count, even if they finish after midnight.</dd>
     </dl>
   </dialog>
   <main id="board-content" hidden>
@@ -302,6 +310,7 @@
     </section>
 
     <div class="ledger-section">
+      <p id="season-banner" hidden></p>
       <p id="notice" role="status" hidden></p>
       <section class="board-panel" aria-labelledby="balances-heading">
         <div class="board-panel-heading panel-heading-with-info">
@@ -529,7 +538,8 @@
           </details>
           <details>
             <summary>Do balances reset each week? When do we actually pay?</summary>
-            <p>Balances carry forward each week. The season includes games that start on Dec. 31. We’ll settle up after the last of those games is final.</p>
+            <p>Balances carry forward until <strong>Settle Up Day, Monday, March 15, 2027</strong>. That’s the day after Selection Sunday, between conference tournaments and March Madness. Games that start through March 14 Eastern count, even if they finish after midnight.</p>
+            <p>New picks pause while the last bets settle and payments are made. Once Brad confirms everyone has paid and winners have received their money, the season is archived and everyone starts at $0. Open the season archive at the bottom of the board to revisit the standings and your history.</p>
           </details>
           <details>
             <summary>What if a pick, score, or balance looks wrong?</summary>
@@ -549,7 +559,7 @@
     </div>
   </div>
   <footer id="board-footer" hidden>
-    <button type="button" class="settle-poll-link" id="settle-poll-link" hidden>Settle-up poll</button>
+    <button type="button" class="settle-poll-link" id="settle-poll-link" hidden>Settle Up Day</button>
     <a class="draft-archive-link" href="/draft-archive.html">Original Fripp football tracker</a>
     <a class="statement-classic" href="/?view=classic">Fripp Classic</a>
     <a href="sms:+16128899979">Text Brad about an issue</a>

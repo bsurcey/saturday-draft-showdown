@@ -1,3 +1,4 @@
+import { ledgerKey, inSeason } from '../lib/season.mjs';
 import webPush from 'web-push';
 import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
@@ -174,18 +175,20 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     return record && (!liveOnly || record.preferences.inGame) && { ...record, key };
   }))).filter(Boolean);
   if (!devices.length) return;
-  const entries = (await readGames(gamesStore)).filter(({ game, picks }) =>
+  const entries = (await readGames(gamesStore, now)).filter(({ game, picks }) =>
     Object.keys(picks).length && Date.parse(game.start) >= now - finalWindow);
   const day = dayOf(now);
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
   const reminderDevices = liveOnly ? [] : devices.filter(device => device.preferences.lastChance);
-  const [current, slate] = await Promise.all([
+  const [current, allGames] = await Promise.all([
     currentGames(entries, devices, now, store, liveOnly),
     reminderDevices.length ? reminderGames(entries, day).catch(error => {
       console.warn('Pick reminder slate unavailable:', error.name);
       return [];
     }) : [],
   ]);
+  const seasonKey = await ledgerKey(gamesStore,now);
+  const slate = allGames.filter(game => inSeason(game,seasonKey));
   const windows = Map.groupBy(slate, game => pickReminderWindow(game, weekday));
   const jobs = [];
   for (const device of devices) {

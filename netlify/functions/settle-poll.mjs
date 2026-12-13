@@ -1,65 +1,56 @@
 import { getStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
-import { players } from '../lib/ledger.mjs';
+import { archiveKey, originalKey, phase, pendingCount, snapshot } from '../lib/season.mjs';
 
-const options = [
-  { date: '2027-01-28', label: 'Thursday, Jan. 28, 2027', description: 'After the college football championship, before the NFL title games.' },
-  { date: '2027-02-19', label: 'Friday, Feb. 19, 2027', description: 'After the Super Bowl, during the NBA All-Star break.' },
-  { date: '2027-03-15', label: 'Monday, March 15, 2027', description: 'Bracket day, after Selection Sunday.' },
-  { date: '2027-06-20', label: 'Sunday, June 20, 2027', description: 'Target date around the end of the NBA Finals.' },
-];
-const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const json = (body, status = 200) => Response.json(body, {status, headers:{'Cache-Control':'no-store'}});
+const error = (message, status = 409) => json({error:message},status);
 
-function results(votes, player, eligiblePlayers) {
-  const choices = options.map(option => ({
-    ...option,
-    voteCount: eligiblePlayers.filter(name => votes[name] === option.date).length,
-  }));
-  return {
-    active: true,
-    vote: votes[player] ?? null,
-    options: choices,
-    votesCast: choices.reduce((total, choice) => total + choice.voteCount, 0),
-    eligibleVoters: eligiblePlayers.length,
-  };
-}
-
-export function makeSettlePollHandler(openPoll = () => getStore({ name: 'fripp-polls', consistency: 'strong' }),
-  openDeviceStore = openDevices, pilotPlayer = null) {
-  const key = pilotPlayer ? 'settle-up-2027-pilot/' + pilotPlayer : 'settle-up-2027';
-  const eligiblePlayers = pilotPlayer ? [pilotPlayer] : players;
+export function makeSeasonHandler(openStore = () => getStore({ name:'fripp-points', consistency:'strong' }),
+  devices = openDevices, clock = Date.now) {
   return async request => {
-    const { method, headers } = request;
-    if (!['GET', 'PUT'].includes(method)) return json({ error: 'Method not allowed.' }, 405);
-    if (method === 'PUT' && headers.get('origin') !== new URL(request.url).origin) {
-      return json({ error: 'Open the poll in Fripp to vote.' }, 403);
-    }
+    const url = new URL(request.url);
+    const method = request.method;
+    if (!['GET','PUT'].includes(method)) return error('Method not allowed.',405);
+    if (method === 'PUT' && (request.headers.get('origin') !== url.origin ||
+      !request.headers.get('content-type')?.startsWith('application/json'))) return error('Open Fripp to continue.',403);
     try {
-      const player = await devicePlayer(openDeviceStore(), request);
-      if (!player) return json({ error: 'Sign in to see the settle-up poll.' }, 401);
-      if (pilotPlayer && player !== pilotPlayer) {
-        return method === 'GET' ? json({ active: false }) : json({ error: 'The settle-up poll is not open for your account.' }, 403);
+      const player = await devicePlayer(devices(),request);
+      if (!player) return error('Sign in to view the season.',401);
+      // Existing clients should stop requiring a vote. Leave the poll records intact.
+      if (!url.searchParams.has('season')) return method === 'GET' ? json({active:false}) : error('Voting has closed.');
+      const now = clock();
+      const stage = phase(now);
+      const store = openStore();
+      const ack = 'notices/2026-27/' + player + '/' + stage;
+      if (method === 'GET') {
+        if (url.searchParams.has('archive')) {
+          const archive = await store.get(archiveKey,{type:'json'});
+          return archive ? json(archive) : error('No archived season yet.',404);
+        }
+        if (stage !== 'settlement') return json({player,stage,seen:!stage || Boolean(await store.get(ack))});
+        if (await store.getMetadata(archiveKey)) return json({player,stage:'archived'});
+        const current = await store.getWithMetadata(originalKey,{type:'json'});
+        const pending = pendingCount(Object.values(current?.data ?? {}));
+        return json({player,stage,pending,...(player === 'Brad' && !pending && current && {version:current.etag})});
       }
-      const store = openPoll();
-      if (method === 'GET') return json(results(await store.get(key, { type: 'json' }) ?? {}, player, eligiblePlayers));
-
-      const body = await request.json().catch(() => null);
-      const date = body?.date;
-      if (!options.some(option => option.date === date)) return json({ error: 'Choose one of the listed dates.' }, 400);
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const current = await store.getWithMetadata(key, { type: 'json' });
-        if (current?.data[player] === date) return json(results(current.data, player, eligiblePlayers));
-        const votes = { ...current?.data, [player]: date };
-        const condition = current ? { onlyIfMatch: current.etag } : { onlyIfNew: true };
-        const saved = await store.setJSON(key, votes, condition);
-        if (saved.modified) return json(results(votes, player, eligiblePlayers));
+      const body = await request.json().catch(()=>null);
+      if (body?.player !== player) return error('Sign in again to continue.',403);
+      if (body.action === 'ack' && stage && stage !== 'settlement' && body.stage === stage) {
+        await store.setJSON(ack,{seenAt:new Date(now).toISOString()},{onlyIfNew:true});
+        return json({saved:true});
       }
-      return json({ error: 'The poll changed while you were voting. Please try again.' }, 409);
-    } catch (error) {
-      console.error('Settle-up poll:', error);
-      return json({ error: 'The poll is temporarily unavailable. Please try again.' }, 503);
+      if (body.action !== 'reset' || player !== 'Brad') return error('Only Brad can reset the season.',403);
+      if (stage !== 'settlement' || body.paid !== true || body.confirmation !== 'RESET') return error('Confirm settlement first.');
+      const current = await store.getWithMetadata(originalKey,{type:'json'});
+      if (!current?.etag || current.etag !== body.version) return error('Balances changed. Refresh and check them again.');
+      if (pendingCount(Object.values(current.data))) return error('Wait for all matched bets to settle.');
+      const archive = snapshot(current.data,now);
+      if (archive.standings.reduce((sum,row)=>sum+Math.round(row.settled*100),0)!==0) return error('Balances need review.');
+      const saved = await store.setJSON(archiveKey,archive,{onlyIfNew:true});
+      return saved.modified ? json({saved:true}) : error('This season is already archived. Refresh Fripp.');
+    } catch {
+      return error('Could not update the season. Please try again.',503);
     }
   };
 }
-
-export default makeSettlePollHandler();
+export default makeSeasonHandler();
