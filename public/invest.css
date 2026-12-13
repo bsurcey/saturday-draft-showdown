@@ -407,7 +407,7 @@
   .invest-view main { --game-card-gap: 10px; }
   .invest-view .statement-summary {
     position: relative;
-    --balance-chart-start: calc((100% + var(--game-card-gap)) / 2);
+    --balance-chart-start: min(calc((100% + var(--game-card-gap)) / 2), var(--balance-chart-fit-start, 100%));
   }
   .invest-view .statement-summary:has(.balance-history-chart:not([hidden])) .statement-totals {
     max-inline-size: calc(var(--balance-chart-start) - var(--game-card-gap));

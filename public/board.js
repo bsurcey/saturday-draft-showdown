@@ -380,6 +380,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
 function fitBalanceAmount(amount) {
   const value = amount.parentElement;
   value.style.removeProperty('font-size');
+  balanceSummary.style.removeProperty('--balance-chart-fit-start');
   if (balanceHistoryChart.hidden) return;
 
   const context = balanceHistoryChart.getContext('2d');
@@ -389,11 +390,18 @@ function fitBalanceAmount(amount) {
   const gap = context.measureText('hold').width;
   const bounds = amount.getBoundingClientRect();
   const available = balanceHistoryChart.getBoundingClientRect().left - bounds.left - gap;
-  if (available <= 0 || bounds.width <= available) return;
+  if (available > 0 && bounds.width > available) {
+    const fullSize = parseFloat(getComputedStyle(value).fontSize);
+    const fittedSize = Math.floor(fullSize * (available - .25) / bounds.width * 10) / 10;
+    value.style.fontSize = fittedSize + 'px';
+  }
 
-  const fullSize = parseFloat(getComputedStyle(value).fontSize);
-  const fittedSize = Math.floor(fullSize * (available - .25) / bounds.width * 10) / 10;
-  value.style.fontSize = fittedSize + 'px';
+  const title = balanceSummary.querySelector('.balance-chart-top');
+  const caption = balanceSummary.querySelector('.statement-live:not([hidden]) .balance-chart-anchor');
+  const contentRight = Math.max(amount.getBoundingClientRect().right, title.getBoundingClientRect().left,
+    caption?.getBoundingClientRect().left ?? bounds.left);
+  const chartStart = contentRight - balanceSummary.getBoundingClientRect().left + gap;
+  balanceSummary.style.setProperty('--balance-chart-fit-start', chartStart + 'px');
 }
 
 function drawBalanceHistoryChart() {
