@@ -704,11 +704,18 @@ function renderSoccerGame(game) {
 
 function fitPostseason(label) {
   const full = label.title;
-  const short = full.replace(/^.*?\b(Rose|Sugar|Orange|Cotton|Peach|Fiesta|Pinstripe|Fenway|Citrus|Alamo|Gator|Holiday|Liberty|Sun|Las Vegas|Pop-Tarts|Independence|Music City|ReliaQuest|Texas|Arizona|Birmingham|New Orleans|Hawaii|New Mexico|Military|Boca Raton|Gasparilla|First Responder|Armed Forces|Frisco|Duke's Mayo) Bowl\b.*/i, '$1 Bowl')
-    .replace('Conference', 'Conf.').replace('Championship', 'Champ.').replace('Divisional Round','Divisional');
   const name = label.lastElementChild;
   name.textContent = full;
-  if (label.scrollWidth > label.clientWidth) name.textContent = short;
+  if (label.scrollWidth <= label.clientWidth) return;
+
+  const withoutSponsor = full.replace(/^Old Dominion Freight Line\s+/i, '')
+    .replace(/^.*?\b(?=(?:Rose|Sugar|Orange|Cotton|Peach|Fiesta|Pinstripe|Fenway|Citrus|Alamo|Gator|Holiday|Liberty|Sun|Las Vegas|Pop-Tarts|Independence|Music City|ReliaQuest|Texas|Arizona|Birmingham|New Orleans|Hawaii|New Mexico|Military|Boca Raton|Gasparilla|First Responder|Armed Forces|Frisco|Duke's Mayo) Bowl\b)/i, '');
+  name.textContent = withoutSponsor;
+  if (label.scrollWidth <= label.clientWidth) return;
+
+  const short = withoutSponsor.replace('Conference', 'Conf.').replace('Championship', 'Champ.')
+    .replace('Divisional Round', 'Divisional');
+  name.textContent = short;
   if (label.scrollWidth > label.clientWidth) name.textContent = short.split(' · ')[0]
     .replace(/\b(\w)[\w'-]* (?=.+ Bowl)/g, '$1. ');
 }
