@@ -283,17 +283,32 @@ const nflKickoffTime = new Intl.DateTimeFormat('en-US', {
 const nflNightDays = new Set(['Sun', 'Mon', 'Thu']);
 
 export function selectTotals(games) {
+  const best = new Map();
   for (const game of games) {
     if (game.league === 'ncaaf' || game.league === 'ncaam') {
       game.offerTotal = Boolean(game.isCollegeFootballPlayoff)
-        || [game.home.id, game.away.id].includes(tennesseeTeamId);
+        || [game.home.id, game.away.id].includes(tennesseeTeamId)
+        || isProtectedRivalry(game)
+        || [game.home, game.away].every(team => team.rank >= 1 && team.rank <= 20);
     }
-    if (game.league === 'nfl' && game.timeKnown) {
-      const { weekday, hour } = Object.fromEntries(nflKickoffTime.formatToParts(new Date(game.start))
-        .map(({ type, value }) => [type, value]));
-      game.offerTotal = nflNightDays.has(weekday) && Number(hour) >= 18;
-    }
+    if (game.league !== 'nfl' || !game.timeKnown) continue;
+    const { weekday, hour } = Object.fromEntries(nflKickoffTime.formatToParts(new Date(game.start))
+      .map(({ type, value }) => [type, value]));
+    const kickoffHour = Number(hour);
+    game.offerTotal = nflNightDays.has(weekday) && kickoffHour >= 18;
+
+    // Rank the marquee game in each eligible window independently of automatic totals.
+    // Keep started games in the ranking so a window does not offer a second marquee total.
+    if (weekday !== 'Sun' && kickoffHour < 19) continue;
+    const teams = [game.away, game.home];
+    const featured = game.day === '2026-12-13' && teams.map(team => team.abbr).sort().join('/') === 'CIN/KC';
+    const records = teams.map(team => (team.record ?? '').split('-').map(Number));
+    if (!featured && !records.every(([wins, losses]) => wins > losses)) continue;
+    const key = game.day + (kickoffHour < 16 ? ':early' : kickoffHour < 19 ? ':late' : ':night');
+    const score = featured ? 100 : records[0][0] + records[1][0];
+    if (!best.has(key) || best.get(key).score < score) best.set(key, { game, score });
   }
+  for (const { game } of best.values()) game.offerTotal = true;
   return games;
 }
 
