@@ -5,7 +5,8 @@ const date = byId('season-date');
 const copy = byId('season-copy');
 const status = byId('season-status');
 const close = byId('season-close');
-const link = byId('settle-poll-link');
+const settlementLink = byId('season-settlement-link');
+const archiveLink = byId('season-archive-link');
 const banner = byId('season-banner');
 const endpoint = '/api/settle-poll?season=2027';
 const titles = {announce:'Settle Up Day', month:'One month to settle up', week:'One week to settle up', settlement:'Settle Up Day'};
@@ -153,7 +154,7 @@ async function open(manual = false) {
     if (manual) banner.hidden = false;
   } finally {busy=false;}
 }
-link.onclick = () => open(true);
+settlementLink.onclick = archiveLink.onclick = () => open(true);
 close.onclick = async () => {
   if (busy) return;
   if (acknowledging) {
@@ -180,10 +181,9 @@ export function updateSeason(board,player) {
   const id = player + '/' + stage;
   if (current?.id !== id && dialog.open && !busy) dialog.close();
   current = {id,player,stage,balance:board.standings.find(row=>row.name===player)?.settled ?? 0};
-  link.hidden = !stage;
-  link.textContent = stage === 'archived' ? '2026–27 season archive' : 'Settle Up Day';
-  banner.hidden = stage !== 'settlement';
+  archiveLink.hidden = stage !== 'archived';
+  settlementLink.hidden = banner.hidden = stage !== 'settlement';
   if (!banner.hidden) banner.textContent = board.pendingSettlement ? 'Picks paused. Waiting for the last bets to settle.' :
-    'Season closed. Balances are frozen until everyone is paid.' + (player==='Brad' ? ' Open Settle Up Day below to start the next season.' : '');
+    'Season closed. Balances are frozen until everyone is paid.' + (player==='Brad' ? ' Open the settlement details to start the next season.' : '');
   open();
 }

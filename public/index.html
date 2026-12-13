@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=154"></script>
+  <script type="module" src="/board.js?v=155"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -121,6 +121,7 @@
     #season-copy input[type=checkbox]{accent-color:var(--bright)}
     #season-status,#season-banner{font-size:.9rem;color:var(--muted)}
     #season-banner{margin:12px 0}
+    #season-settlement-link{margin-bottom:12px}
   </style>
 </head>
 <body>
@@ -354,6 +355,7 @@
 
     <div class="ledger-section">
       <p id="season-banner" hidden></p>
+      <button type="button" class="settle-poll-link" id="season-settlement-link" hidden>View settlement</button>
       <p id="notice" role="status" hidden></p>
       <section class="board-panel" aria-labelledby="balances-heading">
         <div class="board-panel-heading panel-heading-with-info">
@@ -609,7 +611,7 @@
     </div>
   </div>
   <footer id="board-footer" hidden>
-    <button type="button" class="settle-poll-link" id="settle-poll-link" hidden>Settle Up Day</button>
+    <button type="button" class="settle-poll-link" id="season-archive-link" hidden>2026–27 season archive</button>
     <a class="draft-archive-link" href="/draft-archive.html">Original Fripp football tracker</a>
     <a class="statement-classic" href="/?view=classic">Fripp Classic</a>
     <a href="sms:+16128899979">Text Brad about an issue</a>
