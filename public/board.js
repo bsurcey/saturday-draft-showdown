@@ -3,6 +3,20 @@ import { updateSeason } from './settle-poll.js?v=4';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
 const sportEmojis = { ncaaf: '🏈', ncaam: '🏀', nfl: '🏈', nba: '🏀', ucl: '⚽' };
+// Google Material Symbols Rounded, weight 300. See licenses/material-symbols.txt.
+const sportIconPaths = {
+  basketball: 'M161 -510H288Q283 -553 264.0 -591.5Q245 -630 215 -659Q193 -627 179.0 -589.5Q165 -552 161 -510ZM672 -510H799Q795 -551 781.0 -588.5Q767 -626 745 -658Q714 -629 695.5 -591.0Q677 -553 672 -510ZM215 -302Q245 -331 264.0 -369.0Q283 -407 288 -450H161Q165 -408 179.0 -371.0Q193 -334 215 -302ZM745 -302Q767 -334 781.0 -371.5Q795 -409 799 -450H672Q677 -407 695.5 -369.0Q714 -331 745 -302ZM349 -510H450V-799Q392 -793 341.5 -769.0Q291 -745 253 -705Q293 -666 318.0 -616.5Q343 -567 349 -510ZM510 -510H611Q617 -567 642.0 -617.0Q667 -667 707 -705Q669 -745 618.5 -769.0Q568 -793 510 -799ZM450 -161V-450H349Q343 -392 318.0 -343.0Q293 -294 253 -256Q291 -216 341.0 -191.5Q391 -167 450 -161ZM510 -161Q568 -167 618.5 -191.0Q669 -215 707 -255Q667 -293 642.0 -342.5Q617 -392 611 -450H510ZM480 -480Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480.0 -480.0Q480 -480 480 -480ZM480 -100Q401 -100 332.0 -130.0Q263 -160 211.5 -211.5Q160 -263 130.0 -332.0Q100 -401 100.0 -480.0Q100 -559 130.0 -628.0Q160 -697 211.5 -748.5Q263 -800 332.0 -830.0Q401 -860 480 -860Q559 -860 628.0 -830.0Q697 -800 748.5 -748.5Q800 -697 830.0 -628.0Q860 -559 860.0 -480.0Q860 -401 830.0 -332.0Q800 -263 748.5 -211.5Q697 -160 628.0 -130.0Q559 -100 480 -100Z',
+  football: 'M480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480ZM376 -204 204 -376Q199 -337 200.0 -290.0Q201 -243 208 -210Q233 -202 285.5 -200.5Q338 -199 376 -204ZM448 -216Q507 -227 558.5 -252.5Q610 -278 646 -314Q681 -349 706.0 -399.5Q731 -450 744 -510L510 -744Q453 -732 402.5 -706.0Q352 -680 317 -645Q282 -610 256.0 -559.5Q230 -509 216 -448ZM756 -582Q762 -623 760.5 -670.5Q759 -718 752 -750Q727 -758 674.5 -760.0Q622 -762 584 -756ZM313 -140Q261 -140 216.0 -147.5Q171 -155 162 -164Q154 -173 147.0 -217.0Q140 -261 140 -312Q140 -428 174.5 -526.0Q209 -624 273 -687Q336 -751 435.5 -785.5Q535 -820 651 -820Q703 -820 744.5 -813.0Q786 -806 796 -797Q806 -787 813.0 -744.0Q820 -701 820 -647Q820 -532 785.5 -433.5Q751 -335 688 -272Q626 -210 527.0 -175.0Q428 -140 313 -140ZM375 -417 543 -585Q551 -593 563.5 -593.5Q576 -594 585.0 -585.0Q594 -576 594.0 -564.0Q594 -552 585 -543L417 -375Q409 -367 396.5 -366.5Q384 -366 375.0 -375.0Q366 -384 366.0 -396.0Q366 -408 375 -417Z',
+  soccer: 'M480 -100Q401 -100 332.0 -130.0Q263 -160 211.5 -211.5Q160 -263 130.0 -332.0Q100 -401 100.0 -480.0Q100 -559 130.0 -628.0Q160 -697 211.5 -748.5Q263 -800 332.0 -830.0Q401 -860 480 -860Q559 -860 628.0 -830.0Q697 -800 748.5 -748.5Q800 -697 830.0 -628.0Q860 -559 860.0 -480.0Q860 -401 830.0 -332.0Q800 -263 748.5 -211.5Q697 -160 628.0 -130.0Q559 -100 480 -100ZM673 -568 735 -589 752 -650Q720 -700 673.0 -735.5Q626 -771 569 -788L510 -746V-683ZM287 -568 450 -683V-746L391 -788Q334 -771 287.0 -735.5Q240 -700 208 -650L226 -589ZM240 -269 294 -274 329 -333 270 -510 206 -532 160 -499Q160 -431 177.5 -376.0Q195 -321 240 -269ZM584 -177 615 -244 584 -295H376L346 -244L377 -177Q402 -168 428.0 -164.0Q454 -160 480.0 -160.0Q506 -160 532.0 -164.0Q558 -168 584 -177ZM386 -355H575L632 -524L480 -630L329 -524ZM720 -269Q765 -321 782.5 -376.0Q800 -431 800 -499L755 -530L690 -511L631 -333L666 -274Z',
+};
+const leagueSports = { ncaaf: 'football', ncaam: 'basketball', nfl: 'football', nba: 'basketball', ucl: 'soccer' };
+
+function sportIcon(league) {
+  const path = sportIconPaths[leagueSports[league]];
+  return path ? '<svg class="game-sport-icon" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor">'
+    + '<path d="' + path + '"/></svg>' : '';
+}
+
 const historyLabels = { ncaaf: 'CFB', ncaam: 'CBB', nfl: 'NFL', nba: 'NBA', ucl: 'UCL' };
 const $ = (id) => document.getElementById(id);
 const nameInput = $('player');
@@ -686,7 +700,7 @@ function renderSoccerGame(game) {
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '';
   return '<article class="game soccer-game" id="pick-' + text(game.id) + '">'
     + '<div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
-    + '<strong class="game-league"><span class="game-sport-emoji" aria-hidden="true">⚽</span>Champions League</strong>'
+    + '<strong class="game-league">' + sportIcon(game.league) + 'Champions League</strong>'
     + '<span class="game-timing">' + timing + '</span></div>'
     + '<div class="soccer-content">'
     + '<div class="soccer-teams">'
@@ -746,8 +760,8 @@ function renderGame(game) {
   const total = board.totals?.find(item => item.eventId === game.id && belongsOnActiveBoard(item));
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league' + (game.postseason ? ' postseason" title="' + text(game.postseason) : '')
-    + '"><span class="game-sport-emoji" aria-hidden="true">' + sportEmojis[game.league]
-    + '</span><span>' + text(game.postseason || labels[game.league]) + '</span></strong>'
+    + '">' + sportIcon(game.league)
+    + '<span>' + text(game.postseason || labels[game.league]) + '</span></strong>'
     + '<span class="game-timing">' + timing + '</span></div>'
     + renderMarket(game) + (total ? renderMarket(total) : '') + '</article>';
 }
