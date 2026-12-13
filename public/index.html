@@ -52,11 +52,51 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=146"></script>
+  <script type="module" src="/board.js?v=147"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
-    .game-grid.stacked-games{align-items:stretch;align-content:start}
-    .stacked-games > .game:has(.total-heading) .game-bottom{margin-top:auto}
+    @media (width > 600px) {
+      .game-grid.stacked-games { align-items: stretch; align-content: start; }
+      .stacked-games > .game { grid-area: var(--game-grid-area, auto); }
+      .stacked-games > .game:has(.total-heading) .game-bottom { margin-top: auto; }
+    }
+    @media (max-width: 600px) {
+      .game-grid {
+        align-items: start;
+        align-content: start;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      .game .teams { grid-auto-rows: max-content; }
+
+      .invest-view #board-content[data-loading] #statement-summary[hidden] { display: block !important; }
+      .invest-view #board-content[data-loading] .statement-value { color: transparent; }
+      .invest-view #board-content[data-loading] .statement-value::before {
+        content: "";
+        display: block;
+        position: absolute;
+        width: min(2.7em, 75%);
+        height: .65em;
+        margin-top: .18em;
+        border-radius: 10px;
+        background: var(--team-surface);
+      }
+      .invest-view #board-content[data-loading] .statement-live { visibility: hidden; }
+      .invest-view #board-content[data-loading] > :not(.statement-summary, .matchups),
+      .invest-view body:has(#board-content[data-loading]:not([hidden])) :is(#board-footer, #refresh-label) { display: none; }
+      .invest-view #board-content[data-loading] #games {
+        min-height: 164px;
+        border: 1px solid var(--surface-border);
+        border-radius: 14px;
+        background: var(--white);
+      }
+    }
+    @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+      .invest-view #board-content:not([data-loading]) :is(.statement-totals, #games) {
+        animation: board-reveal 180ms ease-out;
+      }
+      @keyframes board-reveal { from { opacity: .35; } }
+    }
     .game-grid .game .teams .team.selected{box-shadow:0 3px 7px rgba(0,0,0,.45)}
     .green-charcoal .game{background-color:#202627}
     .game-meta:has(.postseason){gap:14px}
@@ -273,7 +313,7 @@
       <dd>Settle Up Day is Monday, March 15, 2027. All games starting through March 14 Eastern count, even if they finish after midnight.</dd>
     </dl>
   </dialog>
-  <main id="board-content" hidden>
+  <main id="board-content" data-loading hidden>
     <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
       <div class="statement-totals">
         <h1 id="statement-title">Your balance<span class="balance-chart-anchor balance-chart-top" aria-hidden="true"></span></h1>

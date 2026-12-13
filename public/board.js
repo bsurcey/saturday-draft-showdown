@@ -23,6 +23,7 @@ const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
 const statementView = document.documentElement.classList.contains('statement-view');
 const investView = document.documentElement.classList.contains('invest-view');
+const boardContent = $('board-content');
 const balanceSummary = $('statement-summary');
 const stickyBalance = $('sticky-balance');
 for (const button of document.querySelectorAll('.refresh-site')) {
@@ -791,13 +792,13 @@ function refreshGameLayout() {
     const nextRow = Array(columns).fill(1);
     for (const card of grid.children) {
       if (!stacked) {
-        card.style.removeProperty('grid-area');
+        card.style.removeProperty('--game-grid-area');
         continue;
       }
       const row = Math.min(...nextRow);
       const column = nextRow.indexOf(row);
       const span = card.querySelector('.total-heading') ? 2 : 1;
-      card.style.gridArea = row + ' / ' + (column + 1) + ' / span ' + span + ' / span 1';
+      card.style.setProperty('--game-grid-area', row + ' / ' + (column + 1) + ' / span ' + span + ' / span 1');
       nextRow[column] += span;
     }
   }
@@ -1212,6 +1213,7 @@ function render({ force = false } = {}) {
     + (investView && !hasLiveMatchedBet(row.name) ? '' : signedMoney(row.live)) + '</td></tr>').join('')
     + '</tbody></table>'
     : '<p class="empty">Players will appear after their first matched bet.</p>';
+  boardContent.removeAttribute('data-loading');
   if (focusedButton) {
     const { game, side } = focusedButton.dataset;
     $('games').querySelector('[data-game="' + game + '"][data-side="' + side + '"]')?.focus({ preventScroll: true });
@@ -1298,7 +1300,7 @@ async function showBoard(name, showGuide = false) {
   $('identity').hidden = false;
   setAlertsAvailable(true);
   $('identity-status').hidden = true;
-  $('board-content').hidden = false;
+  boardContent.hidden = false;
   $('board-footer').hidden = false;
   render({ force: true });
   load();
@@ -1319,7 +1321,7 @@ async function checkIdentity() {
     $('identity').hidden = true;
     setAlertsAvailable(false);
     $('identity-status').hidden = true;
-    $('board-content').hidden = true;
+    boardContent.hidden = true;
     $('board-footer').hidden = true;
     nameInput.length = 1;
     for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
@@ -1336,7 +1338,7 @@ async function checkIdentity() {
     player = undefined;
     $('identity').hidden = true;
     setAlertsAvailable(false);
-    $('board-content').hidden = true;
+    boardContent.hidden = true;
     $('board-footer').hidden = true;
     if (playerDialog.open) playerDialog.close();
     $('identity-status').hidden = false;
