@@ -707,7 +707,9 @@ function renderGame(game) {
   if (game.league === 'ucl') return renderSoccerGame(game);
   let state = game.detail;
   if (game.state === 'pre') state = game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD';
-  if (game.state === 'live') state = state || 'Live';
+  if (game.state === 'live') {
+    state = (state || 'Live').replace(/^(\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+))\s+[-–—]\s+/, '$1 · ');
+  }
   if (game.state === 'final') state = state || 'Final';
   if (game.state === 'void') state = state || 'Canceled';
   if (game.state === 'postponed') state = state || 'Postponed';
