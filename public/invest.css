@@ -166,7 +166,7 @@
 }
 .invest-view .sticky-herb {
   width: 28px;
-  background: url('/herb-closer.webp') center / contain no-repeat;
+  background: url('/herb-small-2.webp') center / contain no-repeat;
   justify-self: center;
   opacity: .65;
   transform: translateY(-4px) scale(.88);
