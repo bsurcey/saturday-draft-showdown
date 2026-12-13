@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { defaults, enrollmentBaseline, openAlerts, openGames, readGames, validTimeZone } from '../lib/alerts.mjs';
+import { randomUUID } from 'node:crypto';
+import { alertDeviceKey, defaults, enrollmentBaseline, openAlerts, openGames, readGames, validTimeZone } from '../lib/alerts.mjs';
 import { devicePlayer, deviceToken, openDevices } from '../lib/device.mjs';
 import { getPushKeys, validSubscription } from '../lib/push.mjs';
 
@@ -20,7 +20,7 @@ export function makeSettingsHandler(alerts = openAlerts, devices = openDevices, 
       const player = await devicePlayer(devices(), request);
       if (!player) return json({ error: 'Choose your player name before enabling alerts.' }, 401);
       const store = alerts();
-      const key = 'device/' + createHash('sha256').update(token).digest('hex');
+      const key = alertDeviceKey(token);
       if (method === 'DELETE') {
         await store.delete(key);
         return json({ enabled: false });

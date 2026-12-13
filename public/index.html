@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=104">
+  <link rel="stylesheet" href="/board.css?v=105">
   <link rel="stylesheet" href="/statement.css?v=8">
   <link rel="stylesheet" href="/gameday.css?v=9">
   <script>
@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=151"></script>
+  <script type="module" src="/board.js?v=152"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -127,7 +127,13 @@
   <header class="masthead">
     <div class="header-inner">
       <div class="identity" id="identity" hidden>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M480.0 -492.0Q422 -492 381.0 -533.0Q340 -574 340.0 -632.0Q340 -690 381.0 -731.0Q422 -772 480.0 -772.0Q538 -772 579.0 -731.0Q620 -690 620.0 -632.0Q620 -574 579.0 -533.0Q538 -492 480.0 -492.0ZM180 -248V-277Q180 -306 196.0 -331.0Q212 -356 239 -370Q298 -399 358.5 -413.5Q419 -428 480 -428Q541 -428 601.5 -413.5Q662 -399 721 -370Q748 -356 764.0 -331.0Q780 -306 780 -277V-248Q780 -223 762.5 -205.5Q745 -188 719 -188H241Q215 -188 197.5 -205.5Q180 -223 180 -248ZM240 -248H720V-277Q720 -289 713.0 -299.0Q706 -309 694 -316Q642 -341 588.5 -354.5Q535 -368 480 -368Q425 -368 371.5 -354.5Q318 -341 266 -316Q254 -309 247.0 -299.0Q240 -289 240 -277ZM480.0 -552.0Q513 -552 536.5 -575.5Q560 -599 560.0 -632.0Q560 -665 536.5 -688.5Q513 -712 480.0 -712.0Q447 -712 423.5 -688.5Q400 -665 400.0 -632.0Q400 -599 423.5 -575.5Q447 -552 480.0 -552.0ZM480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0ZM480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Z"/></svg>
+        <button class="header-icon profile-icon" type="button" aria-label="Player options" popovertarget="profile-menu">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M480.0 -492.0Q422 -492 381.0 -533.0Q340 -574 340.0 -632.0Q340 -690 381.0 -731.0Q422 -772 480.0 -772.0Q538 -772 579.0 -731.0Q620 -690 620.0 -632.0Q620 -574 579.0 -533.0Q538 -492 480.0 -492.0ZM180 -248V-277Q180 -306 196.0 -331.0Q212 -356 239 -370Q298 -399 358.5 -413.5Q419 -428 480 -428Q541 -428 601.5 -413.5Q662 -399 721 -370Q748 -356 764.0 -331.0Q780 -306 780 -277V-248Q780 -223 762.5 -205.5Q745 -188 719 -188H241Q215 -188 197.5 -205.5Q180 -223 180 -248ZM240 -248H720V-277Q720 -289 713.0 -299.0Q706 -309 694 -316Q642 -341 588.5 -354.5Q535 -368 480 -368Q425 -368 371.5 -354.5Q318 -341 266 -316Q254 -309 247.0 -299.0Q240 -289 240 -277ZM480.0 -552.0Q513 -552 536.5 -575.5Q560 -599 560.0 -632.0Q560 -665 536.5 -688.5Q513 -712 480.0 -712.0Q447 -712 423.5 -688.5Q400 -665 400.0 -632.0Q400 -599 423.5 -575.5Q447 -552 480.0 -552.0ZM480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0Q480 -632 480.0 -632.0ZM480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Q480 -248 480.0 -248.0Q480 -248 480 -248Z"/></svg>
+        </button>
+        <div class="profile-menu" id="profile-menu" popover="auto">
+          <button type="button" id="switch-player">Switch player</button>
+          <p id="switch-player-error" role="alert" hidden></p>
+        </div>
         <span id="player-name"></span>
       </div>
       <button class="brand-logo refresh-site" type="button" aria-label="Refresh site" title="Refresh site"><img src="/fripp-logo.webp" alt=""></button>
@@ -153,6 +159,7 @@
     <form id="player-form">
       <h1 id="choose-title">Who’s picking?</h1>
       <p id="choose-description">Choose your own name. This browser will remember it for future visits.</p>
+      <p id="switch-player-note" hidden>Switching players turns off alerts on this browser.</p>
       <label for="player">Your name</label>
       <select id="player" required autofocus><option value="">Choose your name</option></select>
       <div class="player-pin-fields" id="player-pin-fields" hidden>
@@ -168,6 +175,7 @@
       </div>
       <p id="player-error" role="alert" hidden></p>
       <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
+      <button type="button" id="cancel-switch-player" hidden>Cancel</button>
     </form>
   </dialog>
   <dialog class="guide-dialog" id="settle-poll" aria-labelledby="settle-poll-title">
