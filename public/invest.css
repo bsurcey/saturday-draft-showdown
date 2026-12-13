@@ -362,7 +362,6 @@
 
 .invest-view .game { border-radius: 14px; }
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
-.invest-view .game-meta.live strong { color: var(--bright); }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
   background: var(--team-surface);
