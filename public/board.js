@@ -17,7 +17,7 @@ const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const historyChart = $('history-balance-chart');
 const balanceHistoryChart = $('balance-history-chart');
-const threeColumnLayout = window.matchMedia('(width > 850px)');
+const showBalanceChart = window.matchMedia('(width > 600px)');
 const dayInput = $('game-day');
 const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
@@ -420,7 +420,7 @@ function settledAmountBottom(amount) {
 }
 
 function renderBalanceHistory() {
-  if (!investView || !threeColumnLayout.matches || !board || !player) {
+  if (!investView || !showBalanceChart.matches || !board || !player) {
     balanceHistoryChart.hidden = true;
     drawBalanceHistoryChart();
     return;
@@ -442,7 +442,7 @@ if (typeof ResizeObserver === 'function') {
   new ResizeObserver(() => drawHistoryChart(historyChart, historyChartSeries)).observe(historyChart);
   if (investView) new ResizeObserver(drawBalanceHistoryChart).observe(balanceSummary);
 }
-threeColumnLayout.addEventListener('change', renderBalanceHistory);
+showBalanceChart.addEventListener('change', renderBalanceHistory);
 if (investView) document.fonts?.ready.then(drawBalanceHistoryChart);
 
 function renderBettingHistory(history, name) {
