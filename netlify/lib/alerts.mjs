@@ -82,10 +82,11 @@ export function inGameAlerts({ game, picks, line }, current, { player }) {
     : margin === 0 ? 'You’re on a push.'
     : margin > 0 ? 'Covering by ' + (margin === 0.5 ? 'half a point' : margin + (margin === 1 ? ' point' : ' points')) + '.'
       : 'You need a ' + (Math.floor(-margin) + 1) + '-point swing to cover.';
-  const minutes = Math.floor(clock / 60);
-  const seconds = clock % 60;
-  const timeLeft = [minutes && minutes + (minutes === 1 ? ' minute' : ' minutes'),
-    seconds && seconds + (seconds === 1 ? ' second' : ' seconds')].filter(Boolean).join(' and ');
+  const roundedClock = Math.round(current.clock / 30) * 30;
+  const minutes = Math.floor(roundedClock / 60);
+  const roundedTime = [minutes && minutes + (minutes === 1 ? ' minute' : ' minutes'),
+    roundedClock % 60 && '30 seconds'].filter(Boolean).join(' and ');
+  const timeLeft = roundedClock ? 'About ' + roundedTime : 'Under 15 seconds';
   const time = halftime ? '' : overtime && timing.untimedOvertime ? ' In overtime.'
     : ' ' + timeLeft + ' left' + (overtime ? ' in overtime.' : '.');
   alerts.push(alert(halftime ? 'halftime' : 'cover-watch', halftime ? 'Halftime update' : 'Cover watch',
