@@ -589,6 +589,10 @@ function lineDetailsLabel(game) {
   return Object.keys(game.picks ?? {}).length ? '' : game.isTotal ? 'Current total' : 'Current line';
 }
 
+function finalGameStatus(detail) {
+  return (detail || 'Final').replace(/^Final\s*\/\s*(?=(?:\d+)?OT\b)/i, 'Final · ');
+}
+
 function renderSoccerGame(game) {
   const picked = game.picks?.[player];
   const risks = game.outcomeMarket?.risks;
@@ -603,7 +607,7 @@ function renderSoccerGame(game) {
   const final = game.state === 'void' ? 'push' : settled ? result : null;
   const status = game.state === 'pre' ? game.timeKnown ? time.format(new Date(game.start)) : 'Time TBD'
     : game.state === 'live' ? game.detail || 'Live'
-      : game.state === 'final' ? game.detail || 'Final'
+      : game.state === 'final' ? finalGameStatus(game.detail)
         : game.state === 'void' ? game.detail || 'Canceled' : game.detail || 'Upcoming';
   const networks = game.state === 'pre' ? (game.networks ?? []).map((network, index) =>
     '<span>' + ((status || index) ? ' · ' : '') + text(network) + '</span>').join('') : '';
@@ -713,7 +717,7 @@ function renderGame(game) {
   if (game.state === 'live') {
     state = (state || 'Live').replace(/^(\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+))\s+[-–—]\s+/, '$1 · ');
   }
-  if (game.state === 'final') state = state || 'Final';
+  if (game.state === 'final') state = finalGameStatus(state);
   if (game.state === 'void') state = state || 'Canceled';
   if (game.state === 'postponed') state = state || 'Postponed';
   const networks = (game.state === 'final' ? [] : game.networks ?? []).map((network, index) => {
