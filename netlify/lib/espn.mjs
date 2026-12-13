@@ -298,7 +298,8 @@ export function selectTotals(games) {
 }
 
 function postseasonName(league, competition, seasonType) {
-  if (Number(seasonType) !== 3) return '';
+  const postseason = Number(seasonType) === 3;
+  if (!postseason && league !== 'ncaam') return '';
   const headline = competition?.notes?.find(note => note.type === 'event' && note.headline)?.headline;
   if (typeof headline !== 'string') return '';
   const name = headline.split(/\s+presented by\s+/i)[0].trim();
@@ -309,8 +310,10 @@ function postseasonName(league, competition, seasonType) {
       .replace(/^CFP National Championship.*/i, 'CFP Championship');
   }
   if (league === 'nfl') return name.replace(/ Playoffs?$/i, '').replace(/ Championship Game$/i, ' Championship');
-  if (league === 'ncaam' && /NCAA|NIT|Final Four|Sweet 16|Elite Eight/i.test(name)) {
-    return name.split(/\s+[-–]\s+/).at(-1);
+  if (league === 'ncaam') {
+    const parts = name.split(/\s+[-–]\s+/);
+    if (postseason && /\b(?:NCAA|NIT|Final Four|Sweet 16|Elite Eight)\b/i.test(name)) return parts.at(-1);
+    return /\bMaui Invitational\b/i.test(parts[0]) ? 'Maui Invitational' : parts[0];
   }
   if (league === 'nba' && /playoff|finals|round|play-in/i.test(name)) return name.split(/\s+[-–]\s+/)[0];
   return '';

@@ -218,8 +218,10 @@ async function readBoard(request, store, now) {
       && ((game.state === 'pre' && !game.timeKnown)
         || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now));
     const feed = alignGame(feedGames.get(game.id), entry.game);
+    const postseason = game.postseason || feed?.postseason || entry.game.postseason;
     board.set(entry.game.id, {
       ...game,
+      ...(postseason && { postseason }),
       home: { ...game.home, record: game.home.record ?? feed?.home.record },
       away: { ...game.away, record: game.away.record ?? feed?.away.record },
       networks,
