@@ -276,26 +276,24 @@ function gameTotal(competition) {
   return {};
 }
 
-// Select one marquee matchup per Sunday window. Keep started games in the ranking.
+const tennesseeTeamId = '2633';
+const nflKickoffTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23',
+});
+const nflNightDays = new Set(['Sun', 'Mon', 'Thu']);
+
 export function selectTotals(games) {
-  const best = new Map();
   for (const game of games) {
     if (game.league === 'ncaaf' || game.league === 'ncaam') {
-      game.offerTotal = isProtectedRivalry(game) || [game.home, game.away].every(t => t.rank >= 1 && t.rank <= 20);
+      game.offerTotal = Boolean(game.isCollegeFootballPlayoff)
+        || [game.home.id, game.away.id].includes(tennesseeTeamId);
     }
-    if (game.league !== 'nfl' || !game.timeKnown) continue;
-    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', hour:'numeric', hourCycle:'h23' }).format(new Date(game.start)));
-    const sunday = new Date(game.day + 'T12:00:00Z').getUTCDay() === 0;
-    if (!sunday && hour < 19) continue;
-    const teams = [game.away, game.home];
-    const featured = game.day === '2026-12-13' && teams.map(t => t.abbr).sort().join('/') === 'CIN/KC';
-    const records = teams.map(t => (t.record ?? '').split('-').map(Number));
-    if (!featured && !records.every(([w,l]) => w > l)) continue;
-    const key = game.day + (hour < 16 ? ':early' : hour < 19 ? ':late' : ':night');
-    const score = featured ? 100 : records[0][0] + records[1][0];
-    if (!best.has(key) || best.get(key).score < score) best.set(key, { game, score });
+    if (game.league === 'nfl' && game.timeKnown) {
+      const { weekday, hour } = Object.fromEntries(nflKickoffTime.formatToParts(new Date(game.start))
+        .map(({ type, value }) => [type, value]));
+      game.offerTotal = nflNightDays.has(weekday) && Number(hour) >= 18;
+    }
   }
-  for (const { game } of best.values()) game.offerTotal = true;
   return games;
 }
 
@@ -324,6 +322,8 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   const start = competition?.date;
   if (!home || !away || !Number.isFinite(Date.parse(start)) || !/^\d+$/.test(String(id))) return null;
   const postseason = postseasonName(league, competition, seasonType);
+  const isCollegeFootballPlayoff = league === 'ncaaf' && competition.notes?.some(note =>
+    note.type === 'event' && /\b(?:College Football Playoff|CFP)\b/i.test(note.headline));
   const type = status?.type;
   let state = 'unknown';
   if (/CANCEL|FORFEIT|NO_CONTEST/.test(type?.name ?? '')) state = 'void';
@@ -334,6 +334,7 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   return {
     id: league + ':' + id, league, start, day: dayOf(start),
     ...(postseason && { postseason }),
+    ...(isCollegeFootballPlayoff && { isCollegeFootballPlayoff: true }),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
     ...homeSpreads(competition),
