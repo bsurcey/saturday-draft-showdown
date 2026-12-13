@@ -45,7 +45,24 @@ a { color: inherit; }
 .brand-logo { grid-area: 1 / 2; position: relative; display: block; width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--white); }
 .brand-logo img { position: absolute; left: 50%; top: 50%; height: 123%; width: auto; max-width: none; transform: translate(-50%, -50%); filter: grayscale(1) contrast(1.12); }
 .header-status { grid-area: 1 / 3; display: grid; justify-items: end; gap: 4px; }
-.identity { grid-area: 1 / 1; color: #e0e3e5; font-size: .875rem; }
+.identity { grid-area: 1 / 1; justify-self: start; }
+.profile-icon { anchor-name: --profile-button; }
+.player-popover {
+  position: fixed;
+  position-anchor: --profile-button;
+  inset: 76px auto auto 12px;
+  top: anchor(bottom);
+  left: anchor(left);
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--menu-border, var(--border));
+  border-radius: var(--control-radius);
+  background: var(--menu-surface, var(--white));
+  color: var(--muted);
+  box-shadow: var(--popup-shadow);
+  font-size: .875rem;
+}
+.player-popover strong { color: var(--ink); }
 .identity[hidden] ~ .header-status .header-actions { display: none; }
 select {
   appearance: none; color: var(--ink); border: 1px solid var(--border); background: var(--white);
@@ -54,7 +71,6 @@ select {
   background-size: 5px 5px; background-repeat: no-repeat;
   background-position: calc(100% - 14px) 53%, calc(100% - 9px) 53%;
 }
-.identity strong { color: var(--white); }
 .identity-status { width: min(400px, calc(100% - 40px)); margin: 32px auto; text-align: center; color: var(--muted); }
 .identity-status button { margin-top: 12px; }
 .player-dialog { color: var(--ink); width: min(420px, calc(100% - 32px)); border: 1px solid var(--border); border-radius: 10px; padding: 25px; }
@@ -345,7 +361,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   .header-inner, main, footer { width: calc(100% - 24px); }
   .header-inner { column-gap: 8px; padding-block: 14px; }
   main { padding-top: 24px; }
-  .identity { font-size: .75rem; }
   .brand-logo { width: 43px; height: 43px; }
   .week-selector span { display: none; }
   .overview { align-items: flex-end; gap: 6px; }
@@ -377,7 +392,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
 /* Center the highlight and icon together within each 44px hit area. */
 .header-icon > svg, .header-icon::before {
   grid-area: 1 / 1;
-  transform: translateX(var(--header-icon-offset));
+  transform: translateX(var(--header-icon-offset, 0px));
 }
 .alerts-bell { --header-icon-offset: 4px; }
 #guide-link { --header-icon-offset: -4px; }

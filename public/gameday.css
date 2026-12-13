@@ -21,8 +21,7 @@
 }
 .gameday-view .header-inner { min-height: 104px; }
 .gameday-view .brand-logo { border: 1px solid var(--border); border-radius: 50%; background: #fff; }
-.gameday-view .identity, .gameday-view .refresh-label { color: var(--muted); }
-.gameday-view .identity strong { color: var(--ink); }
+.gameday-view .refresh-label { color: var(--muted); }
 .gameday-view .statement-classic { display: inline; }
 .gameday-view main { padding-block: 32px; }
 
