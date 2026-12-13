@@ -297,26 +297,28 @@ export function selectTotals(games) {
   return games;
 }
 
-function postseasonName(league, competition, seasonType) {
-  const postseason = Number(seasonType) === 3;
-  if (!postseason && league !== 'ncaam') return '';
+function gameEventName(league, competition, seasonType) {
+  if (!['ncaaf', 'ncaam', 'nfl', 'nba'].includes(league)) return '';
   const headline = competition?.notes?.find(note => note.type === 'event' && note.headline)?.headline;
   if (typeof headline !== 'string') return '';
-  const name = headline.split(/\s+presented by\s+/i)[0].trim();
+  const name = headline.replace(/\s+presented by\s+.*?(?=\s+[-–]\s+|$)/gi, '').trim();
   if (league === 'ncaaf') {
-    // Prefer the host bowl over the playoff round when ESPN supplies both.
-    return name.replace(/^College Football Playoff.*?\s+at (?:the )?(?=.+Bowl)/i, '')
-      .replace(/^College Football Playoff/i, 'CFP')
-      .replace(/^CFP National Championship.*/i, 'CFP Championship');
+    const playoff = name.replace(/^College Football Playoff/i, 'CFP');
+    return playoff.replace(/^(CFP .+?)\s+at (?:the )?(.+\bBowl.*)$/i, '$2 · $1')
+      .replace(/^CFP National Championship(?: Game)?$/i, 'CFP Championship');
   }
   if (league === 'nfl') return name.replace(/ Playoffs?$/i, '').replace(/ Championship Game$/i, ' Championship');
+  const parts = name.split(/\s+[-–]\s+/);
   if (league === 'ncaam') {
-    const parts = name.split(/\s+[-–]\s+/);
-    if (postseason && /\b(?:NCAA|NIT|Final Four|Sweet 16|Elite Eight)\b/i.test(name)) return parts.at(-1);
-    return /\bMaui Invitational\b/i.test(parts[0]) ? 'Maui Invitational' : parts[0];
+    if (/\bMaui Invitational\b/i.test(parts[0])) parts[0] = 'Maui Invitational';
+    if (Number(seasonType) === 3 && parts.length > 1 && /^NCAA Men['’]s Basketball Championship$/i.test(parts[0])) {
+      parts.shift();
+    }
   }
-  if (league === 'nba' && /playoff|finals|round|play-in/i.test(name)) return name.split(/\s+[-–]\s+/)[0];
-  return '';
+  if (league === 'nba' && /^NBA Play-In$/i.test(parts[0])) {
+    return parts.join(' · ').replace(/\b(\d+)(?:st|nd|rd|th) Place\b/gi, '$1');
+  }
+  return parts.join(' · ');
 }
 
 function normalize(league, id, competition, status, divisionOneTeams, seasonType) {
@@ -324,7 +326,7 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   const away = competition?.competitors?.find(team => team.homeAway === 'away');
   const start = competition?.date;
   if (!home || !away || !Number.isFinite(Date.parse(start)) || !/^\d+$/.test(String(id))) return null;
-  const postseason = postseasonName(league, competition, seasonType);
+  const postseason = gameEventName(league, competition, seasonType);
   const isCollegeFootballPlayoff = league === 'ncaaf' && competition.notes?.some(note =>
     note.type === 'event' && /\b(?:College Football Playoff|CFP)\b/i.test(note.headline));
   const isCollegeBowl = league === 'ncaaf' && Number(seasonType) === 3 && competition.notes?.some(note =>

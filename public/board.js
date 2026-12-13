@@ -698,7 +698,8 @@ function fitPostseason(label) {
   const name = label.lastElementChild;
   name.textContent = full;
   if (label.scrollWidth > label.clientWidth) name.textContent = short;
-  if (label.scrollWidth > label.clientWidth) name.textContent = short.replace(/\b(\w)[\w'-]* (?=.+ Bowl)/g, '$1. ');
+  if (label.scrollWidth > label.clientWidth) name.textContent = short.split(' · ')[0]
+    .replace(/\b(\w)[\w'-]* (?=.+ Bowl)/g, '$1. ');
 }
 
 const postseasonSizes = new ResizeObserver(entries => {
