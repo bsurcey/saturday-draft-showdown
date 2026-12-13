@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=100">
+  <link rel="stylesheet" href="/board.css?v=101">
   <link rel="stylesheet" href="/statement.css?v=8">
   <link rel="stylesheet" href="/gameday.css?v=8">
   <script>
@@ -126,8 +126,9 @@
 <body>
   <header class="masthead">
     <div class="header-inner">
+      <p class="identity" id="identity" hidden>Playing as <strong id="player-name"></strong></p>
+      <button class="brand-logo refresh-site" type="button" aria-label="Refresh site" title="Refresh site"><img src="/fripp-logo.webp" alt=""></button>
       <div class="header-status">
-        <p class="identity" id="identity" hidden>Playing as <strong id="player-name"></strong></p>
         <!-- Google Material Symbols Rounded, weight 300 · /licenses/material-symbols.txt -->
         <div class="header-actions">
           <button type="button" class="header-icon alerts-bell" id="alerts-bell" aria-label="Alerts" aria-haspopup="dialog" hidden>
@@ -137,9 +138,8 @@
             <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M479.5 -255.0Q497 -255 508.5 -267.0Q520 -279 520.0 -296.0Q520 -313 508.5 -325.0Q497 -337 479.5 -337.0Q462 -337 450.5 -325.0Q439 -313 439.0 -296.0Q439 -279 450.5 -267.0Q462 -255 479.5 -255.0ZM480 -100Q401 -100 331.5 -130.0Q262 -160 211.0 -211.0Q160 -262 130.0 -331.5Q100 -401 100 -480Q100 -559 130.0 -628.5Q160 -698 211.0 -749.0Q262 -800 331.5 -830.0Q401 -860 480 -860Q559 -860 628.5 -830.0Q698 -800 749.0 -749.0Q800 -698 830.0 -628.5Q860 -559 860 -480Q860 -401 830.0 -331.5Q800 -262 749.0 -211.0Q698 -160 628.5 -130.0Q559 -100 480 -100ZM480 -160Q614 -160 707.0 -253.0Q800 -346 800 -480Q800 -614 707.0 -707.0Q614 -800 480 -800Q346 -800 253.0 -707.0Q160 -614 160 -480Q160 -346 253.0 -253.0Q346 -160 480 -160ZM480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480ZM483 -651Q511 -651 531.0 -633.5Q551 -616 551 -590Q551 -568 538.5 -550.5Q526 -533 509 -518Q487 -499 470.5 -476.0Q454 -453 453 -424Q452 -413 460.5 -406.0Q469 -399 479 -399Q491 -399 499.0 -406.5Q507 -414 509 -425Q513 -446 526.0 -462.0Q539 -478 554 -493Q576 -514 592.5 -539.0Q609 -564 609 -595Q609 -643 571.5 -673.5Q534 -704 484 -704Q448 -704 416.5 -688.0Q385 -672 367 -642Q362 -633 364.0 -622.5Q366 -612 375 -607Q385 -601 397.0 -603.5Q409 -606 417 -616Q429 -632 446.0 -641.5Q463 -651 483 -651Z"/></svg>
           </a>
         </div>
+        <span class="refresh-label" id="refresh-label">Connecting</span>
       </div>
-      <button class="brand-logo refresh-site" type="button" aria-label="Refresh site" title="Refresh site"><img src="/fripp-logo.webp" alt=""></button>
-      <span class="refresh-label" id="refresh-label">Connecting</span>
     </div>
   </header>
   <div class="identity-status" id="identity-status">
