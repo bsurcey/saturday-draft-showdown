@@ -197,11 +197,12 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
   for (const device of devices) {
     const matchesByOpponent = new Map();
     const inGameGroups = new Map();
+    const settledGroups = new Map();
     for (const entry of entries) {
       const game = current.get(entry.game.id);
+      const eventId = entry.game.eventId ?? entry.game.id;
       if (liveOnly) {
         const alerts = inGameAlerts(entry, game, device);
-        const eventId = entry.game.eventId ?? entry.game.id;
         for (const alert of alerts) {
           const group = alert.kind === 'overtime' || alert.kind === 'cover-watch' ? 'late-game' : alert.kind;
           const key = eventId + '/' + group;
@@ -211,13 +212,23 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
         continue;
       }
       for (const alert of gameAlerts(entry, game, device, now)) {
-        jobs.push(keys => deliver(store, keys, device, entry.game.id, alert, now, send));
+        if (!settledGroups.has(eventId)) settledGroups.set(eventId, []);
+        settledGroups.get(eventId).push(alert);
       }
       if (!device.preferences.matched) continue;
       for (const match of matchedPicks(entry, game, device, now)) {
         if (!matchesByOpponent.has(match.opponent)) matchesByOpponent.set(match.opponent, []);
         matchesByOpponent.get(match.opponent).push(match);
       }
+    }
+    for (const [eventId, alerts] of settledGroups) {
+      const merged = alerts.length > 1 ? {
+        ...alerts[0],
+        title: 'Your bets settled',
+        body: [...new Set(alerts.map(alert => alert.body))].join(' '),
+        gameId: eventId,
+      } : { ...alerts[0], gameId: eventId };
+      jobs.push(keys => deliver(store, keys, device, eventId, merged, now, send));
     }
     for (const { eventId, group, alerts } of inGameGroups.values()) {
       if (group === 'late-game') {
