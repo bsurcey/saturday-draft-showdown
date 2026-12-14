@@ -626,7 +626,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     + ' against the spread.</span>'
     : coveredSpread ? '<span class="sr-only">Won against the spread.</span>'
     : coveringSpread ? '<span class="sr-only">Currently covering the spread.</span>' : '';
-  const content = (game.isTotal ? '<svg class="total-arrow" aria-hidden="true" viewBox="0 -960 960 960"><path d="' + (side === 'home' ? totalArrowPaths.up : totalArrowPaths.down) + '"/></svg>' : team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
+  const content = (game.isTotal ? '<svg class="total-arrow" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor"><path d="' + (side === 'home' ? totalArrowPaths.up : totalArrowPaths.down) + '"/></svg>' : team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + (team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
     + (game.isTotal ? resultLabel.replaceAll('against the spread', 'on the total').replace('covering the spread', 'ahead on the total') : resultLabel) + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
