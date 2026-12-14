@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=111">
+  <link rel="stylesheet" href="/board.css?v=112">
   <link rel="stylesheet" href="/statement.css?v=8">
   <link rel="stylesheet" href="/gameday.css?v=9">
   <script>
@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=160"></script>
+  <script type="module" src="/board.js?v=161"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -131,7 +131,7 @@
       <div class="header-status">
         <!-- Google Material Symbols Rounded, weight 300 · /licenses/material-symbols.txt -->
         <div class="header-actions">
-          <button class="header-icon identity" id="identity" type="button" aria-label="Profile" aria-controls="profile-popover" popovertarget="profile-popover" hidden>
+          <button class="header-icon identity" id="identity" type="button" aria-label="Player profile" aria-haspopup="true" aria-expanded="false" aria-controls="profile-popover" popovertarget="profile-popover" hidden>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <circle cx="12" cy="12" r="8.75"/>
               <circle cx="12" cy="10.5" r="2"/>
@@ -149,8 +149,10 @@
       </div>
     </div>
   </header>
-  <div class="profile-popover" id="profile-popover" popover="auto" role="status">
-    Playing as <strong id="player-name"></strong>
+  <div class="profile-popover" id="profile-popover" popover="auto" role="group" aria-label="Player profile">
+    <p class="profile-popover-current">Playing as <strong id="player-name"></strong></p>
+    <p class="profile-error" id="profile-error" role="status" hidden></p>
+    <button type="button" class="profile-switch" id="switch-player">Switch player</button>
   </div>
   <div class="identity-status" id="identity-status">
     <p id="identity-message" role="status">Checking this browser…</p>
@@ -174,7 +176,10 @@
         </div>
       </div>
       <p id="player-error" role="alert" hidden></p>
-      <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
+      <div class="player-dialog-actions">
+        <button type="button" class="secondary" id="cancel-player-switch" hidden>Cancel</button>
+        <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
+      </div>
     </form>
   </dialog>
   <dialog class="guide-dialog" id="settle-poll" aria-labelledby="settle-poll-title">
