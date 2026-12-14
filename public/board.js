@@ -1232,9 +1232,18 @@ if (investView && typeof IntersectionObserver === 'function') {
   new IntersectionObserver(([entry]) => {
     const { bottom, height } = entry.boundingClientRect;
     const show = !entry.isIntersecting && height > 0 && bottom <= 0;
-    stickyBalance.classList.toggle('is-visible', show);
+    const wasVisible = stickyBalance.classList.contains('is-visible');
+    if (show && !wasVisible) {
+      stickyBalance.classList.add('is-visible', 'is-entering');
+    } else if (!show && wasVisible) {
+      stickyBalance.classList.remove('is-entering', 'is-visible');
+    }
     stickyBalance.inert = !show;
   }).observe(balanceSummary);
+
+  stickyBalance.addEventListener('animationend', event => {
+    if (event.animationName === 'sticky-balance-enter') stickyBalance.classList.remove('is-entering');
+  });
 }
 
 if (statementView && typeof ResizeObserver === 'function') {
