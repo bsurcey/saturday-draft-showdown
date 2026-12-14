@@ -104,10 +104,6 @@
     transform: none;
   }
 }
-.invest-view .sticky-herb {
-  aspect-ratio: auto;
-  border-radius: 0;
-}
 .invest-view .brand-logo img { display: none; }
 .invest-view .refresh-label { color: var(--muted); }
 .invest-view .ledger-cutoff, .invest-view .settlement-source { display: none; }
@@ -202,58 +198,15 @@
 }
 .invest-view .sticky-balance-inner {
   display: grid;
-  grid-template: auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template: auto / minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 0 8px;
   min-height: 46px;
   padding-block: 0;
   font-size: .875rem;
 }
-.invest-view .sticky-herb-button {
-  width: 56px;
-  height: 46px;
-  min-height: 46px;
-  overflow: hidden;
-}
-.invest-view .sticky-herb {
-  display: block;
-  width: 56px;
-  height: 46px;
-  object-fit: cover;
-  object-position: center 58%;
-  justify-self: center;
-  opacity: .82;
-  transform: translateY(-4px) scale(.88);
-  transition: transform 120ms ease-in, opacity 120ms ease-in;
-}
-.invest-view .sticky-balance.is-visible .sticky-herb {
-  opacity: 1;
-  transform: none;
-  transition: transform 240ms cubic-bezier(.2, .8, .25, 1.25) 45ms, opacity 160ms ease-out 45ms;
-}
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) and (orientation: portrait) and (max-width: 600px) {
-    .invest-view .sticky-herb-button {
-      position: relative;
-      overflow: visible;
-    }
-    .invest-view .sticky-herb {
-      position: absolute;
-      left: 50%;
-      bottom: 0;
-      width: 56px;
-      height: auto;
-      object-fit: contain;
-      object-position: center;
-      transform: translateX(-50%);
-    }
-    .invest-view .sticky-balance.is-visible .sticky-herb {
-      transform: translateX(-50%);
-    }
-  }
-}
-.invest-view #sticky-active-bets { justify-self: end; text-align: right; }
-.invest-view .sticky-balance-link { display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
+.invest-view #sticky-active-bets { grid-column: 2; justify-self: end; text-align: right; }
+.invest-view .sticky-balance-link { grid-column: 1; display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
 .invest-view .sticky-balance-icon {
   flex: none;
   width: auto;
@@ -264,9 +217,7 @@
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .invest-view .sticky-balance,
-  .invest-view .sticky-balance.is-visible,
-  .invest-view .sticky-herb,
-  .invest-view .sticky-balance.is-visible .sticky-herb {
+  .invest-view .sticky-balance.is-visible {
     animation: none;
     transition: none;
   }
