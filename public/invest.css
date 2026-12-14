@@ -548,7 +548,7 @@
   .invest-view .brand-logo {
     width: clamp(145px, 47vw, 225px);
     min-height: clamp(70px, 18vw, 80px);
-    background-position: left 60%;
+    background-position: left 38%;
     background-size: 100% auto;
   }
   .invest-view {
