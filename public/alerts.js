@@ -34,7 +34,12 @@ function syncAlertTimeZone() {
 
 export function setAlertsAvailable(available) {
   bell.hidden = !available;
-  if (available) syncAlertTimeZone();
+  if (available) {
+    syncAlertTimeZone();
+    refreshBellIndicator();
+  } else {
+    bell.dataset.enabled = 'false';
+  }
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -51,8 +56,23 @@ async function request(method, body) {
   return payload;
 }
 
+async function refreshBellIndicator() {
+  bell.dataset.enabled = 'false';
+  if (!supported || Notification.permission !== 'granted') return;
+  try {
+    const savedSettings = await request('GET');
+    const serviceWorkerRegistration = await navigator.serviceWorker.getRegistration();
+    const activeSubscription = await serviceWorkerRegistration?.pushManager.getSubscription();
+    const hasEnabledPreference = fields.some(field => savedSettings.preferences?.[field.name]);
+    bell.dataset.enabled = String(Boolean(savedSettings.enabled && hasEnabledPreference && activeSubscription));
+  } catch {
+    bell.dataset.enabled = 'false';
+  }
+}
+
 function updateControls() {
-  const enabled = Boolean(settings.enabled && subscription && Notification.permission === 'granted');
+  const hasEnabledPreference = fields.some(field => settings.preferences?.[field.name]);
+  const enabled = Boolean(settings.enabled && hasEnabledPreference && subscription && Notification.permission === 'granted');
   bell.dataset.enabled = String(enabled);
   save.textContent = enabled ? 'Save preferences' : 'Enable alerts';
   turnOff.hidden = !settings.enabled && !subscription;
