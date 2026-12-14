@@ -145,9 +145,9 @@
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) and (orientation: portrait) and (max-width: 600px) {
     .invest-view :is(.masthead, .sticky-balance) {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
+      padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     }
-    .invest-view #standings { scroll-margin-top: calc(79px + env(safe-area-inset-top, 0px)); }
+    .invest-view #standings { scroll-margin-top: calc(63px + env(safe-area-inset-top, 0px)); }
   }
 }
 
