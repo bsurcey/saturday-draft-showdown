@@ -204,8 +204,8 @@
   line-height: 1.04;
   letter-spacing: -.025em;
 }
-.invest-view .ledger-title, .invest-view .matchups h2 { font-size: clamp(2.25rem, 5vw, 3.25rem); }
-.invest-view .board-panel h2 { font-size: clamp(1.875rem, 4vw, 2.5rem); }
+.invest-view .ledger-title { font-size: clamp(2.25rem, 5vw, 3.25rem); }
+.invest-view :is(.matchups h2, .board-panel h2) { font-size: clamp(1.875rem, 4vw, 2.5rem); }
 .invest-view :is(.ledger-title, .matchups h2, .board-panel h2) {
   font-family: var(--font-sans);
   font-weight: 300;
