@@ -151,12 +151,24 @@
   }
 }
 
+@keyframes sticky-balance-enter {
+  from {
+    transform: translateY(-100%);
+    animation-timing-function: linear;
+  }
+  70% {
+    transform: translateY(-5%);
+    animation-timing-function: cubic-bezier(.6, .81, .2, 1);
+  }
+  to { transform: translateY(0); }
+}
 .invest-view #board-content[hidden] + .sticky-balance { display: none; }
 .invest-view .sticky-balance.is-visible {
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
-  transition: transform 300ms cubic-bezier(.16, 1, .3, 1), opacity 180ms ease-out;
+  animation: sticky-balance-enter 300ms both;
+  transition: opacity 180ms ease-out;
 }
 .invest-view .sticky-balance-inner {
   display: grid;
@@ -194,7 +206,10 @@
   .invest-view .sticky-balance,
   .invest-view .sticky-balance.is-visible,
   .invest-view .sticky-herb,
-  .invest-view .sticky-balance.is-visible .sticky-herb { transition: none; }
+  .invest-view .sticky-balance.is-visible .sticky-herb {
+    animation: none;
+    transition: none;
+  }
 }
 
 .invest-view .ledger-title,
