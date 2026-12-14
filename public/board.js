@@ -1356,6 +1356,7 @@ async function showBoard(name, showGuide = false) {
   if (playerDialog.open) playerDialog.close();
   player = name;
   $('player-name').textContent = name;
+  $('identity').title = 'Playing as ' + name;
   $('identity').hidden = false;
   setAlertsAvailable(true);
   $('identity-status').hidden = true;
