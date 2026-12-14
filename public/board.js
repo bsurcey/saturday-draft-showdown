@@ -34,6 +34,7 @@ const playerPin = $('player-pin');
 const repeatPin = $('player-pin-repeat');
 let pinModes = {};
 let lockedPlayer;
+let switchingPlayer = false;
 const historyPanel = $('betting-history');
 const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
@@ -1405,13 +1406,28 @@ async function checkIdentity() {
   }
 }
 
-playerDialog.addEventListener('cancel', event => event.preventDefault());
+playerDialog.addEventListener('cancel', event => {
+  if (!switchingPlayer) event.preventDefault();
+});
+playerDialog.addEventListener('close', () => {
+  if (switchingPlayer) {
+    switchingPlayer = false;
+    lockedPlayer = player;
+    nameInput.disabled = true;
+    updatePlayerForm();
+  }
+});
+$('cancel-player-switch').addEventListener('click', () => playerDialog.close());
 $('retry-identity').addEventListener('click', checkIdentity);
 function updatePlayerForm() {
   const name = nameInput.value;
   const mode = pinModes[name];
   const create = mode === 'create';
-  $('choose-title').textContent = lockedPlayer ? (create ? 'Set up your PIN' : 'Enter your PIN') : 'Who’s picking?';
+  $('choose-title').textContent = switchingPlayer ? 'Switch player' : lockedPlayer ? (create ? 'Set up your PIN' : 'Enter your PIN') : 'Who’s picking?';
+  $('choose-description').textContent = switchingPlayer
+    ? 'Choose the player for this browser. Their PIN is required to switch.'
+    : 'Choose your own name. This browser will remember you for future visits.';
+  $('cancel-player-switch').hidden = !switchingPlayer;
   $('player-pin-fields').hidden = !mode;
   $('player-pin-repeat-fields').hidden = !create;
   $('player-pin-help').textContent = create
@@ -1449,7 +1465,7 @@ $('player-form').addEventListener('submit', async event => {
   try {
     const response = await fetch('/api/player', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }) }),
+      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }), ...(switchingPlayer && { switching: true }) }),
     });
     if (response.status === 409 && mode) {
       const conflict = await response.clone().json().catch(() => null);
@@ -1461,7 +1477,9 @@ $('player-form').addEventListener('submit', async event => {
     const identity = await readResponse(response);
     playerPin.value = '';
     repeatPin.value = '';
-    await showBoard(identity.player, !lockedPlayer && mode !== 'enter');
+    const wasSwitching = switchingPlayer;
+    switchingPlayer = false;
+    await showBoard(identity.player, !wasSwitching && !lockedPlayer && mode !== 'enter');
   } catch (error) {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
@@ -1638,12 +1656,42 @@ lineMovement.addEventListener('beforetoggle', event => {
 });
 const profileButton = $('identity');
 const profilePopover = $('profile-popover');
+profilePopover.addEventListener('beforetoggle', event => {
+  profileButton.setAttribute('aria-expanded', String(event.newState === 'open'));
+});
 profileButton.addEventListener('click', event => {
   event.preventDefault();
   if (profilePopover.matches(':popover-open')) {
     profilePopover.hidePopover();
   } else {
     profilePopover.removeAttribute('data-scroll-dismissed');
+    profilePopover.showPopover({ source: profileButton });
+    positionPopover(profilePopover, profileButton, false);
+  }
+});
+
+$('switch-player').addEventListener('click', async () => {
+  profilePopover.hidePopover();
+  const message = $('profile-error');
+  message.hidden = true;
+  try {
+    const options = await readResponse(await fetch('/api/player?switch=1', { cache: 'no-store' }));
+    if (!options.player || options.player !== player) throw new Error('Could not verify this player session. Reload and try again.');
+    switchingPlayer = true;
+    lockedPlayer = null;
+    pinModes = options.pinModes ?? {};
+    nameInput.length = 1;
+    nameInput.options[0].textContent = 'Choose a player';
+    for (const name of [...options.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
+    nameInput.value = '';
+    nameInput.disabled = false;
+    updatePlayerForm();
+    playerDialog.showModal();
+  } catch (error) {
+    message.textContent = error.message;
+    message.hidden = false;
     profilePopover.showPopover({ source: profileButton });
     positionPopover(profilePopover, profileButton, false);
   }
