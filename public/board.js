@@ -21,7 +21,7 @@ function sportIcon(league, labeled = false) {
   const path = paths[leagueSports[league]];
   if (!path) return '';
   const accessibility = labeled ? 'role="img" aria-label="' + labels[league] + '"' : 'aria-hidden="true"';
-  return '<svg class="sport-icon" ' + accessibility + ' viewBox="0 -960 960 960" fill="currentColor">'
+  return '<svg class="sport-icon sport-icon--' + leagueSports[league] + '" ' + accessibility + ' viewBox="0 -960 960 960" fill="currentColor">'
     + '<path d="' + path + '"/></svg>';
 }
 
