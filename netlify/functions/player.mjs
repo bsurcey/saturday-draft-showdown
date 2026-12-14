@@ -17,7 +17,12 @@ export function makePlayerHandler(openStore = openDevices) {
         const store = openStore();
         const saved = await savedPlayer(store, token);
         const player = saved && await devicePlayer(store, request, saved);
-        if (player) return json({ player, players }, 200, token);
+        if (player) {
+          const modes = new URL(request.url).searchParams.get('switch') === '1'
+            ? Object.fromEntries(await Promise.all(players.map(async name => [name, await pinMode(store, name)])))
+            : undefined;
+          return json({ player, players, ...(modes && { pinModes: modes }) }, 200, token);
+        }
         const choices = saved ? [saved] : players;
         const pinModes = Object.fromEntries(await Promise.all(choices.map(async name => [name, await pinMode(store, name)])));
         return json({ player: null, players, pinModes, lockedPlayer: saved }, 200, token ?? crypto.randomUUID());
@@ -35,7 +40,9 @@ export function makePlayerHandler(openStore = openDevices) {
       const store = openStore();
       const saved = await savedPlayer(store, token);
       const name = body.player;
-      if (saved && saved !== name) {
+      const activePlayer = saved && await devicePlayer(store, request, saved);
+      const switching = body.switching === true && activePlayer === saved;
+      if (saved && saved !== name && !switching) {
         return json({ error: 'This browser already has a player. Reload to continue.' }, 409);
       }
       const error = await checkPin(store, name, body.pin, body.pinMode);
@@ -45,6 +52,11 @@ export function makePlayerHandler(openStore = openDevices) {
         if (!modified && await savedPlayer(store, token) !== name) {
           return json({ error: 'This browser already has a player. Reload to continue.' }, 409);
         }
+      } else if (saved !== name && switching) {
+        if (await savedPlayer(store, token) !== saved) {
+          return json({ error: 'This browser already has a player. Reload to continue.' }, 409);
+        }
+        await store.set(token, name);
       }
       const proof = crypto.randomUUID();
       await store.set(pinSessionKey(proof), token);
