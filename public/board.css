@@ -243,7 +243,20 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   border: 1px solid var(--border); border-radius: 12px;
   box-shadow: var(--popup-shadow); font-size: .875rem;
 }
-.profile-popover { width: max-content; }
+.profile-popover { width: max-content; padding: 12px 14px 10px; }
+.profile-popover-current { margin: 0; line-height: 1.35; }
+.profile-popover-current strong { font-weight: 700; }
+.profile-error { margin: 8px 0 0; color: var(--orange); font-size: .75rem; }
+.profile-switch {
+  display: block; margin: 9px 0 0; padding: 7px 0 0;
+  width: 100%; border: 0; border-top: 1px solid var(--border);
+  color: var(--ink); background: transparent; text-align: left;
+  font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+.profile-switch:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+.player-dialog-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.player-dialog-actions button { margin: 0; }
+.player-dialog-actions .primary { flex: 1; }
 #line-movement-title { margin: 0 0 8px; font-size: inherit; font-weight: 700; }
 .line-movement-values {
   display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0;
