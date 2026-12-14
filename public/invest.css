@@ -206,14 +206,8 @@
   font-size: .875rem;
 }
 .invest-view #sticky-active-bets { grid-column: 2; justify-self: end; text-align: right; }
-.invest-view .sticky-balance-link { grid-column: 1; display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 5px; min-height: 44px; font-size: 1.05rem; text-decoration: none; }
-.invest-view .sticky-balance-icon {
-  flex: none;
-  width: auto;
-  height: .698em;
-  height: 1cap;
-  color: var(--muted);
-}
+.invest-view .sticky-balance-link { grid-column: 1; display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 5px; min-height: 44px; font-size: inherit; font-weight: inherit; text-decoration: none; }
+.invest-view #sticky-settled { font-weight: 600; }
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .invest-view .sticky-balance,
