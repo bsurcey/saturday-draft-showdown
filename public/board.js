@@ -1510,15 +1510,6 @@ for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
   button.addEventListener('click', () => dialog.showModal());
 }
 
-document.querySelector('.standings-link').addEventListener('click', event => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  const standings = $('standings');
-  standings.focus({ preventScroll: true });
-  const clearance = parseFloat(getComputedStyle(standings).scrollMarginTop) || 0;
-  scrollToShortcut(window.scrollY + standings.getBoundingClientRect().top - clearance);
-});
-
 for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
   const isOnBackdrop = event => {
     if (event.target !== dialog) return false;
