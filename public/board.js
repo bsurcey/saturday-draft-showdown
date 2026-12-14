@@ -89,9 +89,6 @@ for (const event of ['pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(event, cancelShortcutScroll, { passive: true });
 }
 
-stickyBalance.querySelector('.sticky-herb-button').addEventListener('click', () => {
-  scrollToShortcut(0);
-});
 for (const button of document.querySelectorAll('.refresh-site')) {
   button.addEventListener('click', () => {
     const url = new URL(location.href);
