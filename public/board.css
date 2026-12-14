@@ -397,7 +397,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
   grid-area: 1 / 1;
   transform: translateX(var(--header-icon-offset, 0px));
 }
-.alerts-bell { --header-icon-offset: 4px; }
+.alerts-bell { --header-icon-offset: 0px; }
 #guide-link { --header-icon-offset: -4px; }
 .header-icon::before {
   content: "";
