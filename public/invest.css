@@ -97,11 +97,11 @@
 @media (width > 600px) {
   .invest-view .brand-logo {
     position: absolute;
-    left: 50%;
+    left: 0;
     width: clamp(103px, 17.27vw, 205px);
     min-height: clamp(78px, 5.5vw, 90px);
     background-position: left 43%;
-    transform: translateX(-50%);
+    transform: none;
   }
 }
 .invest-view .sticky-herb {
@@ -163,7 +163,10 @@
 /* iOS Home Screen apps can blur content just below the portrait status bar. */
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) and (orientation: portrait) and (max-width: 600px) {
-    .invest-view :is(.masthead, .sticky-balance) {
+    .invest-view .masthead {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .invest-view .sticky-balance {
       padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     }
     .invest-view #standings { scroll-margin-top: calc(63px + env(safe-area-inset-top, 0px)); }
@@ -530,7 +533,7 @@
   .invest-view .brand-logo {
     width: clamp(145px, 47vw, 225px);
     min-height: clamp(70px, 18vw, 80px);
-    background-position: left 40%;
+    background-position: left 60%;
     background-size: 100% auto;
   }
   .invest-view {
