@@ -105,8 +105,8 @@
   }
 }
 .invest-view .sticky-herb {
-  aspect-ratio: 1;
-  border-radius: 50%;
+  aspect-ratio: auto;
+  border-radius: 0;
 }
 .invest-view .brand-logo img { display: none; }
 .invest-view .refresh-label { color: var(--muted); }
@@ -209,14 +209,23 @@
   padding-block: 0;
   font-size: .875rem;
 }
+.invest-view .sticky-herb-button {
+  width: 56px;
+  height: 46px;
+  min-height: 46px;
+  overflow: hidden;
+}
 .invest-view .sticky-herb {
-  width: 28px;
+  display: block;
+  width: 56px;
+  height: 46px;
+  object-fit: cover;
+  object-position: center 58%;
   justify-self: center;
-  opacity: .65;
+  opacity: .82;
   transform: translateY(-4px) scale(.88);
   transition: transform 120ms ease-in, opacity 120ms ease-in;
 }
-.invest-view .sticky-herb-color { flood-color: var(--bright); }
 .invest-view .sticky-balance.is-visible .sticky-herb {
   opacity: 1;
   transform: none;
