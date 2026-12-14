@@ -104,10 +104,13 @@ async function deliverUpdates(store, keys, device, subject, alerts, now, send, l
   if (!claim.modified) return;
 
   const alert = pending.at(-1);
-  const title = pending.length > 1 ? 'Overtime and Cover watch' : alert.title;
+  const hasOvertime = pending.some(update => update.kind === 'overtime');
+  const hasCoverWatch = pending.some(update => update.kind === 'cover-watch');
+  const title = hasOvertime && hasCoverWatch ? 'Overtime and Cover watch' : pending[0].title;
   const navigate = origin + (alert.gameId ? '/#pick-' + encodeURIComponent(alert.gameId) : '/');
-  const tag = subject + '-' + type + (pending.some(update => update.kind === 'overtime') ? '-overtime' : '');
-  const notification = { title, body: alert.body, navigate, tag };
+  const tag = subject + '-' + type + (hasOvertime ? '-overtime' : '');
+  const body = [...new Set(pending.map(update => update.body))].join(' ');
+  const notification = { title, body, navigate, tag };
   try {
     await send(current.subscription, JSON.stringify({ web_push: 8030, notification }), {
       timeout: 4000, TTL: alert.ttl ?? (alert.type === 'settled' ? 3600 : 300),
@@ -193,18 +196,17 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
   const jobs = [];
   for (const device of devices) {
     const matchesByOpponent = new Map();
+    const inGameGroups = new Map();
     for (const entry of entries) {
       const game = current.get(entry.game.id);
       if (liveOnly) {
         const alerts = inGameAlerts(entry, game, device);
-        if (!alerts.length) continue;
-        const kind = alerts[0].kind;
-        if (kind === 'overtime' || kind === 'cover-watch') {
-          // One receipt lets overtime and Cover watch share a push without repeating either later.
-          jobs.push(keys => deliverUpdates(store, keys, device, entry.game.id + '/cover-watch',
-            alerts, now, send, 'cover-watch'));
-        } else {
-          jobs.push(keys => deliver(store, keys, device, entry.game.id + '/' + kind, alerts[0], now, send));
+        const eventId = entry.game.eventId ?? entry.game.id;
+        for (const alert of alerts) {
+          const group = alert.kind === 'overtime' || alert.kind === 'cover-watch' ? 'late-game' : alert.kind;
+          const key = eventId + '/' + group;
+          if (!inGameGroups.has(key)) inGameGroups.set(key, { eventId, group, alerts: [] });
+          inGameGroups.get(key).alerts.push(alert);
         }
         continue;
       }
@@ -215,6 +217,19 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
       for (const match of matchedPicks(entry, game, device, now)) {
         if (!matchesByOpponent.has(match.opponent)) matchesByOpponent.set(match.opponent, []);
         matchesByOpponent.get(match.opponent).push(match);
+      }
+    }
+    for (const { eventId, group, alerts } of inGameGroups.values()) {
+      if (group === 'late-game') {
+        // Share one receipt for overtime and Cover watch across spread and total picks.
+        jobs.push(keys => deliverUpdates(store, keys, device, eventId + '/cover-watch',
+          alerts, now, send, 'cover-watch'));
+      } else {
+        const alert = {
+          ...alerts[0],
+          body: [...new Set(alerts.map(update => update.body))].join(' '),
+        };
+        jobs.push(keys => deliver(store, keys, device, eventId + '/' + group, alert, now, send));
       }
     }
     for (const [opponent, matches] of matchesByOpponent) {
