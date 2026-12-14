@@ -1,4 +1,4 @@
-import { setAlertsAvailable } from './alerts.js?v=2';
+import { setAlertsAvailable } from './alerts.js?v=3';
 import { updateSeason } from './settle-poll.js?v=6';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
