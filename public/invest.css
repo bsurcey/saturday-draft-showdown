@@ -167,8 +167,10 @@
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
-  animation: sticky-balance-enter 300ms both;
   transition: opacity 180ms ease-out;
+}
+.invest-view .sticky-balance.is-entering {
+  animation: sticky-balance-enter 300ms;
 }
 .invest-view .sticky-balance-inner {
   display: grid;
