@@ -149,7 +149,7 @@
   z-index: 10;
   inset: 0 0 auto;
   padding-top: env(safe-area-inset-top);
-  background: var(--white);
+  background: #2a3233;
   border-bottom: 1px solid var(--surface-border);
   box-shadow: 0 8px 20px #0004;
   opacity: 0;
@@ -164,10 +164,16 @@
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) and (orientation: portrait) and (max-width: 600px) {
     .invest-view .masthead {
-      padding-top: env(safe-area-inset-top, 0px);
+      padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     }
     .invest-view .sticky-balance {
       padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    }
+    .invest-view .brand-logo {
+      position: absolute;
+      top: calc(-1 * (env(safe-area-inset-top, 0px) + 8px));
+      height: calc(clamp(70px, 18vw, 80px) + env(safe-area-inset-top, 0px) + 8px);
+      min-height: calc(clamp(70px, 18vw, 80px) + env(safe-area-inset-top, 0px) + 8px);
     }
     .invest-view #standings { scroll-margin-top: calc(63px + env(safe-area-inset-top, 0px)); }
   }
