@@ -156,9 +156,9 @@
     transform: translateY(-100%);
     animation-timing-function: linear;
   }
-  70% {
+  60% {
     transform: translateY(-5%);
-    animation-timing-function: cubic-bezier(.6, .81, .2, 1);
+    animation-timing-function: cubic-bezier(.4, .64, .9, 1);
   }
   to { transform: translateY(0); }
 }
