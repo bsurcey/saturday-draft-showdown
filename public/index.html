@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=110">
+  <link rel="stylesheet" href="/board.css?v=111">
   <link rel="stylesheet" href="/statement.css?v=8">
   <link rel="stylesheet" href="/gameday.css?v=9">
   <script>
@@ -127,24 +127,17 @@
 <body>
   <header class="masthead">
     <div class="header-inner">
-      <div class="header-start">
-        <button class="header-icon identity" id="identity" type="button" aria-label="Profile" aria-controls="profile-popover" popovertarget="profile-popover" hidden>
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-            <circle cx="12" cy="12" r="8.75"/>
-            <circle cx="12" cy="10.5" r="2"/>
-            <path d="M6.7 17.8a6 6 0 0 1 10.6 0"/>
-          </svg>
-        </button>
-        <a class="header-icon standings-link" href="#standings" aria-label="Leaderboard" title="Leaderboard">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-            <path d="M3 20v-8h6V5h6v10h6v5zM9 12v8m6-5v5"/>
-          </svg>
-        </a>
-      </div>
       <button class="brand-logo refresh-site" type="button" aria-label="Refresh site" title="Refresh site"><img src="/fripp-logo.webp" alt=""></button>
       <div class="header-status">
         <!-- Google Material Symbols Rounded, weight 300 · /licenses/material-symbols.txt -->
         <div class="header-actions">
+          <button class="header-icon identity" id="identity" type="button" aria-label="Profile" aria-controls="profile-popover" popovertarget="profile-popover" hidden>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="12" cy="12" r="8.75"/>
+              <circle cx="12" cy="10.5" r="2"/>
+              <path d="M6.7 17.8a6 6 0 0 1 10.6 0"/>
+            </svg>
+          </button>
           <button type="button" class="header-icon alerts-bell" id="alerts-bell" aria-label="Alerts" aria-haspopup="dialog" hidden>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M210 -205Q197 -205 188.5 -213.5Q180 -222 180.0 -234.5Q180 -247 188.5 -256.0Q197 -265 210 -265H252V-563Q252 -644 302.0 -706.0Q352 -768 430 -785V-810Q430 -831 444.5 -845.5Q459 -860 480.0 -860.0Q501 -860 515.5 -845.5Q530 -831 530 -810V-785Q608 -768 658.0 -706.0Q708 -644 708 -563V-265H750Q763 -265 771.5 -256.0Q780 -247 780.0 -234.5Q780 -222 771.5 -213.5Q763 -205 750 -205ZM480 -498Q480 -498 480.0 -498.0Q480 -498 480.0 -498.0Q480 -498 480.0 -498.0Q480 -498 480 -498ZM480 -92Q450 -92 429.0 -113.5Q408 -135 408 -165H552Q552 -135 531.0 -113.5Q510 -92 480 -92ZM312 -265H648V-563Q648 -633 598.5 -682.0Q549 -731 480.0 -731.0Q411 -731 361.5 -682.0Q312 -633 312 -563Z"/></svg>
           </button>
