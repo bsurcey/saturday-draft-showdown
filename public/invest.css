@@ -76,21 +76,21 @@
 }
 
 .invest-view .masthead {
-  background: var(--white);
+  background: #23292a;
   border-bottom: 1px solid var(--surface-border);
   overflow: hidden;
 }
 .invest-view .masthead .header-inner {
-  min-height: clamp(104px, 10vw, 148px);
+  min-height: clamp(92px, 8vw, 118px);
   padding-block: 0;
 }
 .invest-view .brand-logo {
-  width: clamp(220px, 24vw, 380px);
+  width: clamp(190px, 32vw, 360px);
   height: 100%;
-  min-height: clamp(104px, 10vw, 148px);
+  min-height: clamp(92px, 8vw, 118px);
   aspect-ratio: auto;
   border-radius: 0;
-  background: transparent url('/herb-header.png') center 46% / auto 480px no-repeat;
+  background: transparent url('/herb-header.png') left center / 100% auto no-repeat;
   filter: brightness(.72);
 }
 .invest-view .sticky-herb {
@@ -514,13 +514,13 @@
 
 @media (max-width: 600px) {
   .invest-view .masthead .header-inner {
-    min-height: clamp(92px, 27vw, 112px);
+    min-height: clamp(76px, 21vw, 88px);
   }
   .invest-view .brand-logo {
-    width: clamp(145px, 42vw, 205px);
-    min-height: clamp(92px, 27vw, 112px);
-    background-position: center 45%;
-    background-size: auto 340px;
+    width: clamp(138px, 43vw, 210px);
+    min-height: clamp(76px, 21vw, 88px);
+    background-position: left center;
+    background-size: 100% auto;
   }
   .invest-view {
     --balance-player-column: 27%;
