@@ -513,6 +513,15 @@
 }
 
 @media (max-width: 600px) {
+  .invest-view .masthead .header-inner {
+    min-height: clamp(92px, 27vw, 112px);
+  }
+  .invest-view .brand-logo {
+    width: clamp(145px, 42vw, 205px);
+    min-height: clamp(92px, 27vw, 112px);
+    background-position: center 45%;
+    background-size: auto 340px;
+  }
   .invest-view {
     --balance-player-column: 27%;
     --balance-owed-column: 36.5%;
