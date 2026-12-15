@@ -1226,21 +1226,37 @@ function renderBalanceSummary(slateDay) {
 
 if (investView && typeof IntersectionObserver === 'function') {
   stickyBalance.hidden = false;
-  new IntersectionObserver(([entry]) => {
-    const { bottom, height } = entry.boundingClientRect;
-    const show = !entry.isIntersecting && height > 0 && bottom <= 0;
-    const wasVisible = stickyBalance.classList.contains('is-visible');
-    if (show && !wasVisible) {
-      stickyBalance.classList.add('is-visible', 'is-entering');
-    } else if (!show && wasVisible) {
-      stickyBalance.classList.remove('is-entering', 'is-visible');
-    }
-    stickyBalance.inert = !show;
-  }).observe(balanceSummary);
+  let stickyCanShow = true;
 
-  stickyBalance.addEventListener('animationend', event => {
-    if (event.animationName === 'sticky-balance-enter') stickyBalance.classList.remove('is-entering');
+  const hideStickyBalance = () => {
+    stickyBalance.classList.remove('is-visible');
+    stickyBalance.inert = true;
+  };
+
+  const summaryObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      stickyCanShow = true;
+      return;
+    }
+    const { bottom, height } = entry.boundingClientRect;
+    const show = stickyCanShow && height > 0 && bottom <= 0;
+    if (show) {
+      stickyBalance.classList.add('is-visible');
+      stickyBalance.inert = false;
+    }
   });
+  summaryObserver.observe(balanceSummary);
+
+  const mastheadObserver = new IntersectionObserver(([entry]) => {
+    const mastheadAboveViewport = entry.boundingClientRect.bottom <= 0;
+    if (entry.isIntersecting) {
+      stickyCanShow = false;
+      hideStickyBalance();
+    } else if (mastheadAboveViewport) {
+      stickyCanShow = true;
+    }
+  });
+  mastheadObserver.observe($('.masthead'));
 }
 
 if (statementView && typeof ResizeObserver === 'function') {
