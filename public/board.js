@@ -1256,7 +1256,8 @@ if (investView && typeof IntersectionObserver === 'function') {
       stickyCanShow = true;
     }
   });
-  mastheadObserver.observe($('.masthead'));
+  const masthead = document.querySelector('.masthead');
+  if (masthead) mastheadObserver.observe(masthead);
 }
 
 if (statementView && typeof ResizeObserver === 'function') {
