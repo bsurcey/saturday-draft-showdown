@@ -151,7 +151,7 @@
   opacity: 0;
   transform: translateY(-100%);
   visibility: hidden;
-  transition: transform 320ms cubic-bezier(.22, .75, .25, 1), opacity 220ms ease-out, visibility 0s 320ms;
+  transition: transform 320ms cubic-bezier(.22, .75, .25, 1), opacity 320ms cubic-bezier(.22, .75, .25, 1), visibility 0s 320ms;
 }
 
 .invest-view #standings { scroll-margin-top: calc(55px + env(safe-area-inset-top, 0px)); }
@@ -181,7 +181,7 @@
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
-  transition: transform 320ms cubic-bezier(.22, .75, .25, 1), opacity 220ms ease-out, visibility 0s;
+  transition: transform 320ms cubic-bezier(.22, .75, .25, 1), opacity 320ms cubic-bezier(.22, .75, .25, 1), visibility 0s;
 }
 .invest-view .sticky-balance-inner {
   display: grid;
