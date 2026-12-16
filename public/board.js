@@ -839,7 +839,7 @@ function projectedGameTotal(game) {
     const overtimeMinutes = game.league === 'ncaam' ? 5 : 5;
     elapsedMinutes = regulationMinutes + (period - regulationPeriods - 1) * overtimeMinutes
       + (overtimeMinutes - remainingSeconds / 60);
-    projectionMinutes = elapsedMinutes;
+    projectionMinutes = regulationMinutes + (period - regulationPeriods) * overtimeMinutes;
   } else {
     elapsedMinutes = Math.min(regulationMinutes, Math.max(0, elapsedMinutes));
   }
