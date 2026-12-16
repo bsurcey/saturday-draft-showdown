@@ -376,6 +376,31 @@
       <div id="ranks"></div>
     </section>
 
+    <div class="ledger-section">
+      <p id="season-banner" hidden></p>
+      <button type="button" class="settle-poll-link" id="season-settlement-link" hidden>View settlement</button>
+      <p id="notice" role="status" hidden></p>
+      <section class="board-panel" aria-labelledby="balances-heading">
+        <div class="board-panel-heading panel-heading-with-info">
+          <h2 id="balances-heading">Balances</h2>
+          <button class="panel-info" type="button" aria-label="About Balances" aria-haspopup="dialog" aria-controls="balances-help-dialog">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M510 -320V-490Q510 -503 501.5 -511.5Q493 -520 480.0 -520.0Q467 -520 458.5 -511.5Q450 -503 450 -490V-320Q450 -307 458.5 -298.5Q467 -290 480.0 -290.0Q493 -290 501.5 -298.5Q510 -307 510 -320ZM512 -621Q512 -634 503.0 -643.5Q494 -653 480 -653Q466 -653 457.0 -643.5Q448 -634 448 -621Q448 -607 457.0 -597.5Q466 -588 480.0 -588.0Q494 -588 503.0 -597.5Q512 -607 512 -621ZM480 -100Q401 -100 331.5 -130.0Q262 -160 211.0 -211.0Q160 -262 130.0 -331.5Q100 -401 100 -480Q100 -559 130.0 -628.5Q160 -698 211.0 -749.0Q262 -800 331.5 -830.0Q401 -860 480 -860Q559 -860 628.5 -830.0Q698 -800 749.0 -749.0Q800 -698 830.0 -628.5Q860 -559 860 -480Q860 -401 830.0 -331.5Q800 -262 749.0 -211.0Q698 -160 628.5 -130.0Q559 -100 480 -100ZM480 -160Q614 -160 707.0 -253.0Q800 -346 800 -480Q800 -614 707.0 -707.0Q614 -800 480 -800Q346 -800 253.0 -707.0Q160 -614 160 -480Q160 -346 253.0 -253.0Q346 -160 480 -160ZM480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Z"/></svg>
+          </button>
+        </div>
+        <div id="balances" aria-busy="true"><p class="empty">Loading balances…</p></div>
+      </section>
+    </div>
+
+    <section class="board-panel" id="standings" aria-labelledby="standings-heading" tabindex="-1">
+      <div class="board-panel-heading panel-heading-with-info">
+        <h2 id="standings-heading">Leaderboard</h2>
+        <button class="panel-info" type="button" aria-label="About Leaderboard" aria-haspopup="dialog" aria-controls="standings-help-dialog">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M510 -320V-490Q510 -503 501.5 -511.5Q493 -520 480.0 -520.0Q467 -520 458.5 -511.5Q450 -503 450 -490V-320Q450 -307 458.5 -298.5Q467 -290 480.0 -290.0Q493 -290 501.5 -298.5Q510 -307 510 -320ZM512 -621Q512 -634 503.0 -643.5Q494 -653 480 -653Q466 -653 457.0 -643.5Q448 -634 448 -621Q448 -607 457.0 -597.5Q466 -588 480.0 -588.0Q494 -588 503.0 -597.5Q512 -607 512 -621ZM480 -100Q401 -100 331.5 -130.0Q262 -160 211.0 -211.0Q160 -262 130.0 -331.5Q100 -401 100 -480Q100 -559 130.0 -628.5Q160 -698 211.0 -749.0Q262 -800 331.5 -830.0Q401 -860 480 -860Q559 -860 628.5 -830.0Q698 -800 749.0 -749.0Q800 -698 830.0 -628.5Q860 -559 860 -480Q860 -401 830.0 -331.5Q800 -262 749.0 -211.0Q698 -160 628.5 -130.0Q559 -100 480 -100ZM480 -160Q614 -160 707.0 -253.0Q800 -346 800 -480Q800 -614 707.0 -707.0Q614 -800 480 -800Q346 -800 253.0 -707.0Q160 -614 160 -480Q160 -346 253.0 -253.0Q346 -160 480 -160ZM480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Q480 -480 480.0 -480.0Q480 -480 480 -480Z"/></svg>
+        </button>
+      </div>
+      <div id="ranks"></div>
+    </section>
+
     <section class="board-panel stats-panel" aria-labelledby="stats-heading" hidden>
       <div class="board-panel-heading">
         <h2 id="stats-heading">By the numbers</h2>
