@@ -819,6 +819,35 @@ function renderGame(game) {
     + renderMarket(game) + (total ? renderMarket(total) : '') + '</article>';
 }
 
+function projectedGameTotal(game) {
+  const score = game.home.score + game.away.score;
+  if (!Number.isFinite(score) || game.state !== 'live') return null;
+
+  const period = Number(game.period);
+  const clockText = String(game.detail ?? '').match(/(?:^|\\b)(\\d{1,2}):(\\d{2})(?:\\b|$)/);
+  if (!Number.isFinite(period) || period < 1 || !clockText) return null;
+
+  const remainingSeconds = Number(clockText[1]) * 60 + Number(clockText[2]);
+  const periodMinutes = game.league === 'ncaam' ? 20 : game.league === 'nba' ? 12 : 15;
+  const regulationPeriods = ['ncaam'].includes(game.league) ? 2 : 4;
+  const regulationMinutes = periodMinutes * regulationPeriods;
+  let elapsedMinutes = (period - 1) * periodMinutes + (periodMinutes - remainingSeconds / 60);
+  let projectionMinutes = regulationMinutes;
+
+  if (period > regulationPeriods) {
+    // Include overtime played in both the elapsed time and projection horizon.
+    const overtimeMinutes = game.league === 'ncaam' ? 5 : 5;
+    elapsedMinutes = regulationMinutes + (period - regulationPeriods - 1) * overtimeMinutes
+      + (overtimeMinutes - remainingSeconds / 60);
+    projectionMinutes = elapsedMinutes;
+  } else {
+    elapsedMinutes = Math.min(regulationMinutes, Math.max(0, elapsedMinutes));
+  }
+
+  if (elapsedMinutes <= 0 || remainingSeconds < 0) return null;
+  return Math.round(score / elapsedMinutes * projectionMinutes);
+}
+
 function renderMarket(game) {
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
@@ -835,7 +864,10 @@ function renderMarket(game) {
     + '<button class="line-details" type="button" aria-haspopup="dialog" aria-expanded="false"'
     + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">' + detailsLabel + '</button>' : '';
   const combined = ['live','final'].includes(game.state) && [game.home.score, game.away.score].every(Number.isFinite)
-    ? '<span>' + (game.home.score + game.away.score) + ' combined</span>' : '';
+    ? game.state === 'live'
+      ? '<span>Projected total: ' + (projectedGameTotal(game) ?? '—') + '</span>'
+      : '<span>' + (game.home.score + game.away.score) + ' combined</span>'
+    : '';
   return (game.isTotal ? '<div class="total-heading"><strong>Total points</strong>' + combined + '</div>' : '')
     + '<div class="teams">'
     + renderTeam(game, game.isTotal ? 'home' : 'away', editable, picked, picked === (game.isTotal ? 'home' : 'away') ? liveResult : null, finalOutcome)
