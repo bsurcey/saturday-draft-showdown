@@ -30,11 +30,13 @@ function ledgerSummary(ledger) {
   const entries = Object.entries(ledger);
   let pickCount = 0;
   for (const [id, entry] of entries) {
+    const soccer = entry?.game?.league === 'ucl';
+    const sides = soccer ? ['home', 'away', 'draw'] : ['home', 'away'];
     if (entry?.game?.id !== id || !entry.game.home || !entry.game.away
       || !Number.isFinite(Date.parse(entry.game.start)) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.week)
       || !entry.picks || typeof entry.picks !== 'object' || Array.isArray(entry.picks)
-      || !Object.values(entry.picks).every(side => ['home', 'away'].includes(side))
-      || (Object.keys(entry.picks).length && !Number.isFinite(entry.line))
+      || !Object.values(entry.picks).every(side => sides.includes(side))
+      || (!soccer && Object.keys(entry.picks).length && !Number.isFinite(entry.line))
       || (entry.final && (!entry.final.home || !entry.final.away || !result(entry.final, entry.line)))) {
       throw new Error('Invalid ledger entry for ' + id + '.');
     }
