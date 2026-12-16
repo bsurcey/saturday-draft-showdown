@@ -824,7 +824,7 @@ function projectedGameTotal(game) {
   if (!Number.isFinite(score) || game.state !== 'live') return null;
 
   const period = Number(game.period);
-  const clockText = String(game.detail ?? '').match(/(?:^|\\b)(\\d{1,2}):(\\d{2})(?:\\b|$)/);
+  const clockText = String(game.detail ?? '').match(/(?:^|\b)(\d{1,2}):(\d{2})(?:\b|$)/);
   if (!Number.isFinite(period) || period < 1 || !clockText) return null;
 
   const remainingSeconds = Number(clockText[1]) * 60 + Number(clockText[2]);
