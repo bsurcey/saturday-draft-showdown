@@ -125,9 +125,10 @@ async function readBoard(request, store, now) {
   const displayDay = slateDay(now);
   const firstSlateDay = shiftDay(today, -2);
   const lastSlateDay = shiftDay(today, 2);
-  const firstFeedDay = firstSlateDay < currentWeek ? firstSlateDay : currentWeek;
-  const weekEnd = shiftDay(currentWeek, 6);
-  const lastFeedDay = lastSlateDay > weekEnd ? lastSlateDay : weekEnd;
+  // Fetch only the five days available in the date picker. The full week
+  // used to be requested even though the client cannot display those extra days.
+  const firstFeedDay = firstSlateDay;
+  const lastFeedDay = lastSlateDay;
   const params = new URL(request.url).searchParams;
   const requestWeek = params.get('week');
   const todayFeeds = [];
