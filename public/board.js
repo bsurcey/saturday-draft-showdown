@@ -1833,7 +1833,6 @@ $('games').addEventListener('click', async event => {
   if (nextSide === null) delete game.picks[player];
   else game.picks[player] = nextSide;
   render({ force: true });
-  let saved = false;
   try {
     await readResponse(await fetch('/api/board', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1843,7 +1842,6 @@ $('games').addEventListener('click', async event => {
         market: game.league === 'ucl' ? game.outcomeMarket?.risks ?? null : undefined,
       }),
     }));
-    saved = true;
   } catch (err) {
     game.picks = previousPicks;
     saveError = err.message;
