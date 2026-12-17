@@ -1827,24 +1827,35 @@ $('games').addEventListener('click', async event => {
   if (!game || !player) return;
   saveError = '';
   saving = true;
+  const previousPicks = game.picks;
+  const nextSide = button.dataset.side === 'clear' ? null : button.dataset.side;
+  game.picks = { ...(game.picks ?? {}) };
+  if (nextSide === null) delete game.picks[player];
+  else game.picks[player] = nextSide;
   render({ force: true });
+  let saved = false;
   try {
     await readResponse(await fetch('/api/board', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         player, id: game.id, day: game.day, home: game.home.id, away: game.away.id, line: game.homeLine,
-        side: button.dataset.side === 'clear' ? null : button.dataset.side,
+        side: nextSide,
         market: game.league === 'ucl' ? game.outcomeMarket?.risks ?? null : undefined,
       }),
     }));
+    saved = true;
   } catch (err) {
+    game.picks = previousPicks;
     saveError = err.message;
     if (err.status === 401 || err.status === 403) await checkIdentity();
   } finally {
-    if (updating) await updating;
-    await load();
     saving = false;
     render({ force: true });
+    // Reconcile balances and other players' picks after the immediate local update.
+    void (async () => {
+      if (updating) await updating;
+      await load();
+    })();
   }
 });
 
