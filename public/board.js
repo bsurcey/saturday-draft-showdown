@@ -569,12 +569,13 @@ function renderBettingHistory(history, name) {
   const visibleDays = [];
   let visibleRows = 0;
   for (const day of days) {
-    if (visibleRows >= visibleCount) break;
-    visibleDays.push(day);
-    visibleRows += groups.get(day).length;
+    const dayRows = groups.get(day);
+    const shown = dayRows.slice(-Math.max(0, visibleCount - visibleRows));
+    if (!shown.length) break;
+    visibleDays.push([day, shown]);
+    visibleRows += shown.length;
   }
-  const historyRows = visibleDays.map(day => {
-    const items = groups.get(day);
+  const historyRows = visibleDays.map(([day, items]) => {
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
