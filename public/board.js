@@ -565,17 +565,20 @@ function renderBettingHistory(history, name) {
     return;
   }
   const days = [...groups.keys()].sort().reverse();
-  const visibleCount = historyList._visibleCount ?? 10;
-  const visibleDays = [];
-  let visibleRows = 0;
+  const visibleCount = Math.min(rows.length, historyList._visibleCount ?? 10);
+  const visibleRowsByDay = new Map();
+  let remainingToShow = visibleCount;
   for (const day of days) {
     const dayRows = groups.get(day);
-    const shown = dayRows.slice(-Math.max(0, visibleCount - visibleRows));
-    if (!shown.length) break;
-    visibleDays.push([day, shown]);
-    visibleRows += shown.length;
+    const shown = dayRows.slice(Math.max(0, dayRows.length - remainingToShow));
+    if (shown.length) visibleRowsByDay.set(day, shown);
+    remainingToShow -= shown.length;
+    if (remainingToShow <= 0) break;
   }
-  const historyRows = visibleDays.map(([day, items]) => {
+  const visibleDays = days.filter(day => visibleRowsByDay.has(day));
+  const visibleRows = visibleCount;
+  const historyRows = visibleDays.map(day => {
+    const items = visibleRowsByDay.get(day);
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
