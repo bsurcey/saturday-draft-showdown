@@ -563,7 +563,15 @@ function renderBettingHistory(history, name) {
     return;
   }
   const days = [...groups.keys()].sort().reverse();
-  const historyRows = days.map(day => {
+  const visibleCount = historyList._visibleCount ?? 10;
+  const visibleDays = [];
+  let visibleRows = 0;
+  for (const day of days) {
+    if (visibleRows >= visibleCount) break;
+    visibleDays.push(day);
+    visibleRows += groups.get(day).length;
+  }
+  const historyRows = visibleDays.map(day => {
     const items = groups.get(day);
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
@@ -576,8 +584,10 @@ function renderBettingHistory(history, name) {
     return '<section class="history-day"><div class="history-day-heading"><strong>' + formatDay(day)
       + '</strong><span>Day ' + signedMoney(daily) + '</span></div><ul>' + lines + '</ul></section>';
   }).join('');
+  const remaining = rows.length - visibleRows;
   historyList.innerHTML = '<div class="history-total"><span>Current settled balance</span><strong class="'
-    + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + historyRows;
+    + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + historyRows
+    + (remaining > 0 ? '<button type="button" class="history-load-more" data-history-load-more>Load more (' + Math.min(10, remaining) + ')</button>' : '');
 }
 
 function livePickStatus(game, side) {
