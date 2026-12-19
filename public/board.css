@@ -569,3 +569,24 @@ button.soccer-price-button:disabled { cursor: default; }
   .soccer-price-button { min-height: 54px; font-size: .76rem; }
   .soccer-picked-by { font-size: .49rem; }
 }
+
+.history-load-more {
+  display: block;
+  width: calc(100% - 34px);
+  min-height: 48px;
+  margin: 14px 17px 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface, #202627);
+  color: var(--bright, #caff00);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.history-load-more:hover { border-color: var(--bright, #caff00); }
+.history-load-more:focus-visible { outline: 2px solid var(--bright, #caff00); outline-offset: 2px; }
