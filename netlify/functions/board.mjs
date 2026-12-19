@@ -200,10 +200,8 @@ async function readBoard(request, store, now) {
   const board = new Map(featured(candidates, pickedNbaByDay, { netRanks, incompleteSportsDays })
     .map(game => [game.id, game]));
 
-  for (const event of [...board.values()]) {
-    const market = feedGames.get(event.id + ':total');
-    if (market?.offerTotal && market.state === 'pre' && Number.isFinite(market.homeLine)) board.set(market.id, market);
-  }
+  // New total markets are no longer added to the board. Existing saved total
+  // picks remain below in the entries loop so their amounts and settlement stay intact.
   for (const entry of entries) {
     const game = gameView(entry, feedGames);
     if (['nba', 'ncaam'].includes(game.league) && !Object.keys(entry.picks).length && !board.has(game.id)) continue;
