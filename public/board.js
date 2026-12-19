@@ -529,6 +529,8 @@ multiColumnLayout.addEventListener('change', renderBalanceHistory);
 if (investView) document.fonts?.ready.then(drawBalanceHistoryChart);
 
 function renderBettingHistory(history, name) {
+  historyList._historyData = history;
+  historyList._historyPlayer = name;
   const playerTransactions = (history.transactions ?? []).filter(item => item.homePlayer === name || item.awayPlayer === name)
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   let running = 0;
@@ -589,6 +591,12 @@ function renderBettingHistory(history, name) {
     + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + historyRows
     + (remaining > 0 ? '<button type="button" class="history-load-more" data-history-load-more>Load more (' + Math.min(10, remaining) + ')</button>' : '');
 }
+
+historyList.addEventListener('click', event => {
+  if (!event.target.closest('[data-history-load-more]')) return;
+  historyList._visibleCount = (historyList._visibleCount ?? 10) + 10;
+  renderBettingHistory(historyList._historyData, historyList._historyPlayer);
+});
 
 function livePickStatus(game, side) {
   if (game.state !== 'live' || !side
