@@ -1039,7 +1039,13 @@ function renderOffshoreNotes() {
     tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
     mostBetGame, favoriteTeam, popularSport, longestStreak, longestLosingStreak, biggestUnderdog, biggestDay, worstDay } = notes;
   const sportNames = { ...labels, nfl: 'Pro football', nba: 'Pro basketball' };
+  const sportRecord = (record) => record
+    ? record.name + ' · ' + record.percentage + '% (' + record.wins + '–' + record.losses + ')'
+    : 'Not enough results yet';
   const rows = [
+    ['Best CFB winning percentage', sportRecord(notes.sportRecords?.ncaaf)],
+    ['Best NFL winning percentage', sportRecord(notes.sportRecords?.nfl)],
+    ['Best CBB winning percentage', sportRecord(notes.sportRecords?.ncaam)],
     ['Bets settled', notes.settled.toLocaleString()],
     ['Total wagered', '$' + notes.wagered.toLocaleString()],
     ['Most popular sport', popularSport && sportNames[popularSport.league] + ' · '
