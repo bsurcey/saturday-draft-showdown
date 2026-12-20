@@ -241,6 +241,21 @@ export function offshoreNotes(transactions, entries) {
   }
 
   const pairs = [...rivalries.values()].sort((a, b) => b.count - a.count);
+  const sportRecords = Object.fromEntries(['ncaaf', 'nfl', 'ncaam'].map(league => {
+    const records = new Map(players.map(name => [name, { name, wins: 0, losses: 0 }]));
+    for (const bet of transactions) {
+      if (bet.league !== league || !bet.homeAmount) continue;
+      const home = records.get(bet.homePlayer);
+      const away = records.get(bet.awayPlayer);
+      if (!home || !away) continue;
+      if (bet.homeAmount > 0) { home.wins++; away.losses++; }
+      else { home.losses++; away.wins++; }
+    }
+    const leader = [...records.values()].filter(row => row.wins + row.losses >= 10)
+      .sort((a, b) => b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses)
+        || b.wins + b.losses - a.wins - a.losses || a.name.localeCompare(b.name))[0];
+    return [league, leader ? { ...leader, percentage: Math.round(leader.wins / (leader.wins + leader.losses) * 100) } : null];
+  }));
   const rivalry = pairs[0];
   const winRateGap = ({ firstWins, secondWins }) => Math.abs(firstWins - secondWins) / (firstWins + secondWins);
   const tightestRivalry = pairs.filter(pair => pair.count >= 10 && pair.firstWins + pair.secondWins > 0)
@@ -284,7 +299,7 @@ export function offshoreNotes(transactions, entries) {
     settled: transactions.length, wagered: transactions.reduce((sum, bet) => sum + (bet.league === 'ucl' ? bet.firstRisk + bet.secondRisk : stake), 0),
     rivalry, biggestWin, biggestLoss, bestUnderdog, worstUnderdog, closestCover, lopsided,
     longestStreak, longestLosingStreak, biggestUnderdog, biggestDay, worstDay, favoriteTeam, popularSport,
-    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset,
+    tightestRivalry, comeback, losingTeam, activeStreak, activeLosingStreak, biggestUpset, sportRecords,
     mostBetGame: mostBetGame && { match: mostBetGame.bet.away + ' vs. ' + mostBetGame.bet.home, count: mostBetGame.count, league: mostBetGame.bet.league },
   };
 }
