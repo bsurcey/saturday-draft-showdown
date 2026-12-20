@@ -1043,9 +1043,6 @@ function renderOffshoreNotes() {
     ? record.name + ' · ' + record.percentage + '% (' + record.wins + '–' + record.losses + ')'
     : 'Not enough results yet';
   const rows = [
-    ['Best CFB winning percentage', sportRecord(notes.sportRecords?.ncaaf)],
-    ['Best NFL winning percentage', sportRecord(notes.sportRecords?.nfl)],
-    ['Best CBB winning percentage', sportRecord(notes.sportRecords?.ncaam)],
     ['Bets settled', notes.settled.toLocaleString()],
     ['Total wagered', '$' + notes.wagered.toLocaleString()],
     ['Most popular sport', popularSport && sportNames[popularSport.league] + ' · '
@@ -1086,6 +1083,9 @@ function renderOffshoreNotes() {
      , biggestUpset?.match, biggestUpset?.league],
     ['Closest cover', closestCover && offshoreTeamName(closestCover.winner, closestCover.winnerAbbr, closestCover.league) + ' · ' + closestCover.margin
       + (closestCover.margin === 1 ? ' point' : ' points'), closestCover?.match, closestCover?.league],
+    ['Best CFB winning percentage', sportRecord(notes.sportRecords?.ncaaf)],
+    ['Best NFL winning percentage', sportRecord(notes.sportRecords?.nfl)],
+    ['Best CBB winning percentage', sportRecord(notes.sportRecords?.ncaam)],
   ];
   target.innerHTML = '<ul class="settlement-list">' + rows
     .map(([label, value, detail, league]) => {
