@@ -94,6 +94,13 @@
   background: transparent url('/herb-header.png') left 43% / 100% auto no-repeat;
   filter: brightness(.72);
 }
+@media (min-width: 601px) and (max-width: 850px) {
+  .invest-view .brand-logo {
+    width: clamp(140px, 45.5vw, 218px);
+    background-position: left 43%;
+    background-size: 100% auto;
+  }
+}
 @media (width > 600px) {
   .invest-view .brand-logo {
     position: absolute;
