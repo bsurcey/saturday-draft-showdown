@@ -357,6 +357,21 @@ function timeoutPair(situation, league) {
   return home && away ? { home, away } : null;
 }
 
+function summaryTimeoutPair(competition, league) {
+  const total = { nfl: 3, ncaaf: 3, nba: 7, ncaam: 5 }[league];
+  if (!total || !Array.isArray(competition?.competitors)) return null;
+  const teams = Object.fromEntries(competition.competitors.map(team =>
+    [team.homeAway, team.timeoutsUsed]));
+  const remaining = used => {
+    const count = Number(used);
+    return Number.isInteger(count) && count >= 0 && count <= total
+      ? { total, remaining: total - count } : null;
+  };
+  const home = remaining(teams.home);
+  const away = remaining(teams.away);
+  return home && away ? { home, away } : null;
+}
+
 async function liveTimeouts(league, eventId, competition) {
   const embedded = timeoutPair(competition?.situation, league);
   if (embedded) return embedded;
@@ -370,7 +385,7 @@ async function liveTimeouts(league, eventId, competition) {
   if (core) return core;
   const summaryUrl = base + '/' + leagues[league].path + '/summary?event=' + eventId;
   return load('timeouts-summary/' + league + '/' + eventId, summaryUrl, 12_000,
-    data => timeoutPair(data.header?.competitions?.[0]?.situation, league)).catch(() => null);
+    data => summaryTimeoutPair(data.header?.competitions?.[0], league)).catch(() => null);
 }
 
 function normalize(league, id, competition, status, divisionOneTeams, seasonType) {
