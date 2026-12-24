@@ -83,7 +83,7 @@
 @media (hover: hover) and (pointer: fine) {
   .gameday-view button.team:enabled:hover { border-color: var(--bright); }
 }
-.gameday-view .score { text-align: right; font-size: 1.0625rem; }
+.gameday-view .score { text-align: right; font-size: 1rem; }
 .gameday-view .spread { color: var(--muted); }
 .gameday-view .team.selected .spread { color: var(--orange); }
 .gameday-view .game-bottom { min-height: 35px; }
