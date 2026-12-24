@@ -648,12 +648,22 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const footballGame = ['nfl', 'ncaaf'].includes(game.league);
   const inGameFootball = footballGame && ['live', 'final'].includes(game.state);
   const hasPossession = game.state === 'live' && footballGame && game.possession === team.name;
+  const timeoutInfo = !game.isTotal && game.state === 'live' ? game.timeouts?.[side] : null;
+  const liveScore = !game.isTotal && ['live', 'final'].includes(game.state) ? text(team.score ?? '') : '';
+  const timeoutDots = timeoutInfo
+    ? '<span class="timeout-dots" role="img" aria-label="' + text(team.name) + ': '
+      + timeoutInfo.remaining + ' of ' + timeoutInfo.total + ' timeouts remaining">'
+      + Array.from({ length: timeoutInfo.total }, (_, index) => '<span class="timeout-dot'
+        + (index < timeoutInfo.remaining ? ' is-available' : '') + '"></span>').join('')
+      + '</span>'
+    : '';
   const content = (game.isTotal ? '<svg class="total-arrow" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor"><path d="' + (side === 'home' ? totalArrowPaths.up : totalArrowPaths.down) + '"/></svg>' : team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + (!inGameFootball && team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
     + (hasPossession && game.situationText ? ' <span class="team-situation">· ' + text(game.situationText) + '</span>' : '')
     + (game.isTotal ? resultLabel.replaceAll('against the spread', 'on the total').replace('covering the spread', 'ahead on the total') : resultLabel) + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
-    + '<span class="score">' + (!game.isTotal && ['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
+    + '<span class="score' + (timeoutInfo ? ' score-timeouts' : '') + '">'
+    + (liveScore ? '<span class="score-value">' + liveScore + '</span>' : '') + timeoutDots + '</span>'
     + '<span class="spread' + (coveredSpread || coveringSpread ? ' spread-winner' : '') + '">' + (game.isTotal ? game.homeLine : lineLabel(spread)) + '</span>';
   const liveOutcome = liveResult ? ' data-live-outcome="' + liveResult.outcome + '"' : '';
   if (!editable) return '<div class="' + classes + '"' + liveOutcome + '>' + content + '</div>';
