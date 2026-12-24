@@ -354,12 +354,16 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   const possessionTeam = ['nfl', 'ncaaf'].includes(league)
     ? [homeTeam, awayTeam].find(team => team.id === possessionId)
     : null;
-  const downDistance = [situation?.downDistanceText, situation?.shortDownDistanceText]
-    .find(value => typeof value === 'string' && value.trim());
+  const shortDownDistance = typeof situation?.shortDownDistanceText === 'string'
+    ? situation.shortDownDistanceText.trim() : '';
+  const downDistance = typeof situation?.downDistanceText === 'string'
+    ? situation.downDistanceText.trim() : '';
   const fieldPosition = typeof situation?.possessionText === 'string' ? situation.possessionText.trim() : '';
-  const situationText = downDistance
-    ? /\bat\b/i.test(downDistance) || !fieldPosition ? downDistance.trim() : downDistance.trim() + ' at ' + fieldPosition
-    : fieldPosition;
+  const situationText = shortDownDistance
+    ? [shortDownDistance, fieldPosition].filter(Boolean).join(' · ')
+    : downDistance && fieldPosition
+      ? downDistance.replace(/\s+at\s+.+$/i, ' · ' + fieldPosition)
+      : downDistance || fieldPosition;
   let state = 'unknown';
   if (/CANCEL|FORFEIT|NO_CONTEST/.test(type?.name ?? '')) state = 'void';
   else if (/POSTPON/.test(type?.name ?? '')) state = 'postponed';
