@@ -934,7 +934,7 @@ function renderGames(slateDay = currentSlateDay()) {
   if (dayInput.options[0]?.value !== days[0]) {
     dayInput.replaceChildren(...days.map(day => {
       const relative = relativeDayLabel(day, board.today);
-      const label = relative ? relative + ' · ' + formatDay(day, shortDate) : formatDay(day);
+      const label = relative ? relative + ', ' + formatDay(day, shortDate) : formatDay(day);
       return new Option(label, day);
     }));
   }
