@@ -645,9 +645,12 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     + ' against the spread.</span>'
     : coveredSpread ? '<span class="sr-only">Won against the spread.</span>'
     : coveringSpread ? '<span class="sr-only">Currently covering the spread.</span>' : '';
+  const liveFootball = game.state === 'live' && ['nfl', 'ncaaf'].includes(game.league);
+  const hasPossession = liveFootball && game.possession === team.name;
   const content = (game.isTotal ? '<svg class="total-arrow" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor"><path d="' + (side === 'home' ? totalArrowPaths.up : totalArrowPaths.down) + '"/></svg>' : team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
-    + (team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
+    + (!liveFootball && team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
+    + (hasPossession && game.situationText ? ' <span class="team-situation">· ' + text(game.situationText) + '</span>' : '')
     + (game.isTotal ? resultLabel.replaceAll('against the spread', 'on the total').replace('covering the spread', 'ahead on the total') : resultLabel) + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
     + '<span class="score">' + (!game.isTotal && ['live', 'final'].includes(game.state) ? text(team.score ?? '') : '') + '</span>'
     + '<span class="spread' + (coveredSpread || coveringSpread ? ' spread-winner' : '') + '">' + (game.isTotal ? game.homeLine : lineLabel(spread)) + '</span>';
@@ -832,16 +835,12 @@ function renderGame(game) {
     ? text(state).replace(/\b\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+)\b/, '<span class="game-clock">$&</span>')
     : text(state);
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
-  const liveSituation = game.state === 'live' && ['nfl', 'ncaaf'].includes(game.league) && game.possession
-    ? '<div class="game-situation">' + text(game.possession) + ' ball'
-      + (game.downDistance ? ' · ' + text(game.downDistance) : '') + '</div>'
-    : '';
   const total = board.totals?.find(item => item.eventId === game.id && belongsOnActiveBoard(item));
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league' + (game.postseason ? ' postseason" title="' + text(game.postseason) : '')
     + '">' + sportIcon(game.league)
     + '<span>' + text(game.postseason || labels[game.league]) + '</span></strong>'
-    + '<span class="game-timing">' + timing + '</span></div>' + liveSituation
+    + '<span class="game-timing">' + timing + '</span></div>'
     + renderMarket(game) + (total ? renderMarket(total) : '') + '</article>';
 }
 
