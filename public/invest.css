@@ -116,7 +116,17 @@
 .invest-view .ledger-cutoff, .invest-view .settlement-source { display: none; }
 .invest-view .invest-settlement-note { display: inline; }
 .invest-view .draft-archive-link { display: none; }
-.invest-view :focus-visible { outline-color: var(--bright); }
+.invest-view,
+.invest-view * { -webkit-tap-highlight-color: transparent; }
+.invest-view ::selection {
+  background: var(--bright);
+  color: var(--paper);
+}
+.invest-view :focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 2px;
+}
+.invest-view [tabindex="-1"]:focus { outline: none; }
 .invest-view .guide-dialog h2:focus { outline: none; }
 
 .invest-view .statement-summary {
