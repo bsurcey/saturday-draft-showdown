@@ -138,7 +138,7 @@
 }
 .invest-view .statement-value.neutral { color: var(--ink); }
 .invest-view .statement-caption { display: none; }
-.invest-view .statement-live { margin-top: 6px; font-size: .95rem; }
+.invest-view .statement-live { margin-top: 6px; font-size: 1rem; }
 .invest-view .balance-chart-anchor,
 .invest-view .balance-history-chart { display: none; }
 .invest-view #statement-recap {
@@ -515,7 +515,7 @@
     --balance-owed-column: 36.5%;
     --balance-column-inset: 8px;
   }
-  .invest-view .statement-value { font-size: clamp(5.865rem, 23.46vw, 6.9rem); }
+  .invest-view .statement-value { font-size: clamp(5.865rem, 23.46vw, 61rem); }
   .invest-view .segments button { padding-inline: 8px; }
   .invest-view .team { min-height: 44px; }
 }
