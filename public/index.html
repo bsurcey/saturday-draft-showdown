@@ -48,7 +48,7 @@
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=138';
+      stylesheet.href = '/invest.css?v=139';
       document.head.append(stylesheet);
     }
   </script>
@@ -405,22 +405,22 @@
       <div id="settlements"></div>
     </section>
 
-    <details class="board-panel" id="betting-history">
-      <summary class="board-panel-heading disclosure-heading">Betting history</summary>
+    <section class="board-panel utility-panel" aria-label="More">
+      <details class="utility-section" id="betting-history">
+      <summary class="board-panel-heading disclosure-heading">History</summary>
       <label class="history-intro" for="history-player">
         <span class="sr-only">Player</span>
         <select id="history-player" disabled></select>
       </label>
       <canvas class="history-balance-chart" id="history-balance-chart" role="img" hidden></canvas>
       <div id="betting-history-list"></div>
-    </details>
-
-    <details class="board-panel">
-      <summary class="board-panel-heading disclosure-heading">Offshore notes</summary>
+      </details>
+      <details class="utility-section">
+      <summary class="board-panel-heading disclosure-heading">Notes</summary>
       <div id="offshore-notes"></div>
     </details>
 
-    <details class="board-panel" id="board-faq">
+    <details class="utility-section" id="board-faq">
       <summary class="board-panel-heading disclosure-heading">FAQ</summary>
       <div class="board-faq-content">
         <section class="faq-group" aria-labelledby="joining-questions">
@@ -589,7 +589,8 @@
           </details>
         </section>
       </div>
-    </details>
+      </details>
+    </section>
   </main>
   <div class="sticky-balance" id="sticky-balance" role="region" aria-label="Balance at a glance" hidden inert>
     <div class="header-inner sticky-balance-inner">
