@@ -248,7 +248,16 @@
 }
 .invest-view .board-panel:has(> #balances) { overflow: hidden; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
-.invest-view .balance-head, .invest-view .rank-table thead th { background: var(--table-heading); }
+.invest-view .balance-head { background: var(--table-heading); }
+.invest-view .rank-table thead th {
+  background: var(--table-heading);
+  border-inline: 0;
+  box-shadow: none;
+}
+.invest-view .game-group h3 {
+  font-size: .9375rem;
+  font-weight: 700;
+}
 .invest-view .balance-item + .balance-item { border-top-color: var(--surface-border); }
 .invest-view .balance-row:hover, .invest-view .balance-item[open] { background: var(--row-hover); }
 .invest-view .balance-head, .invest-view .balance-row, .invest-view .rank-table { font-variant-numeric: tabular-nums; }
