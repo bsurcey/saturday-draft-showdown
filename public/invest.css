@@ -226,6 +226,12 @@
 }
 .invest-view .overview p { font-size: 1rem; line-height: 1.5; letter-spacing: -.015em; }
 .invest-view .balance-panel, .invest-view .board-panel { border-radius: var(--game-card-radius); }
+.invest-view .utility-panel { overflow: hidden; }
+.invest-view .utility-panel > .utility-section + .utility-section { border-top: 1px solid var(--surface-border); }
+.invest-view .utility-panel > .utility-section > .board-panel-heading {
+  min-height: 48px;
+  padding-block: 11px;
+}
 .invest-view .board-panel:has(> #balances) { overflow: hidden; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
 .invest-view .balance-head, .invest-view .rank-table thead th { background: var(--table-heading); }
