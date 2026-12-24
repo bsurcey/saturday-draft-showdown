@@ -423,7 +423,7 @@
 .invest-view .rank-table thead th:first-child { width: var(--balance-player-column); }
 .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
 .invest-view {
-  --panel-data-row-height: 58px;
+  --panel-data-row-height: 48px;
   --panel-data-row-font-size: var(--leaderboard-row-font-size);
 }
 .invest-view .balance-row {
