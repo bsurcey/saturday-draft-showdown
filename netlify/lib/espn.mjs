@@ -336,12 +336,20 @@ function gameEventName(league, competition, seasonType) {
   return parts.join(' · ');
 }
 
-function timeoutPair(situation) {
+function timeoutPair(situation, league) {
+  const totalByLeague = { nfl: 3, ncaaf: 3, nba: 7, ncaam: 5 };
+  const total = totalByLeague[league];
+  if (!total) return null;
   const read = value => {
-    const total = Number(value?.timeoutsCurrent);
-    const remaining = Number(value?.timeoutsRemainingCurrent);
-    if (!Number.isInteger(total) || !Number.isInteger(remaining)
-      || total < 1 || total > 10 || remaining < 0 || remaining > total) return null;
+    const candidates = [
+      value?.timeouts?.current,
+      value?.timeoutsRemainingCurrent,
+      value?.timeoutsCurrent,
+      value?.remaining,
+      value,
+    ];
+    const remaining = candidates.map(Number).find(Number.isInteger);
+    if (!Number.isInteger(remaining) || remaining < 0 || remaining > total) return null;
     return { total, remaining };
   };
   const home = read(situation?.homeTimeouts);
@@ -349,14 +357,16 @@ function timeoutPair(situation) {
   return home && away ? { home, away } : null;
 }
 
-async function basketballTimeouts(league, eventId, competition) {
-  const embedded = timeoutPair(competition?.situation);
-  if (embedded || !['ncaam', 'nba'].includes(league)) return embedded;
-  const espnLeague = league === 'ncaam' ? 'mens-college-basketball' : 'nba';
+async function liveTimeouts(league, eventId, competition) {
+  const embedded = timeoutPair(competition?.situation, league);
+  if (embedded) return embedded;
+  const sport = ['nfl', 'ncaaf'].includes(league) ? 'football' : 'basketball';
+  const espnLeague = { nfl: 'nfl', ncaaf: 'college-football', ncaam: 'mens-college-basketball', nba: 'nba' }[league];
   const competitionId = competition?.id || eventId;
-  const url = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/' + espnLeague
+  const url = 'https://sports.core.api.espn.com/v2/sports/' + sport + '/leagues/' + espnLeague
     + '/events/' + eventId + '/competitions/' + competitionId + '/situation?lang=en&region=us';
-  return load('timeouts/' + league + '/' + eventId, url, 15_000, timeoutPair).catch(() => null);
+  return load('timeouts/' + league + '/' + eventId, url, 12_000,
+    data => timeoutPair(data, league)).catch(() => null);
 }
 
 function normalize(league, id, competition, status, divisionOneTeams, seasonType) {
@@ -506,7 +516,7 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
           game.outcomeMarket = await soccerCoreOutcomeMarket(event.id, competition?.id);
         }
         if (game.state === 'live' && ['nfl', 'ncaaf'].includes(league)) {
-          game.timeouts = timeoutPair(competition?.situation);
+          game.timeouts = await liveTimeouts(league, event.id, competition);
         } else if (game.state === 'live' && ['nba', 'ncaam'].includes(league)) {
           game.timeouts = await basketballTimeouts(league, event.id, competition);
         }
@@ -524,7 +534,7 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
     const games = data.events.map(event => {
       const competition = event.competitions?.[0];
       const game = normalize(league, event.id, competition, event.status, undefined, event.season?.type);
-      if (game?.state === 'live') game.timeouts = timeoutPair(competition?.situation);
+      if (game?.state === 'live') game.timeouts = await liveTimeouts(league, event.id, competition);
       return game;
     });
     return games.filter(game => game?.isCollegeBowl);
