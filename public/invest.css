@@ -515,7 +515,7 @@
     --balance-owed-column: 36.5%;
     --balance-column-inset: 8px;
   }
-  .invest-view .statement-value { font-size: clamp(5.865rem, 23.46vw, 61rem); }
+  .invest-view .statement-value { font-size: clamp(5.865rem, 23.46vw, 6.9rem); }
   .invest-view .segments button { padding-inline: 8px; }
   .invest-view .team { min-height: 44px; }
 }
