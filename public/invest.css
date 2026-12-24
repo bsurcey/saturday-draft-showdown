@@ -229,8 +229,11 @@
 .invest-view .balance-panel, .invest-view .board-panel { border-radius: var(--game-card-radius); }
 .invest-view .utility-panel { overflow: hidden; }
 .invest-view .utility-panel-heading {
+  display: flex;
+  align-items: center;
+  min-height: 63px;
   margin: 0;
-  padding: 12px var(--panel-heading-inset);
+  padding: 0 var(--panel-heading-inset);
   border-bottom: 1px solid var(--surface-border);
   font-weight: 300;
   letter-spacing: -.02em;
