@@ -617,6 +617,11 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, mixedDay, netRa
   if (league === 'ucl') return group.filter(game => requestedGames.has(game.id));
   if (league === 'nba') {
     const picked = pickedNbaByDay.get(day) ?? new Set();
+    if (day.slice(5) === '12-25') {
+      return group.filter(game => !picked.has(game.id) && game.timeKnown
+        && (game.state === 'pre' || (includeStartedNba && ['live', 'final'].includes(game.state))))
+        .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+    }
     const eligible = group.filter(game => !picked.has(game.id) && game.timeKnown
       && ['pre', 'live', 'final'].includes(game.state) && game.slateScore >= 3
       && game.networks?.some(network => nationalNbaNetworks.has(network.toUpperCase())))
