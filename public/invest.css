@@ -381,7 +381,7 @@
 }
 
 
-.invest-view .game { border-radius: 9px; }
+.invest-view .game, .invest-view details.board-panel { border-radius: var(--game-card-radius); }
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
@@ -408,6 +408,7 @@
 .invest-view .game-bottom :is(.clear, .line-details, .cover-margin, .soccer-help-link) { font-weight: 600; }
 
 .invest-view {
+  --game-card-radius: 9px;
   --balance-player-column: 28%;
   --balance-owed-column: 36%;
   --balance-column-inset: 16px;
