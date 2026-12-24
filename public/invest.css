@@ -429,7 +429,6 @@
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
 .invest-view .team-situation {
   color: var(--muted);
-  font-family: var(--font-mono);
   font-size: .7em;
   font-weight: 600;
   white-space: nowrap;
