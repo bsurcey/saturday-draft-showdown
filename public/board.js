@@ -1209,16 +1209,11 @@ function nightlyRecap(pairs, day, name, label, soFar = false) {
   let losses = 0;
   let pushes = 0;
   let total = 0;
-  let allEvening = true;
   let hasUnsettledBets = false;
   for (const pair of pairs) {
     const perspective = pair.first === name ? 1 : -1;
     for (const game of pair.games) {
       if (game.day !== day || game.state === 'void' || game.state === 'postponed') continue;
-      if (allEvening) {
-        const start = Date.parse(game.start);
-        allEvening = Number.isFinite(start) && Number(recapHour.format(start)) >= 17;
-      }
       if (!game.settled) {
         hasUnsettledBets = true;
         continue;
@@ -1232,10 +1227,1328 @@ function nightlyRecap(pairs, day, name, label, soFar = false) {
   }
   if (!wins && !losses && !pushes) return '';
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
-  const finish = total ? signedMoney(total) : 'Even';
-  const period = label === 'Today' && (soFar || hasUnsettledBets) ? 'Today so far'
-    : label === 'Today' && allEvening ? 'Tonight' : label;
-  return [period, record, finish].join(' · ');
+  const result = total > 0 ? 'netted 
+
+function balanceRecap(pairs, games, slateDay, today, name) {
+  const label = relativeDayLabel(slateDay, today) || formatDay(slateDay);
+  const slate = games.filter(game => game.day === slateDay);
+  const started = slate.some(game => game.state === 'live' || game.state === 'final');
+  const soFar = started && slate.some(game => game.state === 'live' || game.state === 'pre');
+  const previousDay = shiftDay(slateDay, -1);
+  return nightlyRecap(pairs, slateDay, name, label, soFar)
+    || (started ? label + ': no bets settled yet.'
+      : nightlyRecap(pairs, previousDay, name, relativeDayLabel(previousDay, today) || formatDay(previousDay)));
+}
+
+function renderBalanceSummary(slateDay) {
+  const row = board.standings.find(item => item.name === player);
+  if (!row) return;
+  balanceSummary.hidden = false;
+  const settled = $('statement-settled');
+  $('statement-settled-amount').textContent = signedMoney(row.settled);
+  settled.className = 'statement-value points ' + pointClass(row.settled);
+  const live = $('statement-live');
+  live.textContent = signedMoney(row.live);
+  live.className = 'points ' + pointClass(row.live);
+  live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
+  if (investView) {
+    const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
+    const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, board.today, player) : '';
+    const recapLine = $('statement-recap');
+    recapLine.hidden = !recap;
+    $('statement-recap-text').textContent = recap;
+    const stickySettled = $('sticky-settled');
+    stickySettled.textContent = settled.textContent;
+    stickySettled.className = 'points ' + pointClass(row.settled);
+    const activeBets = pairs
+      .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'live').length, 0);
+    const upcomingBets = pairs
+      .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'pre').length, 0);
+    const activeLabel = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
+    const upcomingLabel = upcomingBets + (upcomingBets === 1 ? ' upcoming bet' : ' upcoming bets');
+    $('sticky-active-bets').textContent = upcomingBets > 0
+      ? activeBets > 0 ? activeLabel + ' · ' + upcomingLabel : upcomingLabel
+      : activeLabel;
+    renderBalanceHistory();
+  }
+  if (!statementView) return;
+  const trend = row.trend ?? [];
+  $('statement-trend').hidden = !trend.length;
+  if (!trend.length) return;
+  $('statement-to').textContent = formatDay(trend.at(-1).day, shortDate);
+  statementChart.setAttribute('aria-label', 'Settled balance by game date: '
+    + trend.map(point => formatDay(point.day, shortDate) + ' ' + signedMoney(point.total)).join(', '));
+  drawStatementChart();
+}
+
+if (investView && typeof IntersectionObserver === 'function') {
+  stickyBalance.hidden = false;
+  let stickyCanShow = true;
+
+  const hideStickyBalance = () => {
+    stickyBalance.classList.remove('is-visible');
+    stickyBalance.inert = true;
+  };
+
+  const summaryObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      stickyCanShow = true;
+      return;
+    }
+    const { bottom, height } = entry.boundingClientRect;
+    const show = stickyCanShow && height > 0 && bottom <= 0;
+    if (show) {
+      stickyBalance.classList.add('is-visible');
+      stickyBalance.inert = false;
+    }
+  });
+  summaryObserver.observe(balanceSummary);
+
+  const mastheadObserver = new IntersectionObserver(([entry]) => {
+    const mastheadAboveViewport = entry.boundingClientRect.bottom <= 0;
+    if (entry.isIntersecting) {
+      stickyCanShow = false;
+      hideStickyBalance();
+    } else if (mastheadAboveViewport) {
+      stickyCanShow = true;
+    }
+  });
+  const masthead = document.querySelector('.masthead');
+  if (masthead) mastheadObserver.observe(masthead);
+}
+
+if (statementView && typeof ResizeObserver === 'function') {
+  new ResizeObserver(drawStatementChart).observe($('statement-trend'));
+}
+
+function render({ force = false } = {}) {
+  refreshStatus();
+  if (!board) return;
+  const slateDay = currentSlateDay();
+  const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats, board.offshoreNotes,
+    statementView || investView ? board.standings : null, slateDay, saving]);
+  if (!force && signature === lastRender) return;
+  lastRender = signature;
+
+  const focused = document.activeElement;
+  const focusedButton = focused.dataset.game && focused.dataset.side
+    ? [...$('games').querySelectorAll('button[data-game]')].find(button => button === focused) : null;
+  const focusedPair = focused.closest('.balance-item')?.dataset.pair;
+  $('balances').ariaBusy = 'false';
+  $('games').ariaBusy = 'false';
+
+  const activePlayers = playersWithBets(board.pairs);
+  renderBalances(activePlayers);
+  renderGames(slateDay);
+  renderSettlements();
+  renderOffshoreNotes();
+  renderGroupStats();
+  if (statementView || investView) renderBalanceSummary(slateDay);
+  const rankedStandings = board.standings.filter(row => activePlayers.has(row.name))
+    .sort((a, b) => b.settled - a.settled || a.name.localeCompare(b.name));
+  $('ranks').innerHTML = rankedStandings.length
+    ? '<table class="rank-table"><thead><tr><th scope="col">Player</th>'
+    + '<th scope="col" aria-sort="descending">Owed net</th>'
+    + '<th scope="col">' + projectedBalanceLabel + '</th></tr></thead><tbody>' + rankedStandings.map(row => '<tr><th scope="row">'
+    + text(row.name) + '</th><td class="points ' + pointClass(row.settled) + '">' + signedMoney(row.settled)
+    + '</td><td class="points ' + pointClass(row.live) + '"'
+    + (investView && !hasLiveMatchedBet(row.name) ? ' aria-label="No active matched bet"' : '') + '>'
+    + (investView && !hasLiveMatchedBet(row.name) ? '' : signedMoney(row.live)) + '</td></tr>').join('')
+    + '</tbody></table>'
+    : '<p class="empty">Players will appear after their first matched bet.</p>';
+  boardContent.removeAttribute('data-loading');
+  if (focusedButton) {
+    const { game, side } = focusedButton.dataset;
+    $('games').querySelector('[data-game="' + game + '"][data-side="' + side + '"]')?.focus({ preventScroll: true });
+  }
+  if (focusedPair) {
+    const row = $('balances').querySelector('[data-pair="' + focusedPair + '"]');
+    row?.querySelector(':scope > summary')?.focus({ preventScroll: true });
+  }
+}
+
+async function readResponse(response) {
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) {
+    const error = new Error(body?.error || 'The board is temporarily unavailable.');
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+
+async function load() {
+  if (!player) return;
+  if (updating) return updating;
+  updating = (async () => {
+    try {
+      const refreshHistory = historyPanel.open && !historyPlayerInput.disabled;
+      const openHistoryRequest = historyRequest;
+      const url = statementView ? '/api/board?view=statement'
+        : refreshHistory ? '/api/board?view=history' : '/api/board';
+      const next = await readResponse(await fetch(url, { cache: 'no-store' }));
+      next.games.push(...(next.totals ?? []));
+      if (board && board.season !== 'archived' && next.season === 'archived') {
+        location.reload();
+        return;
+      }
+      board = next;
+      updateSeason(next,player);
+      loadError = '';
+      render();
+      if (next.transactions && historyPanel.open && openHistoryRequest === historyRequest) {
+        bettingHistory = next;
+        renderBettingHistory(next, historyPlayerInput.value);
+      }
+      scrollToReminderGame();
+    } catch (err) {
+      if (err.status === 401) {
+        await checkIdentity();
+        return;
+      }
+      loadError = err.message;
+      refreshStatus();
+      if (!board) {
+        $('balances').ariaBusy = 'false';
+        $('games').ariaBusy = 'false';
+        $('balances').innerHTML = '<p class="empty">Waiting for the shared balances. Retrying shortly…</p>';
+        $('games').innerHTML = '<p class="empty">Waiting for the matchup board…</p>';
+      }
+    }
+  })();
+  try { await updating; } finally { updating = undefined; }
+}
+
+function scrollToReminderGame() {
+  const match = /^#pick-((?:nfl|ncaaf|ncaam|nba|ucl)(?::|%3A)\d+)$/i.exec(location.hash);
+  if (!match || !player || !board) return;
+  const gameId = decodeURIComponent(match[1]);
+  const game = board.games.find(item => item.id === gameId);
+  if (game) {
+    activeDay = localGameDay(game);
+    renderGames();
+  }
+  const target = $('pick-' + gameId) ?? $('matchups-heading');
+  history.replaceState(history.state, '', location.pathname + location.search);
+  const offset = stickyBalance.offsetHeight;
+  window.scrollBy(0, target.getBoundingClientRect().top - offset - 12);
+}
+
+window.addEventListener('hashchange', scrollToReminderGame);
+
+async function showBoard(name, showGuide = false) {
+  if (playerDialog.open) playerDialog.close();
+  player = name;
+  $('player-name').textContent = name;
+  $('identity').title = 'Playing as ' + name;
+  $('identity').hidden = false;
+  setAlertsAvailable(true);
+  $('identity-status').hidden = true;
+  boardContent.hidden = false;
+  $('board-footer').hidden = false;
+  render({ force: true });
+  load();
+  if (showGuide) openGuide();
+}
+
+async function checkIdentity() {
+  const retry = $('retry-identity');
+  retry.hidden = true;
+  $('identity-message').textContent = 'Checking this browser…';
+  try {
+    const identity = await readResponse(await fetch('/api/player', { cache: 'no-store' }));
+    if (identity.player) {
+      await showBoard(identity.player);
+      return;
+    }
+    player = undefined;
+    $('identity').hidden = true;
+    setAlertsAvailable(false);
+    $('identity-status').hidden = true;
+    boardContent.hidden = true;
+    $('board-footer').hidden = true;
+    nameInput.length = 1;
+    for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
+    pinModes = identity.pinModes ?? {};
+    lockedPlayer = identity.lockedPlayer;
+    nameInput.value = lockedPlayer ?? '';
+    nameInput.disabled = Boolean(lockedPlayer);
+    updatePlayerForm();
+    if (!playerDialog.open) playerDialog.showModal();
+    if (lockedPlayer) playerPin.focus();
+  } catch (error) {
+    player = undefined;
+    $('identity').hidden = true;
+    setAlertsAvailable(false);
+    boardContent.hidden = true;
+    $('board-footer').hidden = true;
+    if (playerDialog.open) playerDialog.close();
+    $('identity-status').hidden = false;
+    $('identity-message').textContent = error.message;
+    retry.hidden = false;
+  }
+}
+
+playerDialog.addEventListener('cancel', event => {
+  if (!switchingPlayer) event.preventDefault();
+});
+playerDialog.addEventListener('close', () => {
+  if (switchingPlayer) {
+    switchingPlayer = false;
+    lockedPlayer = player;
+    nameInput.disabled = true;
+    updatePlayerForm();
+  }
+});
+$('cancel-player-switch').addEventListener('click', () => playerDialog.close());
+$('retry-identity').addEventListener('click', checkIdentity);
+function updatePlayerForm() {
+  const name = nameInput.value;
+  const mode = pinModes[name];
+  const create = mode === 'create';
+  $('choose-title').textContent = switchingPlayer ? 'Switch player' : lockedPlayer ? (create ? 'Set up your PIN' : 'Enter your PIN') : 'Who’s picking?';
+  $('choose-description').textContent = switchingPlayer
+    ? 'Choose the player for this browser. Their PIN is required to switch.'
+    : 'Choose your own name. This browser will remember you for future visits.';
+  $('cancel-player-switch').hidden = !switchingPlayer;
+  $('player-pin-fields').hidden = !mode;
+  $('player-pin-repeat-fields').hidden = !create;
+  $('player-pin-help').textContent = create
+    ? 'Create a four-digit PIN so only you can pick under your name. Fripp remembers you here, so you’ll only need the PIN in a new browser or on a new device.'
+    : 'Enter the four-digit PIN you created. If you need help, contact Brad.';
+  playerPin.autocomplete = create ? 'new-password' : 'current-password';
+  playerPin.disabled = !mode;
+  playerPin.required = Boolean(mode);
+  repeatPin.disabled = !create;
+  repeatPin.required = create;
+  playerPin.value = '';
+  repeatPin.value = '';
+  confirmPlayer.disabled = !name;
+  confirmPlayer.textContent = create ? 'Save PIN' : name ? 'Continue as ' + name : 'Continue';
+  $('player-error').hidden = true;
+}
+
+nameInput.addEventListener('change', updatePlayerForm);
+
+$('player-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (confirmPlayer.disabled) return;
+  const name = nameInput.value;
+  const mode = pinModes[name];
+  const errorMessage = $('player-error');
+  if (mode === 'create' && playerPin.value !== repeatPin.value) {
+    errorMessage.textContent = 'Those PINs don’t match. Try again.';
+    errorMessage.hidden = false;
+    repeatPin.focus();
+    return;
+  }
+  nameInput.disabled = true;
+  confirmPlayer.disabled = true;
+  errorMessage.hidden = true;
+  try {
+    const response = await fetch('/api/player', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }), ...(switchingPlayer && { switching: true }) }),
+    });
+    if (response.status === 409 && mode) {
+      const conflict = await response.clone().json().catch(() => null);
+      if (conflict?.pinMode && conflict.pinMode !== mode) {
+        pinModes[name] = conflict.pinMode;
+        updatePlayerForm();
+      }
+    }
+    const identity = await readResponse(response);
+    playerPin.value = '';
+    repeatPin.value = '';
+    const wasSwitching = switchingPlayer;
+    switchingPlayer = false;
+    await showBoard(identity.player, !wasSwitching && !lockedPlayer && mode !== 'enter');
+  } catch (error) {
+    errorMessage.textContent = error.message;
+    errorMessage.hidden = false;
+  } finally {
+    nameInput.disabled = Boolean(lockedPlayer);
+    confirmPlayer.disabled = !nameInput.value;
+  }
+});
+
+const guideLink = $('guide-link');
+const guideDialog = $('guide-dialog');
+let guideRequest;
+guideLink.addEventListener('click', event => {
+  if (typeof guideDialog.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openGuide();
+});
+
+function openGuide() {
+  if (typeof guideDialog.showModal !== 'function' || guideDialog.open) return;
+  guideDialog.showModal();
+  if (guideRequest) return;
+  const status = $('guide-status');
+  const fallback = $('guide-fallback');
+  status.textContent = 'Loading guide…';
+  fallback.hidden = true;
+  guideRequest = fetch(guideLink.href).then(async response => {
+    if (!response.ok) throw new Error('Guide unavailable');
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const sections = page.querySelectorAll('main.how-to-play > section');
+    if (!sections.length) throw new Error('Guide sections unavailable');
+    sections.forEach(section => section.classList.remove('board-panel'));
+    $('guide-content').replaceChildren(...sections);
+  }).catch(() => {
+    status.textContent = 'Could not load the guide.';
+    fallback.hidden = false;
+    guideRequest = undefined;
+  });
+}
+
+for (const label of document.querySelectorAll('[data-projected-balance-label]')) {
+  label.textContent = projectedBalanceLabel;
+}
+for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
+  const dialog = $(button.getAttribute('aria-controls'));
+  button.addEventListener('click', () => dialog.showModal());
+}
+
+for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
+  const isOnBackdrop = event => {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  };
+  let startedOnBackdrop = false;
+  dialog.addEventListener('pointerdown', event => {
+    startedOnBackdrop = isOnBackdrop(event);
+  });
+  dialog.addEventListener('click', event => {
+    if (startedOnBackdrop && isOnBackdrop(event)) dialog.close();
+    startedOnBackdrop = false;
+  });
+}
+
+let historyRequest;
+let bettingHistory;
+historyPlayerInput.addEventListener('change', () => {
+  if (bettingHistory) renderBettingHistory(bettingHistory, historyPlayerInput.value);
+});
+
+historyPanel.addEventListener('toggle', async () => {
+  historyRequest?.abort();
+  historyPlayerInput.disabled = true;
+  historyChart.hidden = true;
+  if (!historyPanel.open) return;
+  historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
+  const request = new AbortController();
+  historyRequest = request;
+  historyList.innerHTML = '<p class="empty" role="status">Loading betting history…</p>';
+  try {
+    const history = await readResponse(await fetch('/api/board?view=history', {
+      cache: 'no-store', signal: request.signal,
+    }));
+    if (request.signal.aborted || !historyPanel.open) return;
+    bettingHistory = history;
+    const names = playersWithBets(history.pairs);
+    names.delete(player);
+    for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
+      historyPlayerInput.add(new Option(name, name));
+    }
+    historyPlayerInput.disabled = false;
+    renderBettingHistory(history, player);
+  } catch {
+    if (request.signal.aborted || !historyPanel.open) return;
+    historyList.innerHTML = '<p class="empty" role="status">Could not load betting history. Close and reopen this section to retry.</p>';
+  }
+});
+
+dayInput.addEventListener('change', () => {
+  if (!board) return;
+  const slateDay = currentSlateDay();
+  activeDay = dayInput.value === slateDay ? undefined : dayInput.value;
+  renderGames(slateDay);
+});
+
+function updateLineMovement(gameId) {
+  const game = board?.games.find(item => item.id === gameId);
+  if (!lineDetailsLabel(game)) return;
+
+  const pick = game.picks?.[player];
+  const side = pick ?? 'home';
+  const sign = game.isTotal || side === 'home' ? 1 : -1;
+  const formatLine = game.isTotal ? String : lineLabel;
+  const lockedLine = sign * game.homeLine;
+  const isLocked = Boolean(game.lockedAt);
+  const market = isLocked ? game.marketHomeLine : game.homeLine;
+  const marketLine = Number.isFinite(market) ? sign * market : null;
+  const locked = formatLine(lockedLine);
+  $('line-movement-title').textContent = game.isTotal ? (pick ? totalSide(pick) : 'Total points') : game[side].name;
+  const opening = $('line-movement-opening');
+  const hasOpening = Number.isFinite(game.openingHomeLine);
+  opening.hidden = isLocked && !hasOpening;
+  $('line-movement-opening-label').hidden = opening.hidden;
+  opening.textContent = hasOpening ? formatLine(sign * game.openingHomeLine) : 'Unavailable';
+  const lockedValue = $('line-movement-locked');
+  lockedValue.hidden = lockedValue.previousElementSibling.hidden = !isLocked;
+  lockedValue.textContent = locked;
+  $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : formatLine(marketLine);
+  const indicator = $('line-movement-indicator');
+  indicator.hidden = !pick || marketLine === null || lockedLine === marketLine;
+  if (!indicator.hidden) {
+    const better = game.isTotal && side === 'home' ? lockedLine < marketLine : lockedLine > marketLine;
+    indicator.textContent = better ? '😎' : '😬';
+    indicator.setAttribute('aria-label', better ? 'Better than the current market for your pick'
+      : 'Worse than the current market for your pick');
+  }
+  $('line-movement-note').hidden = !pick;
+  $('line-movement-note-text').textContent = pick ? 'Your pick still uses ' + locked + '.' : '';
+  return true;
+}
+
+function positionPopover(popover, trigger, preferAbove = true) {
+  const anchor = trigger.getBoundingClientRect();
+  const width = popover.offsetWidth;
+  const height = popover.offsetHeight;
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const edge = 8;
+  const gap = 6;
+  if (anchor.bottom <= 0 || anchor.top >= viewportHeight) {
+    popover.hidePopover();
+    return;
+  }
+  const below = anchor.bottom + gap;
+  const above = anchor.top - height - gap;
+  const placeAbove = above >= edge && (preferAbove || below + height + edge > viewportHeight);
+  const top = placeAbove ? above : below;
+  popover.dataset.placement = placeAbove ? 'above' : 'below';
+  popover.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
+  popover.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
+}
+
+function positionLineMovement() {
+  if (lineMovementTrigger) positionPopover(lineMovement, lineMovementTrigger);
+}
+
+lineMovement.addEventListener('beforetoggle', event => {
+  if (event.newState === 'closed') {
+    lineMovementTrigger?.setAttribute('aria-expanded', 'false');
+    lineMovementTrigger = undefined;
+  } else {
+    lineMovement.removeAttribute('data-scroll-dismissed');
+  }
+});
+const profileButton = $('identity');
+const profilePopover = $('profile-popover');
+profilePopover.addEventListener('beforetoggle', event => {
+  profileButton.setAttribute('aria-expanded', String(event.newState === 'open'));
+});
+profileButton.addEventListener('click', event => {
+  event.preventDefault();
+  if (profilePopover.matches(':popover-open')) {
+    profilePopover.hidePopover();
+  } else {
+    profilePopover.removeAttribute('data-scroll-dismissed');
+    profilePopover.showPopover({ source: profileButton });
+    positionPopover(profilePopover, profileButton, false);
+  }
+});
+
+$('switch-player').addEventListener('click', async () => {
+  profilePopover.hidePopover();
+  const message = $('profile-error');
+  message.hidden = true;
+  try {
+    const options = await readResponse(await fetch('/api/player?switch=1', { cache: 'no-store' }));
+    if (!options.player || options.player !== player) throw new Error('Could not verify this player session. Reload and try again.');
+    switchingPlayer = true;
+    lockedPlayer = null;
+    pinModes = options.pinModes ?? {};
+    nameInput.length = 1;
+    nameInput.options[0].textContent = 'Choose a player';
+    for (const name of [...options.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
+    nameInput.value = '';
+    nameInput.disabled = false;
+    updatePlayerForm();
+    playerDialog.showModal();
+  } catch (error) {
+    message.textContent = error.message;
+    message.hidden = false;
+    profilePopover.showPopover({ source: profileButton });
+    positionPopover(profilePopover, profileButton, false);
+  }
+});
+
+window.addEventListener('resize', () => {
+  positionLineMovement();
+  if (profilePopover.matches(':popover-open')) positionPopover(profilePopover, profileButton, false);
+});
+window.addEventListener('scroll', () => {
+  lineMovement.toggleAttribute('data-scroll-dismissed', true);
+  if (lineMovementTrigger) lineMovement.hidePopover();
+  if (profilePopover.matches(':popover-open')) {
+    profilePopover.setAttribute('data-scroll-dismissed', '');
+    profilePopover.hidePopover();
+  }
+
+  if (!investView || !CSS.supports('selector(select:open::picker(select))')) return;
+  const select = document.querySelector(':is(#game-day, #history-player, #player):open');
+  if (!select || getComputedStyle(select).appearance !== 'base-select') return;
+
+  select.setAttribute('data-scroll-dismissed', '');
+  // Opening an auto popover dismisses the browser's select picker.
+  const dismissPicker = document.createElement('div');
+  dismissPicker.popover = 'auto';
+  dismissPicker.hidden = true;
+  document.body.append(dismissPicker);
+  dismissPicker.showPopover();
+  dismissPicker.remove();
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => select.removeAttribute('data-scroll-dismissed'));
+  });
+}, { passive: true });
+
+// Native outside dismissal can close the popover before the click handler runs.
+let lineMovementAtPointerDown;
+window.addEventListener('pointerdown', () => {
+  lineMovementAtPointerDown = lineMovementTrigger;
+}, { capture: true });
+
+$('games').addEventListener('click', async event => {
+  const previousTrigger = event.detail > 0 ? lineMovementAtPointerDown : undefined;
+  lineMovementAtPointerDown = undefined;
+  const details = event.target.closest('button[data-line-details]');
+  if (details) {
+    event.preventDefault();
+    if (lineMovementTrigger === details || previousTrigger === details) {
+      if (lineMovementTrigger) lineMovement.hidePopover();
+    } else if (updateLineMovement(details.dataset.lineDetails)) {
+      lineMovementTrigger?.setAttribute('aria-expanded', 'false');
+      lineMovementTrigger = details;
+      details.setAttribute('aria-expanded', 'true');
+      if (!lineMovement.matches(':popover-open')) lineMovement.showPopover({ source: details });
+      positionLineMovement();
+    }
+    return;
+  }
+  const soccerHelp = event.target.closest('button[data-soccer-help]');
+  if (soccerHelp) {
+    event.preventDefault();
+    $('soccer-help-dialog').showModal();
+    return;
+  }
+  const button = event.target.closest('button[data-game]');
+  if (!button) return;
+  if (lineMovementTrigger || previousTrigger) {
+    if (lineMovementTrigger) lineMovement.hidePopover();
+    return;
+  }
+  if (saving) return;
+  const game = board.games.find(item => item.id === button.dataset.game);
+  if (!game || !player) return;
+  saveError = '';
+  saving = true;
+  const previousPicks = game.picks;
+  const nextSide = button.dataset.side === 'clear' ? null : button.dataset.side;
+  game.picks = { ...(game.picks ?? {}) };
+  if (nextSide === null) delete game.picks[player];
+  else game.picks[player] = nextSide;
+  render({ force: true });
+  try {
+    await readResponse(await fetch('/api/board', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        player, id: game.id, day: game.day, home: game.home.id, away: game.away.id, line: game.homeLine,
+        side: nextSide,
+        market: game.league === 'ucl' ? game.outcomeMarket?.risks ?? null : undefined,
+      }),
+    }));
+  } catch (err) {
+    game.picks = previousPicks;
+    saveError = err.message;
+    if (err.status === 401 || err.status === 403) await checkIdentity();
+  } finally {
+    saving = false;
+    render({ force: true });
+    // Reconcile balances and other players' picks after the immediate local update.
+    void (async () => {
+      if (updating) await updating;
+      await load();
+    })();
+  }
+});
+
+checkIdentity();
+setInterval(() => { if (!saving) load(); }, 25000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !saving) load(); });
+ + total
+    : total < 0 ? 'dropped 
+
+function balanceRecap(pairs, games, slateDay, today, name) {
+  const label = relativeDayLabel(slateDay, today) || formatDay(slateDay);
+  const slate = games.filter(game => game.day === slateDay);
+  const started = slate.some(game => game.state === 'live' || game.state === 'final');
+  const soFar = started && slate.some(game => game.state === 'live' || game.state === 'pre');
+  const previousDay = shiftDay(slateDay, -1);
+  return nightlyRecap(pairs, slateDay, name, label, soFar)
+    || (started ? label + ' · No bets settled'
+      : nightlyRecap(pairs, previousDay, name, relativeDayLabel(previousDay, today) || formatDay(previousDay)));
+}
+
+function renderBalanceSummary(slateDay) {
+  const row = board.standings.find(item => item.name === player);
+  if (!row) return;
+  balanceSummary.hidden = false;
+  const settled = $('statement-settled');
+  $('statement-settled-amount').textContent = signedMoney(row.settled);
+  settled.className = 'statement-value points ' + pointClass(row.settled);
+  const live = $('statement-live');
+  live.textContent = signedMoney(row.live);
+  live.className = 'points ' + pointClass(row.live);
+  live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
+  if (investView) {
+    const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
+    const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, board.today, player) : '';
+    const recapLine = $('statement-recap');
+    recapLine.hidden = !recap;
+    $('statement-recap-text').textContent = recap;
+    const stickySettled = $('sticky-settled');
+    stickySettled.textContent = settled.textContent;
+    stickySettled.className = 'points ' + pointClass(row.settled);
+    const activeBets = pairs
+      .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'live').length, 0);
+    const upcomingBets = pairs
+      .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'pre').length, 0);
+    const activeLabel = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
+    const upcomingLabel = upcomingBets + (upcomingBets === 1 ? ' upcoming bet' : ' upcoming bets');
+    $('sticky-active-bets').textContent = upcomingBets > 0
+      ? activeBets > 0 ? activeLabel + ' · ' + upcomingLabel : upcomingLabel
+      : activeLabel;
+    renderBalanceHistory();
+  }
+  if (!statementView) return;
+  const trend = row.trend ?? [];
+  $('statement-trend').hidden = !trend.length;
+  if (!trend.length) return;
+  $('statement-to').textContent = formatDay(trend.at(-1).day, shortDate);
+  statementChart.setAttribute('aria-label', 'Settled balance by game date: '
+    + trend.map(point => formatDay(point.day, shortDate) + ' ' + signedMoney(point.total)).join(', '));
+  drawStatementChart();
+}
+
+if (investView && typeof IntersectionObserver === 'function') {
+  stickyBalance.hidden = false;
+  let stickyCanShow = true;
+
+  const hideStickyBalance = () => {
+    stickyBalance.classList.remove('is-visible');
+    stickyBalance.inert = true;
+  };
+
+  const summaryObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      stickyCanShow = true;
+      return;
+    }
+    const { bottom, height } = entry.boundingClientRect;
+    const show = stickyCanShow && height > 0 && bottom <= 0;
+    if (show) {
+      stickyBalance.classList.add('is-visible');
+      stickyBalance.inert = false;
+    }
+  });
+  summaryObserver.observe(balanceSummary);
+
+  const mastheadObserver = new IntersectionObserver(([entry]) => {
+    const mastheadAboveViewport = entry.boundingClientRect.bottom <= 0;
+    if (entry.isIntersecting) {
+      stickyCanShow = false;
+      hideStickyBalance();
+    } else if (mastheadAboveViewport) {
+      stickyCanShow = true;
+    }
+  });
+  const masthead = document.querySelector('.masthead');
+  if (masthead) mastheadObserver.observe(masthead);
+}
+
+if (statementView && typeof ResizeObserver === 'function') {
+  new ResizeObserver(drawStatementChart).observe($('statement-trend'));
+}
+
+function render({ force = false } = {}) {
+  refreshStatus();
+  if (!board) return;
+  const slateDay = currentSlateDay();
+  const signature = JSON.stringify([board.week, board.today, board.history, board.games, board.pairs, board.groupStats, board.offshoreNotes,
+    statementView || investView ? board.standings : null, slateDay, saving]);
+  if (!force && signature === lastRender) return;
+  lastRender = signature;
+
+  const focused = document.activeElement;
+  const focusedButton = focused.dataset.game && focused.dataset.side
+    ? [...$('games').querySelectorAll('button[data-game]')].find(button => button === focused) : null;
+  const focusedPair = focused.closest('.balance-item')?.dataset.pair;
+  $('balances').ariaBusy = 'false';
+  $('games').ariaBusy = 'false';
+
+  const activePlayers = playersWithBets(board.pairs);
+  renderBalances(activePlayers);
+  renderGames(slateDay);
+  renderSettlements();
+  renderOffshoreNotes();
+  renderGroupStats();
+  if (statementView || investView) renderBalanceSummary(slateDay);
+  const rankedStandings = board.standings.filter(row => activePlayers.has(row.name))
+    .sort((a, b) => b.settled - a.settled || a.name.localeCompare(b.name));
+  $('ranks').innerHTML = rankedStandings.length
+    ? '<table class="rank-table"><thead><tr><th scope="col">Player</th>'
+    + '<th scope="col" aria-sort="descending">Owed net</th>'
+    + '<th scope="col">' + projectedBalanceLabel + '</th></tr></thead><tbody>' + rankedStandings.map(row => '<tr><th scope="row">'
+    + text(row.name) + '</th><td class="points ' + pointClass(row.settled) + '">' + signedMoney(row.settled)
+    + '</td><td class="points ' + pointClass(row.live) + '"'
+    + (investView && !hasLiveMatchedBet(row.name) ? ' aria-label="No active matched bet"' : '') + '>'
+    + (investView && !hasLiveMatchedBet(row.name) ? '' : signedMoney(row.live)) + '</td></tr>').join('')
+    + '</tbody></table>'
+    : '<p class="empty">Players will appear after their first matched bet.</p>';
+  boardContent.removeAttribute('data-loading');
+  if (focusedButton) {
+    const { game, side } = focusedButton.dataset;
+    $('games').querySelector('[data-game="' + game + '"][data-side="' + side + '"]')?.focus({ preventScroll: true });
+  }
+  if (focusedPair) {
+    const row = $('balances').querySelector('[data-pair="' + focusedPair + '"]');
+    row?.querySelector(':scope > summary')?.focus({ preventScroll: true });
+  }
+}
+
+async function readResponse(response) {
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) {
+    const error = new Error(body?.error || 'The board is temporarily unavailable.');
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+
+async function load() {
+  if (!player) return;
+  if (updating) return updating;
+  updating = (async () => {
+    try {
+      const refreshHistory = historyPanel.open && !historyPlayerInput.disabled;
+      const openHistoryRequest = historyRequest;
+      const url = statementView ? '/api/board?view=statement'
+        : refreshHistory ? '/api/board?view=history' : '/api/board';
+      const next = await readResponse(await fetch(url, { cache: 'no-store' }));
+      next.games.push(...(next.totals ?? []));
+      if (board && board.season !== 'archived' && next.season === 'archived') {
+        location.reload();
+        return;
+      }
+      board = next;
+      updateSeason(next,player);
+      loadError = '';
+      render();
+      if (next.transactions && historyPanel.open && openHistoryRequest === historyRequest) {
+        bettingHistory = next;
+        renderBettingHistory(next, historyPlayerInput.value);
+      }
+      scrollToReminderGame();
+    } catch (err) {
+      if (err.status === 401) {
+        await checkIdentity();
+        return;
+      }
+      loadError = err.message;
+      refreshStatus();
+      if (!board) {
+        $('balances').ariaBusy = 'false';
+        $('games').ariaBusy = 'false';
+        $('balances').innerHTML = '<p class="empty">Waiting for the shared balances. Retrying shortly…</p>';
+        $('games').innerHTML = '<p class="empty">Waiting for the matchup board…</p>';
+      }
+    }
+  })();
+  try { await updating; } finally { updating = undefined; }
+}
+
+function scrollToReminderGame() {
+  const match = /^#pick-((?:nfl|ncaaf|ncaam|nba|ucl)(?::|%3A)\d+)$/i.exec(location.hash);
+  if (!match || !player || !board) return;
+  const gameId = decodeURIComponent(match[1]);
+  const game = board.games.find(item => item.id === gameId);
+  if (game) {
+    activeDay = localGameDay(game);
+    renderGames();
+  }
+  const target = $('pick-' + gameId) ?? $('matchups-heading');
+  history.replaceState(history.state, '', location.pathname + location.search);
+  const offset = stickyBalance.offsetHeight;
+  window.scrollBy(0, target.getBoundingClientRect().top - offset - 12);
+}
+
+window.addEventListener('hashchange', scrollToReminderGame);
+
+async function showBoard(name, showGuide = false) {
+  if (playerDialog.open) playerDialog.close();
+  player = name;
+  $('player-name').textContent = name;
+  $('identity').title = 'Playing as ' + name;
+  $('identity').hidden = false;
+  setAlertsAvailable(true);
+  $('identity-status').hidden = true;
+  boardContent.hidden = false;
+  $('board-footer').hidden = false;
+  render({ force: true });
+  load();
+  if (showGuide) openGuide();
+}
+
+async function checkIdentity() {
+  const retry = $('retry-identity');
+  retry.hidden = true;
+  $('identity-message').textContent = 'Checking this browser…';
+  try {
+    const identity = await readResponse(await fetch('/api/player', { cache: 'no-store' }));
+    if (identity.player) {
+      await showBoard(identity.player);
+      return;
+    }
+    player = undefined;
+    $('identity').hidden = true;
+    setAlertsAvailable(false);
+    $('identity-status').hidden = true;
+    boardContent.hidden = true;
+    $('board-footer').hidden = true;
+    nameInput.length = 1;
+    for (const name of [...identity.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
+    pinModes = identity.pinModes ?? {};
+    lockedPlayer = identity.lockedPlayer;
+    nameInput.value = lockedPlayer ?? '';
+    nameInput.disabled = Boolean(lockedPlayer);
+    updatePlayerForm();
+    if (!playerDialog.open) playerDialog.showModal();
+    if (lockedPlayer) playerPin.focus();
+  } catch (error) {
+    player = undefined;
+    $('identity').hidden = true;
+    setAlertsAvailable(false);
+    boardContent.hidden = true;
+    $('board-footer').hidden = true;
+    if (playerDialog.open) playerDialog.close();
+    $('identity-status').hidden = false;
+    $('identity-message').textContent = error.message;
+    retry.hidden = false;
+  }
+}
+
+playerDialog.addEventListener('cancel', event => {
+  if (!switchingPlayer) event.preventDefault();
+});
+playerDialog.addEventListener('close', () => {
+  if (switchingPlayer) {
+    switchingPlayer = false;
+    lockedPlayer = player;
+    nameInput.disabled = true;
+    updatePlayerForm();
+  }
+});
+$('cancel-player-switch').addEventListener('click', () => playerDialog.close());
+$('retry-identity').addEventListener('click', checkIdentity);
+function updatePlayerForm() {
+  const name = nameInput.value;
+  const mode = pinModes[name];
+  const create = mode === 'create';
+  $('choose-title').textContent = switchingPlayer ? 'Switch player' : lockedPlayer ? (create ? 'Set up your PIN' : 'Enter your PIN') : 'Who’s picking?';
+  $('choose-description').textContent = switchingPlayer
+    ? 'Choose the player for this browser. Their PIN is required to switch.'
+    : 'Choose your own name. This browser will remember you for future visits.';
+  $('cancel-player-switch').hidden = !switchingPlayer;
+  $('player-pin-fields').hidden = !mode;
+  $('player-pin-repeat-fields').hidden = !create;
+  $('player-pin-help').textContent = create
+    ? 'Create a four-digit PIN so only you can pick under your name. Fripp remembers you here, so you’ll only need the PIN in a new browser or on a new device.'
+    : 'Enter the four-digit PIN you created. If you need help, contact Brad.';
+  playerPin.autocomplete = create ? 'new-password' : 'current-password';
+  playerPin.disabled = !mode;
+  playerPin.required = Boolean(mode);
+  repeatPin.disabled = !create;
+  repeatPin.required = create;
+  playerPin.value = '';
+  repeatPin.value = '';
+  confirmPlayer.disabled = !name;
+  confirmPlayer.textContent = create ? 'Save PIN' : name ? 'Continue as ' + name : 'Continue';
+  $('player-error').hidden = true;
+}
+
+nameInput.addEventListener('change', updatePlayerForm);
+
+$('player-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (confirmPlayer.disabled) return;
+  const name = nameInput.value;
+  const mode = pinModes[name];
+  const errorMessage = $('player-error');
+  if (mode === 'create' && playerPin.value !== repeatPin.value) {
+    errorMessage.textContent = 'Those PINs don’t match. Try again.';
+    errorMessage.hidden = false;
+    repeatPin.focus();
+    return;
+  }
+  nameInput.disabled = true;
+  confirmPlayer.disabled = true;
+  errorMessage.hidden = true;
+  try {
+    const response = await fetch('/api/player', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player: name, ...(mode && { pin: playerPin.value, pinMode: mode }), ...(switchingPlayer && { switching: true }) }),
+    });
+    if (response.status === 409 && mode) {
+      const conflict = await response.clone().json().catch(() => null);
+      if (conflict?.pinMode && conflict.pinMode !== mode) {
+        pinModes[name] = conflict.pinMode;
+        updatePlayerForm();
+      }
+    }
+    const identity = await readResponse(response);
+    playerPin.value = '';
+    repeatPin.value = '';
+    const wasSwitching = switchingPlayer;
+    switchingPlayer = false;
+    await showBoard(identity.player, !wasSwitching && !lockedPlayer && mode !== 'enter');
+  } catch (error) {
+    errorMessage.textContent = error.message;
+    errorMessage.hidden = false;
+  } finally {
+    nameInput.disabled = Boolean(lockedPlayer);
+    confirmPlayer.disabled = !nameInput.value;
+  }
+});
+
+const guideLink = $('guide-link');
+const guideDialog = $('guide-dialog');
+let guideRequest;
+guideLink.addEventListener('click', event => {
+  if (typeof guideDialog.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openGuide();
+});
+
+function openGuide() {
+  if (typeof guideDialog.showModal !== 'function' || guideDialog.open) return;
+  guideDialog.showModal();
+  if (guideRequest) return;
+  const status = $('guide-status');
+  const fallback = $('guide-fallback');
+  status.textContent = 'Loading guide…';
+  fallback.hidden = true;
+  guideRequest = fetch(guideLink.href).then(async response => {
+    if (!response.ok) throw new Error('Guide unavailable');
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const sections = page.querySelectorAll('main.how-to-play > section');
+    if (!sections.length) throw new Error('Guide sections unavailable');
+    sections.forEach(section => section.classList.remove('board-panel'));
+    $('guide-content').replaceChildren(...sections);
+  }).catch(() => {
+    status.textContent = 'Could not load the guide.';
+    fallback.hidden = false;
+    guideRequest = undefined;
+  });
+}
+
+for (const label of document.querySelectorAll('[data-projected-balance-label]')) {
+  label.textContent = projectedBalanceLabel;
+}
+for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
+  const dialog = $(button.getAttribute('aria-controls'));
+  button.addEventListener('click', () => dialog.showModal());
+}
+
+for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
+  const isOnBackdrop = event => {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  };
+  let startedOnBackdrop = false;
+  dialog.addEventListener('pointerdown', event => {
+    startedOnBackdrop = isOnBackdrop(event);
+  });
+  dialog.addEventListener('click', event => {
+    if (startedOnBackdrop && isOnBackdrop(event)) dialog.close();
+    startedOnBackdrop = false;
+  });
+}
+
+let historyRequest;
+let bettingHistory;
+historyPlayerInput.addEventListener('change', () => {
+  if (bettingHistory) renderBettingHistory(bettingHistory, historyPlayerInput.value);
+});
+
+historyPanel.addEventListener('toggle', async () => {
+  historyRequest?.abort();
+  historyPlayerInput.disabled = true;
+  historyChart.hidden = true;
+  if (!historyPanel.open) return;
+  historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
+  const request = new AbortController();
+  historyRequest = request;
+  historyList.innerHTML = '<p class="empty" role="status">Loading betting history…</p>';
+  try {
+    const history = await readResponse(await fetch('/api/board?view=history', {
+      cache: 'no-store', signal: request.signal,
+    }));
+    if (request.signal.aborted || !historyPanel.open) return;
+    bettingHistory = history;
+    const names = playersWithBets(history.pairs);
+    names.delete(player);
+    for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
+      historyPlayerInput.add(new Option(name, name));
+    }
+    historyPlayerInput.disabled = false;
+    renderBettingHistory(history, player);
+  } catch {
+    if (request.signal.aborted || !historyPanel.open) return;
+    historyList.innerHTML = '<p class="empty" role="status">Could not load betting history. Close and reopen this section to retry.</p>';
+  }
+});
+
+dayInput.addEventListener('change', () => {
+  if (!board) return;
+  const slateDay = currentSlateDay();
+  activeDay = dayInput.value === slateDay ? undefined : dayInput.value;
+  renderGames(slateDay);
+});
+
+function updateLineMovement(gameId) {
+  const game = board?.games.find(item => item.id === gameId);
+  if (!lineDetailsLabel(game)) return;
+
+  const pick = game.picks?.[player];
+  const side = pick ?? 'home';
+  const sign = game.isTotal || side === 'home' ? 1 : -1;
+  const formatLine = game.isTotal ? String : lineLabel;
+  const lockedLine = sign * game.homeLine;
+  const isLocked = Boolean(game.lockedAt);
+  const market = isLocked ? game.marketHomeLine : game.homeLine;
+  const marketLine = Number.isFinite(market) ? sign * market : null;
+  const locked = formatLine(lockedLine);
+  $('line-movement-title').textContent = game.isTotal ? (pick ? totalSide(pick) : 'Total points') : game[side].name;
+  const opening = $('line-movement-opening');
+  const hasOpening = Number.isFinite(game.openingHomeLine);
+  opening.hidden = isLocked && !hasOpening;
+  $('line-movement-opening-label').hidden = opening.hidden;
+  opening.textContent = hasOpening ? formatLine(sign * game.openingHomeLine) : 'Unavailable';
+  const lockedValue = $('line-movement-locked');
+  lockedValue.hidden = lockedValue.previousElementSibling.hidden = !isLocked;
+  lockedValue.textContent = locked;
+  $('line-movement-current').textContent = marketLine === null ? 'Unavailable' : formatLine(marketLine);
+  const indicator = $('line-movement-indicator');
+  indicator.hidden = !pick || marketLine === null || lockedLine === marketLine;
+  if (!indicator.hidden) {
+    const better = game.isTotal && side === 'home' ? lockedLine < marketLine : lockedLine > marketLine;
+    indicator.textContent = better ? '😎' : '😬';
+    indicator.setAttribute('aria-label', better ? 'Better than the current market for your pick'
+      : 'Worse than the current market for your pick');
+  }
+  $('line-movement-note').hidden = !pick;
+  $('line-movement-note-text').textContent = pick ? 'Your pick still uses ' + locked + '.' : '';
+  return true;
+}
+
+function positionPopover(popover, trigger, preferAbove = true) {
+  const anchor = trigger.getBoundingClientRect();
+  const width = popover.offsetWidth;
+  const height = popover.offsetHeight;
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const edge = 8;
+  const gap = 6;
+  if (anchor.bottom <= 0 || anchor.top >= viewportHeight) {
+    popover.hidePopover();
+    return;
+  }
+  const below = anchor.bottom + gap;
+  const above = anchor.top - height - gap;
+  const placeAbove = above >= edge && (preferAbove || below + height + edge > viewportHeight);
+  const top = placeAbove ? above : below;
+  popover.dataset.placement = placeAbove ? 'above' : 'below';
+  popover.style.left = Math.max(edge, Math.min(anchor.left, viewportWidth - width - edge)) + 'px';
+  popover.style.top = Math.max(edge, Math.min(top, viewportHeight - height - edge)) + 'px';
+}
+
+function positionLineMovement() {
+  if (lineMovementTrigger) positionPopover(lineMovement, lineMovementTrigger);
+}
+
+lineMovement.addEventListener('beforetoggle', event => {
+  if (event.newState === 'closed') {
+    lineMovementTrigger?.setAttribute('aria-expanded', 'false');
+    lineMovementTrigger = undefined;
+  } else {
+    lineMovement.removeAttribute('data-scroll-dismissed');
+  }
+});
+const profileButton = $('identity');
+const profilePopover = $('profile-popover');
+profilePopover.addEventListener('beforetoggle', event => {
+  profileButton.setAttribute('aria-expanded', String(event.newState === 'open'));
+});
+profileButton.addEventListener('click', event => {
+  event.preventDefault();
+  if (profilePopover.matches(':popover-open')) {
+    profilePopover.hidePopover();
+  } else {
+    profilePopover.removeAttribute('data-scroll-dismissed');
+    profilePopover.showPopover({ source: profileButton });
+    positionPopover(profilePopover, profileButton, false);
+  }
+});
+
+$('switch-player').addEventListener('click', async () => {
+  profilePopover.hidePopover();
+  const message = $('profile-error');
+  message.hidden = true;
+  try {
+    const options = await readResponse(await fetch('/api/player?switch=1', { cache: 'no-store' }));
+    if (!options.player || options.player !== player) throw new Error('Could not verify this player session. Reload and try again.');
+    switchingPlayer = true;
+    lockedPlayer = null;
+    pinModes = options.pinModes ?? {};
+    nameInput.length = 1;
+    nameInput.options[0].textContent = 'Choose a player';
+    for (const name of [...options.players].sort((a, b) => a.localeCompare(b))) {
+      nameInput.add(new Option(name, name));
+    }
+    nameInput.value = '';
+    nameInput.disabled = false;
+    updatePlayerForm();
+    playerDialog.showModal();
+  } catch (error) {
+    message.textContent = error.message;
+    message.hidden = false;
+    profilePopover.showPopover({ source: profileButton });
+    positionPopover(profilePopover, profileButton, false);
+  }
+});
+
+window.addEventListener('resize', () => {
+  positionLineMovement();
+  if (profilePopover.matches(':popover-open')) positionPopover(profilePopover, profileButton, false);
+});
+window.addEventListener('scroll', () => {
+  lineMovement.toggleAttribute('data-scroll-dismissed', true);
+  if (lineMovementTrigger) lineMovement.hidePopover();
+  if (profilePopover.matches(':popover-open')) {
+    profilePopover.setAttribute('data-scroll-dismissed', '');
+    profilePopover.hidePopover();
+  }
+
+  if (!investView || !CSS.supports('selector(select:open::picker(select))')) return;
+  const select = document.querySelector(':is(#game-day, #history-player, #player):open');
+  if (!select || getComputedStyle(select).appearance !== 'base-select') return;
+
+  select.setAttribute('data-scroll-dismissed', '');
+  // Opening an auto popover dismisses the browser's select picker.
+  const dismissPicker = document.createElement('div');
+  dismissPicker.popover = 'auto';
+  dismissPicker.hidden = true;
+  document.body.append(dismissPicker);
+  dismissPicker.showPopover();
+  dismissPicker.remove();
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => select.removeAttribute('data-scroll-dismissed'));
+  });
+}, { passive: true });
+
+// Native outside dismissal can close the popover before the click handler runs.
+let lineMovementAtPointerDown;
+window.addEventListener('pointerdown', () => {
+  lineMovementAtPointerDown = lineMovementTrigger;
+}, { capture: true });
+
+$('games').addEventListener('click', async event => {
+  const previousTrigger = event.detail > 0 ? lineMovementAtPointerDown : undefined;
+  lineMovementAtPointerDown = undefined;
+  const details = event.target.closest('button[data-line-details]');
+  if (details) {
+    event.preventDefault();
+    if (lineMovementTrigger === details || previousTrigger === details) {
+      if (lineMovementTrigger) lineMovement.hidePopover();
+    } else if (updateLineMovement(details.dataset.lineDetails)) {
+      lineMovementTrigger?.setAttribute('aria-expanded', 'false');
+      lineMovementTrigger = details;
+      details.setAttribute('aria-expanded', 'true');
+      if (!lineMovement.matches(':popover-open')) lineMovement.showPopover({ source: details });
+      positionLineMovement();
+    }
+    return;
+  }
+  const soccerHelp = event.target.closest('button[data-soccer-help]');
+  if (soccerHelp) {
+    event.preventDefault();
+    $('soccer-help-dialog').showModal();
+    return;
+  }
+  const button = event.target.closest('button[data-game]');
+  if (!button) return;
+  if (lineMovementTrigger || previousTrigger) {
+    if (lineMovementTrigger) lineMovement.hidePopover();
+    return;
+  }
+  if (saving) return;
+  const game = board.games.find(item => item.id === button.dataset.game);
+  if (!game || !player) return;
+  saveError = '';
+  saving = true;
+  const previousPicks = game.picks;
+  const nextSide = button.dataset.side === 'clear' ? null : button.dataset.side;
+  game.picks = { ...(game.picks ?? {}) };
+  if (nextSide === null) delete game.picks[player];
+  else game.picks[player] = nextSide;
+  render({ force: true });
+  try {
+    await readResponse(await fetch('/api/board', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        player, id: game.id, day: game.day, home: game.home.id, away: game.away.id, line: game.homeLine,
+        side: nextSide,
+        market: game.league === 'ucl' ? game.outcomeMarket?.risks ?? null : undefined,
+      }),
+    }));
+  } catch (err) {
+    game.picks = previousPicks;
+    saveError = err.message;
+    if (err.status === 401 || err.status === 403) await checkIdentity();
+  } finally {
+    saving = false;
+    render({ force: true });
+    // Reconcile balances and other players' picks after the immediate local update.
+    void (async () => {
+      if (updating) await updating;
+      await load();
+    })();
+  }
+});
+
+checkIdentity();
+setInterval(() => { if (!saving) load(); }, 25000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !saving) load(); });
+ + Math.abs(total) : 'broke even';
+  const period = label === 'Today' && (soFar || hasUnsettledBets) ? 'Today so far' : label;
+  const lead = ['Today', 'Today so far', 'Yesterday'].includes(period)
+    ? period + ' you went ' : period + ': you went ';
+  return lead + record + ', ' + result + '.';
 }
 
 function balanceRecap(pairs, games, slateDay, today, name) {
