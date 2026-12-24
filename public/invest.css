@@ -203,15 +203,34 @@
 }
 .invest-view .sticky-balance-inner {
   display: grid;
-  grid-template: auto / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: auto / minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 8px;
   min-height: 46px;
   padding-block: 0;
   font-size: .875rem;
 }
-.invest-view #sticky-active-bets { grid-column: 2; justify-self: end; text-align: right; }
-.invest-view .sticky-balance-link { grid-column: 1; display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 5px; min-height: 44px; font-size: inherit; font-weight: inherit; text-decoration: none; }
+.invest-view #sticky-active-bets {
+  grid-column: 2;
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+  font-size: clamp(.68rem, 2.8vw, .875rem);
+}
+.invest-view .sticky-balance-link {
+  grid-column: 1;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 0 5px;
+  min-width: 0;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
 .invest-view #sticky-settled { font-weight: 600; }
 .invest-view .sticky-balance-link .neutral { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
