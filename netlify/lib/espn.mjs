@@ -375,6 +375,10 @@ function summaryTimeoutPair(competition, league) {
 async function liveTimeouts(league, eventId, competition) {
   const embedded = timeoutPair(competition?.situation, league);
   if (embedded) return embedded;
+  // ESPN's live scoreboard sometimes includes timeout usage on competitors even
+  // when the separate situation endpoint is missing or delayed.
+  const scoreboardTimeouts = summaryTimeoutPair(competition, league);
+  if (scoreboardTimeouts) return scoreboardTimeouts;
   const sport = ['nfl', 'ncaaf'].includes(league) ? 'football' : 'basketball';
   const espnLeague = { nfl: 'nfl', ncaaf: 'college-football', ncaam: 'mens-college-basketball', nba: 'nba' }[league];
   const competitionId = competition?.id || eventId;
