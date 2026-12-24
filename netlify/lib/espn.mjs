@@ -552,14 +552,14 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
 
   // ESPN lists the Celebration Bowl in its FCS feed.
   query.set('groups', '81');
-  const fcsBowls = load('fcs-bowls/' + day, base + '/' + path + '/scoreboard?' + query, ttl, data => {
+  const fcsBowls = load('fcs-bowls/' + day, base + '/' + path + '/scoreboard?' + query, ttl, async data => {
     if (!Array.isArray(data.events)) throw new Error('ESPN FCS scoreboard was incomplete');
-    const games = data.events.map(event => {
+    const games = await Promise.all(data.events.map(async event => {
       const competition = event.competitions?.[0];
       const game = normalize(league, event.id, competition, event.status, undefined, event.season?.type);
       if (game?.state === 'live') game.timeouts = await liveTimeouts(league, event.id, competition);
       return game;
-    });
+    }));
     return games.filter(game => game?.isCollegeBowl);
   }).catch(() => []);
   return Promise.all([mainFeed, fcsBowls]).then(([games, bowls]) =>
