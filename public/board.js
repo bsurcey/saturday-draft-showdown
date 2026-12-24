@@ -40,7 +40,7 @@ const historyPlayerInput = $('history-player');
 const historyList = $('betting-history-list');
 const historyChart = $('history-balance-chart');
 const balanceHistoryChart = $('balance-history-chart');
-const multiColumnLayout = window.matchMedia('(width > 600px)');
+const multiColumnLayout = window.matchMedia('(width > 760px)');
 const dayInput = $('game-day');
 const lineMovement = $('line-movement-popover');
 let lineMovementTrigger;
@@ -906,7 +906,7 @@ function renderMarket(game) {
 
 // Let the grid size each row to its content. A total spans two rows
 // including their gutter. Picks can grow a row without reshuffling cards.
-const threeColumnLayout = matchMedia('(width > 850px)');
+const threeColumnLayout = matchMedia('(width > 1150px)');
 
 function refreshGameLayout() {
   if (statementView) return;
