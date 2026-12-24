@@ -654,7 +654,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     ? '<span class="timeout-dots" role="img" aria-label="' + text(team.name) + ': '
       + timeoutInfo.remaining + ' of ' + timeoutInfo.total + ' timeouts remaining">'
       + Array.from({ length: timeoutInfo.total }, (_, index) => '<span class="timeout-dot'
-        + (index < timeoutInfo.remaining ? ' is-available' : '') + '"></span>').join('')
+        + (index >= timeoutInfo.total - timeoutInfo.remaining ? ' is-available' : '') + '"></span>').join('')
       + '</span>'
     : '';
   const content = (game.isTotal ? '<svg class="total-arrow" aria-hidden="true" viewBox="0 -960 960 960" fill="currentColor"><path d="' + (side === 'home' ? totalArrowPaths.up : totalArrowPaths.down) + '"/></svg>' : team.logo ? '<img class="team-logo" src="' + text(team.logo) + '" alt="" loading="lazy">' : '<span></span>')
