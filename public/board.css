@@ -358,7 +358,8 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .history-amount { justify-items: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 2px 0 25px; color: var(--muted); font-size: .75rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 850px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1150px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .game-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
   .header-inner, main, footer { width: calc(100% - 24px); }
   .header-inner { column-gap: 8px; padding-block: 14px; }
