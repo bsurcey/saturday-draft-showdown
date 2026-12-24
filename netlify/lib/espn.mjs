@@ -347,6 +347,15 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   const isCollegeBowl = league === 'ncaaf' && Number(seasonType) === 3 && competition.notes?.some(note =>
     note.type === 'event' && /\b(?:Bowl|Frisco Football Classic)\b/i.test(note.headline));
   const type = status?.type;
+  const homeTeam = normalizeTeam(home, divisionOneTeams);
+  const awayTeam = normalizeTeam(away, divisionOneTeams);
+  const situation = competition?.situation;
+  const possessionId = String(situation?.possession ?? '');
+  const possessionTeam = ['nfl', 'ncaaf'].includes(league)
+    ? [homeTeam, awayTeam].find(team => team.id === possessionId)
+    : null;
+  const downDistance = [situation?.shortDownDistanceText, situation?.downDistanceText]
+    .find(value => typeof value === 'string' && value.trim());
   let state = 'unknown';
   if (/CANCEL|FORFEIT|NO_CONTEST/.test(type?.name ?? '')) state = 'void';
   else if (/POSTPON/.test(type?.name ?? '')) state = 'postponed';
@@ -360,10 +369,14 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
     ...(isCollegeBowl && { isCollegeBowl: true }),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
     ...(state === 'live' && { statusName: type.name, period: status.period, clock: status.clock }),
+    ...(state === 'live' && possessionTeam && {
+      possession: possessionTeam.name,
+      ...(downDistance && { downDistance: downDistance.trim() }),
+    }),
     ...homeSpreads(competition),
     ...(['nfl','ncaaf','ncaam'].includes(league) && gameTotal(competition)),
     ...(league === 'ucl' ? { outcomeMarket: soccerOutcomeRisks(competition) } : {}),
-    home: normalizeTeam(home, divisionOneTeams), away: normalizeTeam(away, divisionOneTeams),
+    home: homeTeam, away: awayTeam,
     timeKnown: competition.timeValid !== false && !/TBD|TBA/i.test(type?.detail ?? ''),
     networks: broadcastNetworks(competition),
   };
