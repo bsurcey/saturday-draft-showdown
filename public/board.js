@@ -832,12 +832,16 @@ function renderGame(game) {
     ? text(state).replace(/\b\d{1,2}(?::\d{2}(?:\.\d+)?|\.\d+)\b/, '<span class="game-clock">$&</span>')
     : text(state);
   const timing = (state ? '<span class="game-status">' + statusText + '</span>' : '') + networks;
+  const liveSituation = game.state === 'live' && ['nfl', 'ncaaf'].includes(game.league) && game.possession
+    ? '<div class="game-situation">' + text(game.possession) + ' ball'
+      + (game.downDistance ? ' · ' + text(game.downDistance) : '') + '</div>'
+    : '';
   const total = board.totals?.find(item => item.eventId === game.id && belongsOnActiveBoard(item));
   return '<article class="game" id="pick-' + text(game.id) + '"><div class="game-meta ' + (game.state === 'live' ? 'live' : '') + '">'
     + '<strong class="game-league' + (game.postseason ? ' postseason" title="' + text(game.postseason) : '')
     + '">' + sportIcon(game.league)
     + '<span>' + text(game.postseason || labels[game.league]) + '</span></strong>'
-    + '<span class="game-timing">' + timing + '</span></div>'
+    + '<span class="game-timing">' + timing + '</span></div>' + liveSituation
     + renderMarket(game) + (total ? renderMarket(total) : '') + '</article>';
 }
 
