@@ -230,7 +230,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .score-value { display: block; }
 .timeout-dots { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 4px; transform: translateY(1px); }
 .timeout-dot { width: 2.7px; height: 2.7px; flex: 0 0 2.7px; border-radius: 50%; background: var(--muted); opacity: .35; }
-.timeout-dot.is-available { background: var(--ink); opacity: 1; }
+.timeout-dot.is-available { background: var(--muted); opacity: 1; }
 .spread { font-weight: 750; min-width: 36px; text-align: right; color: var(--orange); }
 .game .teams .team .spread.spread-winner { color: var(--green); }
 .side-players { color: var(--muted); font-size: .75rem; display: block; font-weight: 500; }
