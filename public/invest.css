@@ -219,7 +219,7 @@
   letter-spacing: -.025em;
 }
 .invest-view .ledger-title { font-size: clamp(2.25rem, 5vw, 3.25rem); }
-.invest-view :is(.matchups h2, .board-panel h2) { font-size: clamp(1.875rem, 4vw, 2.5rem); }
+.invest-view :is(.matchups h2, .board-panel h2) { font-size: clamp(1.3125rem, 2.8vw, 1.75rem); }
 .invest-view :is(.ledger-title, .matchups h2, .board-panel h2) {
   font-family: var(--font-sans);
   font-weight: 300;
@@ -231,7 +231,6 @@
   margin: 0;
   padding: 12px var(--panel-heading-inset);
   border-bottom: 1px solid var(--surface-border);
-  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
   font-weight: 300;
   letter-spacing: -.02em;
 }
@@ -552,4 +551,5 @@
   .invest-view .statement-value { font-size: clamp(5.865rem, 23.46vw, 6.9rem); }
   .invest-view .segments button { padding-inline: 8px; }
   .invest-view .team { min-height: 44px; }
+  .invest-view :is(.matchups h2, .board-panel h2) { font-size: clamp(1.59375rem, 3.4vw, 2.125rem); }
 }
