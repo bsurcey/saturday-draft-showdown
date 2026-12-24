@@ -239,6 +239,9 @@
 .invest-view .utility-panel > .utility-section > .board-panel-heading {
   min-height: 48px;
   padding-block: 11px;
+  padding-inline-start: var(--balance-column-inset);
+  font-size: var(--panel-data-row-font-size);
+  font-weight: 700;
 }
 .invest-view .board-panel:has(> #balances) { overflow: hidden; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
