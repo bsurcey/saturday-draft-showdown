@@ -21,8 +21,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=116">
-  <link rel="stylesheet" href="/statement.css?v=10">
+  <link rel="stylesheet" href="/board.css?v=117">
+  <link rel="stylesheet" href="/statement.css?v=11">
   <link rel="stylesheet" href="/gameday.css?v=10">
   <script>
     const pageUrl = new URL(location.href);
@@ -48,7 +48,7 @@
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=133';
+      stylesheet.href = '/invest.css?v=134';
       document.head.append(stylesheet);
     }
   </script>
@@ -78,7 +78,7 @@
         width: min(2.7em, 75%);
         height: .65em;
         margin-top: .18em;
-        border-radius: 8px;
+        border-radius: 6.5px;
         background: var(--team-surface);
       }
       .invest-view #board-content[data-loading] .statement-live { visibility: hidden; }
@@ -87,7 +87,7 @@
       .invest-view #board-content[data-loading] #games {
         min-height: 164px;
         border: 1px solid var(--surface-border);
-        border-radius: 11px;
+        border-radius: 9px;
         background: var(--white);
       }
     }
@@ -117,7 +117,7 @@
     #season-copy summary{cursor:pointer;font-weight:600}
     #season-copy .archive-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:.9rem}
     #season-copy .archive-row strong{white-space:nowrap}
-    #season-copy select,#season-copy input[type=text]{display:block;width:100%;padding:10px;margin:10px 0;border:1px solid var(--border);border-radius:8px;background:var(--paper);color:var(--ink)}
+    #season-copy select,#season-copy input[type=text]{display:block;width:100%;padding:10px;margin:10px 0;border:1px solid var(--border);border-radius:6.5px;background:var(--paper);color:var(--ink)}
     #season-copy input[type=checkbox]{accent-color:var(--bright)}
     #season-status,#season-banner{font-size:.9rem;color:var(--muted)}
     #season-banner{margin:12px 0}
