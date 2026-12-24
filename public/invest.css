@@ -1,6 +1,6 @@
 .invest-view {
   color-scheme: dark;
-  --control-radius: 8px;
+  --control-radius: 6.5px;
   --paper: #110e08;
   --white: #1c180d;
   --ink: #fff;
@@ -225,7 +225,7 @@
   font-weight: 300;
 }
 .invest-view .overview p { font-size: 1rem; line-height: 1.5; letter-spacing: -.015em; }
-.invest-view .balance-panel, .invest-view .board-panel { border-radius: 16px; }
+.invest-view .balance-panel, .invest-view .board-panel { border-radius: 13px; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
 .invest-view .balance-head, .invest-view .rank-table thead th { background: var(--table-heading); }
 .invest-view .balance-item + .balance-item { border-top-color: var(--surface-border); }
@@ -331,7 +331,7 @@
     min-height: 44px;
     padding: 8px 16px 8px 12px;
     white-space: normal;
-    border-radius: 6px;
+    border-radius: 5px;
   }
   .invest-view #player option {
     min-height: 38px;
@@ -381,13 +381,13 @@
 }
 
 
-.invest-view .game { border-radius: 11px; }
+.invest-view .game { border-radius: 9px; }
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
   background: var(--team-surface);
   border-color: var(--surface-border);
-  border-radius: 8px;
+  border-radius: 6.5px;
 }
 .invest-view .score { text-align: right; font-weight: 700; }
 .invest-view .spread { color: var(--muted); }
