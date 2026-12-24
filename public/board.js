@@ -1271,7 +1271,13 @@ function renderBalanceSummary(slateDay) {
     stickySettled.className = 'points ' + pointClass(row.settled);
     const activeBets = pairs
       .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'live').length, 0);
-    $('sticky-active-bets').textContent = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
+    const upcomingBets = pairs
+      .reduce((total, pair) => total + pair.games.filter(game => !game.settled && game.state === 'pre').length, 0);
+    const activeLabel = activeBets + (activeBets === 1 ? ' active bet' : ' active bets');
+    const upcomingLabel = upcomingBets + (upcomingBets === 1 ? ' upcoming bet' : ' upcoming bets');
+    $('sticky-active-bets').textContent = upcomingBets > 0
+      ? activeBets > 0 ? activeLabel + ' · ' + upcomingLabel : upcomingLabel
+      : activeLabel;
     renderBalanceHistory();
   }
   if (!statementView) return;
