@@ -117,6 +117,7 @@
 .invest-view .invest-settlement-note { display: inline; }
 .invest-view .draft-archive-link { display: none; }
 .invest-view :focus-visible { outline-color: var(--bright); }
+.invest-view #guide-title:focus { outline: none; }
 
 .invest-view .statement-summary {
   border-bottom: 1px solid var(--surface-border);
