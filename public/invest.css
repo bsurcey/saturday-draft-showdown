@@ -430,8 +430,9 @@
 .invest-view .team-situation {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: .78em;
+  font-size: .7em;
   font-weight: 600;
+  white-space: nowrap;
 }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
