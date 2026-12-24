@@ -107,9 +107,6 @@ const dateLabel = new Intl.DateTimeFormat('en-US', {
 const shortDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', month: 'short', day: 'numeric',
 });
-const recapHour = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23',
-});
 const easternSlateTime = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', hourCycle: 'h23',
