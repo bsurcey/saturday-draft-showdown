@@ -226,6 +226,7 @@
 }
 .invest-view .overview p { font-size: 1rem; line-height: 1.5; letter-spacing: -.015em; }
 .invest-view .balance-panel, .invest-view .board-panel { border-radius: var(--game-card-radius); }
+.invest-view .balance-panel { overflow: hidden; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
 .invest-view .balance-head, .invest-view .rank-table thead th { background: var(--table-heading); }
 .invest-view .balance-item + .balance-item { border-top-color: var(--surface-border); }
