@@ -422,6 +422,23 @@
 .invest-view .rank-table { table-layout: fixed; }
 .invest-view .rank-table thead th:first-child { width: var(--balance-player-column); }
 .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
+.invest-view {
+  --panel-data-row-height: 58px;
+  --panel-data-row-font-size: var(--leaderboard-row-font-size);
+}
+.invest-view .balance-row {
+  min-height: var(--panel-data-row-height);
+  font-size: var(--panel-data-row-font-size);
+}
+.invest-view .rank-table tbody {
+  font-size: var(--panel-data-row-font-size);
+}
+.invest-view .rank-table tbody tr {
+  height: var(--panel-data-row-height);
+}
+.invest-view .rank-table tbody td {
+  padding-block: 0;
+}
 
 @media (width > 600px) {
   .invest-view main { --game-card-gap: 10px; }
