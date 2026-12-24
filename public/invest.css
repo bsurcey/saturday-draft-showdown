@@ -227,6 +227,14 @@
 .invest-view .overview p { font-size: 1rem; line-height: 1.5; letter-spacing: -.015em; }
 .invest-view .balance-panel, .invest-view .board-panel { border-radius: var(--game-card-radius); }
 .invest-view .utility-panel { overflow: hidden; }
+.invest-view .utility-panel-heading {
+  margin: 0;
+  padding: 12px var(--panel-heading-inset);
+  border-bottom: 1px solid var(--surface-border);
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 300;
+  letter-spacing: -.02em;
+}
 .invest-view .utility-panel > .utility-section + .utility-section { border-top: 1px solid var(--surface-border); }
 .invest-view .utility-panel > .utility-section > .board-panel-heading {
   min-height: 48px;
