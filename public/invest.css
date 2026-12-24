@@ -427,13 +427,11 @@
 
 .invest-view .game, .invest-view details.board-panel { border-radius: var(--game-card-radius); }
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
-.invest-view .game-situation {
-  margin-top: -3px;
-  padding: 0 12px 7px;
+.invest-view .team-situation {
   color: var(--muted);
-  font-size: .6875rem;
-  line-height: 1.25;
+  font-size: .78em;
   font-weight: 600;
+  white-space: nowrap;
 }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
