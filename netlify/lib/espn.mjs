@@ -336,6 +336,29 @@ function gameEventName(league, competition, seasonType) {
   return parts.join(' · ');
 }
 
+function timeoutPair(situation) {
+  const read = value => {
+    const total = Number(value?.timeoutsCurrent);
+    const remaining = Number(value?.timeoutsRemainingCurrent);
+    if (!Number.isInteger(total) || !Number.isInteger(remaining)
+      || total < 1 || total > 10 || remaining < 0 || remaining > total) return null;
+    return { total, remaining };
+  };
+  const home = read(situation?.homeTimeouts);
+  const away = read(situation?.awayTimeouts);
+  return home && away ? { home, away } : null;
+}
+
+async function basketballTimeouts(league, eventId, competition) {
+  const embedded = timeoutPair(competition?.situation);
+  if (embedded || !['ncaam', 'nba'].includes(league)) return embedded;
+  const espnLeague = league === 'ncaam' ? 'mens-college-basketball' : 'nba';
+  const competitionId = competition?.id || eventId;
+  const url = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/' + espnLeague
+    + '/events/' + eventId + '/competitions/' + competitionId + '/situation?lang=en&region=us';
+  return load('timeouts/' + league + '/' + eventId, url, 15_000, timeoutPair).catch(() => null);
+}
+
 function normalize(league, id, competition, status, divisionOneTeams, seasonType) {
   const home = competition?.competitors?.find(team => team.homeAway === 'home');
   const away = competition?.competitors?.find(team => team.homeAway === 'away');
@@ -482,6 +505,11 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
         if (league === 'ucl' && requestedGames.has(game.id) && !game.outcomeMarket) {
           game.outcomeMarket = await soccerCoreOutcomeMarket(event.id, competition?.id);
         }
+        if (game.state === 'live' && ['nfl', 'ncaaf'].includes(league)) {
+          game.timeouts = timeoutPair(competition?.situation);
+        } else if (game.state === 'live' && ['nba', 'ncaam'].includes(league)) {
+          game.timeouts = await basketballTimeouts(league, event.id, competition);
+        }
         if (league === 'nba') game.slateScore = nbaGameScore(game, event, topSix);
         return game;
       }));
@@ -493,8 +521,12 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
   query.set('groups', '81');
   const fcsBowls = load('fcs-bowls/' + day, base + '/' + path + '/scoreboard?' + query, ttl, data => {
     if (!Array.isArray(data.events)) throw new Error('ESPN FCS scoreboard was incomplete');
-    const games = data.events.map(event => normalize(league, event.id, event.competitions?.[0],
-      event.status, undefined, event.season?.type));
+    const games = data.events.map(event => {
+      const competition = event.competitions?.[0];
+      const game = normalize(league, event.id, competition, event.status, undefined, event.season?.type);
+      if (game?.state === 'live') game.timeouts = timeoutPair(competition?.situation);
+      return game;
+    });
     return games.filter(game => game?.isCollegeBowl);
   }).catch(() => []);
   return Promise.all([mainFeed, fcsBowls]).then(([games, bowls]) =>
