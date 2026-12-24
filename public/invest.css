@@ -431,7 +431,6 @@
   color: var(--muted);
   font-size: .78em;
   font-weight: 600;
-  white-space: nowrap;
 }
 .invest-view .team {
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
