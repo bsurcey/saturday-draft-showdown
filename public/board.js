@@ -1378,6 +1378,19 @@ function renderBalanceSummary(slateDay) {
   const live = $('statement-live');
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
+  const trendIcon = $('statement-trend-icon');
+  const liveDirection = Math.sign(row.live);
+  const projectedBalance = row.settled + row.live;
+  trendIcon.hidden = liveDirection === 0;
+  if (liveDirection !== 0) {
+    trendIcon.setAttribute('aria-label', liveDirection > 0 ? 'Trending up' : 'Trending down');
+    trendIcon.classList.toggle('is-positive', projectedBalance > 0);
+    trendIcon.classList.toggle('is-negative', projectedBalance < 0);
+    trendIcon.classList.toggle('is-neutral', projectedBalance === 0);
+    trendIcon.innerHTML = '<path d="' + (liveDirection > 0
+      ? 'M3 17 10 10 14 14 21 7M16 7h5v5'
+      : 'M3 7 10 14 14 10 21 17M16 17h5v-5') + '"/>';
+  }
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
   if (investView) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
