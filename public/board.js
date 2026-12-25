@@ -1379,8 +1379,8 @@ function renderBalanceSummary(slateDay) {
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
   const trendIcon = $('statement-trend-icon');
-  const liveDirection = Math.sign(row.live);
-  const projectedBalance = row.settled + row.live;
+  const projectedBalance = row.live;
+  const liveDirection = Math.sign(projectedBalance - row.settled);
   trendIcon.hidden = liveDirection === 0;
   if (liveDirection !== 0) {
     trendIcon.setAttribute('aria-label', liveDirection > 0 ? 'Trending up' : 'Trending down');
