@@ -639,12 +639,20 @@
 }
 
 @media (min-width: 601px) {
+  .invest-view .history-intro {
+    padding: 12px 17px 4px 18px;
+  }
   .invest-view .history-day-heading > :last-child {
-    justify-self: end;
-    text-align: right;
+    justify-self: start;
+    text-align: left;
   }
   .invest-view .history-amount {
-    justify-items: end;
-    text-align: right;
+    justify-items: start;
+    text-align: left;
+  }
+  .invest-view .history-load-more {
+    inline-size: var(--balance-player-column);
+    max-inline-size: none;
+    margin: 14px 0 18px 17px;
   }
 }
