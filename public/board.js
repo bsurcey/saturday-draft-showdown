@@ -420,7 +420,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
     context.clip();
     const fill = context.createLinearGradient(0, zero, 0, from === zero ? to : from);
     fill.addColorStop(0, color + '00');
-    fill.addColorStop(1, color + '33');
+    fill.addColorStop(1, color + '55');
     context.fillStyle = fill;
     context.fill(area);
     context.strokeStyle = color;
