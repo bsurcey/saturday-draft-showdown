@@ -153,20 +153,6 @@
 .invest-view .statement-caption { display: none; }
 .invest-view .statement-live { margin-top: 6px; font-size: 1rem; }
 .invest-view .statement-live strong { font-weight: 500; }
-.statement-trend-icon {
-  width: 1.15em;
-  height: 1.15em;
-  margin-inline-start: .18em;
-  vertical-align: -.18em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.statement-trend-icon.is-positive { color: var(--bright); }
-.statement-trend-icon.is-negative { color: var(--red); }
-.statement-trend-icon.is-neutral { color: var(--muted); }
 .invest-view .balance-chart-anchor,
 .invest-view .balance-history-chart { display: none; }
 .invest-view #statement-recap {
