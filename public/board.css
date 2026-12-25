@@ -343,7 +343,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .settlement-list li { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 13px 17px; border-top: 1px solid var(--border); }
 .settlement-list .points { white-space: nowrap; }
 #offshore-notes li > strong { text-align: right; }
-.history-intro { display: flex; align-items: center; gap: 10px; padding: 0 17px 14px; color: var(--muted); font-size: .875rem; border-bottom: 0; }
+.history-intro { display: flex; align-items: center; gap: 10px; padding: 0 17px 4px; color: var(--muted); font-size: .875rem; border-bottom: 0; }
 .history-intro select { min-height: 44px; font-size: 1rem; }
 .history-balance-chart {
   display: block;
@@ -580,14 +580,14 @@ button.soccer-price-button:disabled { cursor: default; }
 
 .history-load-more {
   display: block;
-  width: calc(100% - 34px);
+  inline-size: min(calc(100% - 34px), 320px);
   min-height: 48px;
-  margin: 14px 17px 18px;
+  margin: 14px auto 18px;
   padding: 10px 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface, #202627);
-  color: var(--bright, #caff00);
+  color: var(--ink, #f4f6f6);
   font: inherit;
   font-size: 1rem;
   font-weight: 600;
