@@ -640,7 +640,7 @@
   .invest-view #standings > .board-panel-heading {
     display: block;
     position: relative;
-    padding: 49px var(--panel-heading-inset) 50px;
+    padding: 26px var(--panel-heading-inset) 27px;
   }
   .invest-view #standings > .board-panel-heading > .panel-info {
     position: absolute;
@@ -649,15 +649,15 @@
     margin: 0;
   }
   .invest-view #betting-history > .board-panel-heading {
-    padding: 49px var(--panel-heading-inset) 0;
+    padding: 26px var(--panel-heading-inset) 0;
   }
   .invest-view #betting-history > .history-intro {
-    padding: 50px 17px 4px 18px;
+    padding: 27px 17px 4px 18px;
   }
   .invest-view .utility-panel > .utility-panel-heading {
     display: block;
     min-height: 0;
-    padding: 49px var(--panel-heading-inset) 49px;
+    padding: 26px var(--panel-heading-inset) 26px;
   }
   .invest-view .rank-table :is(thead th, tbody td):nth-child(2) {
     padding-inline-start: 24px;
@@ -678,7 +678,7 @@
   .invest-view #standings > .board-panel-heading {
     display: block;
     position: relative;
-    padding: 49px var(--panel-heading-inset) 50px;
+    padding: 26px var(--panel-heading-inset) 27px;
   }
   .invest-view #standings > .board-panel-heading > .panel-info {
     position: absolute;
@@ -687,15 +687,15 @@
     margin: 0;
   }
   .invest-view #betting-history > .board-panel-heading {
-    padding: 49px var(--panel-heading-inset) 0;
+    padding: 26px var(--panel-heading-inset) 0;
   }
   .invest-view #betting-history > .history-intro {
-    padding: 50px 17px 4px 18px;
+    padding: 27px 17px 4px 18px;
   }
   .invest-view .utility-panel > .utility-panel-heading {
     display: block;
     min-height: 0;
-    padding: 49px var(--panel-heading-inset) 49px;
+    padding: 26px var(--panel-heading-inset) 26px;
   }
   .invest-view .history-day-heading > :last-child {
     justify-self: start;
