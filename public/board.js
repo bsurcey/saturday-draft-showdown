@@ -62,10 +62,12 @@ function startHolidaySnow() {
   const context = canvas.getContext('2d');
   if (!context) return;
 
-  const flakes = Array.from({ length: 45 }, () => {
+  const flakes = Array.from({ length: 45 }, (_, index) => {
     const speed = 12 + Math.random() * 17;
     return {
-      x: Math.random(), y: -Math.random() * speed * 18, radius: .7 + Math.random() * .8,
+      x: Math.random(),
+      y: index < 12 ? Math.random() * window.innerHeight * .55 : -Math.random() * speed * 18,
+      radius: .7 + Math.random() * .8,
       speed, drift: -5 + Math.random() * 10,
       alpha: .22 + Math.random() * .3,
     };
