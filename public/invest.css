@@ -636,7 +636,7 @@
     padding: 6px 17px 4px 18px;
   }
   .invest-view .utility-panel > .utility-section > .board-panel-heading {
-    padding-inline-start: 26px;
+    padding-inline-start: var(--panel-heading-inset);
   }
   .invest-view .history-load-more {
     inline-size: calc(100% - 36px);
