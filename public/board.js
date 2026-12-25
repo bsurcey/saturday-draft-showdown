@@ -1729,6 +1729,7 @@ for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)'
 let historyRequest;
 let bettingHistory;
 historyPlayerInput.addEventListener('change', () => {
+  historyList._visibleCount = undefined;
   if (bettingHistory) renderBettingHistory(bettingHistory, historyPlayerInput.value);
 });
 
@@ -1737,6 +1738,7 @@ historyPanel.addEventListener('toggle', async () => {
   historyPlayerInput.disabled = true;
   historyChart.hidden = true;
   if (!historyPanel.open) return;
+  historyList._visibleCount = undefined;
   historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
   const request = new AbortController();
   historyRequest = request;
