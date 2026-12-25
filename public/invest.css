@@ -695,9 +695,10 @@
   }
   .invest-view #standings > .board-panel-heading > .panel-info {
     position: absolute;
-    inset-block-start: 42px;
+    inset-block-start: 50%;
     inset-inline-end: 9px;
     margin: 0;
+    transform: translateY(-50%);
   }
   .invest-view #betting-history > .board-panel-heading {
     padding: 26px var(--panel-heading-inset) 0;
@@ -733,9 +734,10 @@
   }
   .invest-view #standings > .board-panel-heading > .panel-info {
     position: absolute;
-    inset-block-start: 42px;
+    inset-block-start: 50%;
     inset-inline-end: 9px;
     margin: 0;
+    transform: translateY(-50%);
   }
   .invest-view #betting-history > .board-panel-heading {
     padding: 26px var(--panel-heading-inset) 0;
