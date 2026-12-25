@@ -654,7 +654,7 @@
 
 @media (min-width: 601px) {
   .invest-view .history-intro {
-    padding: 12px 17px 4px 18px;
+    padding: 16px 17px 4px 18px;
   }
   .invest-view .history-day-heading > :last-child {
     justify-self: start;
@@ -665,8 +665,12 @@
     text-align: left;
   }
   .invest-view .history-load-more {
-    inline-size: var(--balance-player-column);
+    inline-size: 16rem;
     max-inline-size: none;
+    min-height: 44px;
     margin: 14px 0 18px 17px;
+  }
+  .invest-view .rank-table :is(th, td):nth-child(3) {
+    padding-inline-start: 16px;
   }
 }
