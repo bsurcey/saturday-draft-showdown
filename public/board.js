@@ -642,7 +642,10 @@ function renderBettingHistory(history, name) {
   }
   const days = [...groups.keys()].sort().reverse();
   const previousDay = shiftDay(history.today, -1);
-  const initialCount = rows.filter(row => row.day >= previousDay && row.day <= history.today).length;
+  const recentCount = rows.filter(row => row.day >= previousDay && row.day <= history.today).length;
+  const lastPlayedDay = rows.at(-1)?.day;
+  const initialCount = recentCount || (lastPlayedDay
+    ? rows.filter(row => row.day === lastPlayedDay).length : 0);
   if (historyList._visibleCount === undefined) historyList._visibleCount = initialCount;
   const visibleCount = Math.min(rows.length, historyList._visibleCount);
   const visibleRowsByDay = new Map();
