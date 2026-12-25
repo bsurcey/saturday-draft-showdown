@@ -670,8 +670,7 @@ function renderBettingHistory(history, name) {
       + '</strong><span>Day ' + signedMoney(daily) + '</span></div><ul>' + lines + '</ul></section>';
   }).join('');
   const remaining = rows.length - visibleRows;
-  historyList.innerHTML = '<div class="history-total"><span>Current settled balance</span><strong class="'
-    + pointClass(running) + '">' + signedMoney(running) + '</strong></div>' + historyRows
+  historyList.innerHTML = historyRows
     + (remaining > 0 ? '<button type="button" class="history-load-more" data-history-load-more>Load more (' + Math.min(10, remaining) + ')</button>' : '');
 }
 
@@ -1479,7 +1478,7 @@ async function load() {
   if (updating) return updating;
   updating = (async () => {
     try {
-      const refreshHistory = historyPanel.open && !historyPlayerInput.disabled;
+      const refreshHistory = !historyPlayerInput.disabled;
       const openHistoryRequest = historyRequest;
       const url = statementView ? '/api/board?view=statement'
         : refreshHistory ? '/api/board?view=history' : '/api/board';
@@ -1493,7 +1492,7 @@ async function load() {
       updateSeason(next,player);
       loadError = '';
       render();
-      if (next.transactions && historyPanel.open && openHistoryRequest === historyRequest) {
+      if (next.transactions && openHistoryRequest === historyRequest) {
         bettingHistory = next;
         renderBettingHistory(next, historyPlayerInput.value);
       }
@@ -1545,6 +1544,7 @@ async function showBoard(name, showGuide = false) {
   $('board-footer').hidden = false;
   render({ force: true });
   load();
+  void loadBettingHistory();
   if (showGuide) openGuide();
 }
 
@@ -1733,11 +1733,10 @@ historyPlayerInput.addEventListener('change', () => {
   if (bettingHistory) renderBettingHistory(bettingHistory, historyPlayerInput.value);
 });
 
-historyPanel.addEventListener('toggle', async () => {
+async function loadBettingHistory() {
   historyRequest?.abort();
   historyPlayerInput.disabled = true;
   historyChart.hidden = true;
-  if (!historyPanel.open) return;
   historyList._visibleCount = undefined;
   historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
   const request = new AbortController();
@@ -1747,7 +1746,7 @@ historyPanel.addEventListener('toggle', async () => {
     const history = await readResponse(await fetch('/api/board?view=history', {
       cache: 'no-store', signal: request.signal,
     }));
-    if (request.signal.aborted || !historyPanel.open) return;
+    if (request.signal.aborted) return;
     bettingHistory = history;
     const names = playersWithBets(history.pairs);
     names.delete(player);
@@ -1757,10 +1756,10 @@ historyPanel.addEventListener('toggle', async () => {
     historyPlayerInput.disabled = false;
     renderBettingHistory(history, player);
   } catch {
-    if (request.signal.aborted || !historyPanel.open) return;
-    historyList.innerHTML = '<p class="empty" role="status">Could not load betting history. Close and reopen this section to retry.</p>';
+    if (request.signal.aborted) return;
+    historyList.innerHTML = '<p class="empty" role="status">Could not load betting history. Refresh the board to retry.</p>';
   }
-});
+}
 
 dayInput.addEventListener('change', () => {
   if (!board) return;
