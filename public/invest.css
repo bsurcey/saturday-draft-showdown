@@ -496,7 +496,7 @@
 }
 .invest-view .balance-head > *, .invest-view .balance-row > *,
 .invest-view .rank-table :is(th, td) { padding-inline: var(--balance-column-inset); }
-.invest-view .rank-table :is(th, td) { padding-inline: 26px; }
+.invest-view .rank-table :is(th, td) { padding-inline: 18px; }
 .invest-view .rank-table { table-layout: fixed; }
 .invest-view .rank-table thead th:first-child { width: var(--balance-player-column); }
 .invest-view .rank-table thead th:nth-child(2) { width: var(--balance-owed-column); }
@@ -563,7 +563,7 @@
   }
   .invest-view .settlement-list li > *,
   .invest-view :is(.history-total, .history-day-heading, .history-transaction) > * { padding-inline: var(--balance-column-inset); }
-.invest-view :is(.history-day-heading, .history-transaction) > * { padding-inline: 26px; }
+.invest-view :is(.history-day-heading, .history-transaction) > * { padding-inline: 32px; }
   .invest-view #offshore-notes li > strong { text-align: left; }
   .invest-view .history-amount { justify-items: start; text-align: left; }
 }
