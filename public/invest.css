@@ -142,6 +142,8 @@
   letter-spacing: 0;
 }
 .invest-view .statement-value {
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-weight: 100;
   margin-top: 6px;
   font-size: clamp(3.25rem, 9vw, 5rem);
   font-weight: 100;
