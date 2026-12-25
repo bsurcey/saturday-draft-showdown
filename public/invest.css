@@ -142,8 +142,8 @@
   letter-spacing: 0;
 }
 .invest-view .statement-value {
-  font-family: "IBM Plex Serif", Georgia, serif;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-weight: 100;
   margin-top: 6px;
   font-size: clamp(3.25rem, 9vw, 5rem);
   line-height: 1;
@@ -624,8 +624,3 @@
   .invest-view .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Serif display type for section titles and titled info dialogs. */
-.invest-view :is(.ledger-title, .matchups h2, .board-panel h2, .utility-panel-heading,
-  .player-dialog h1, .alerts-dialog h2, .guide-dialog h2, .soccer-help-dialog h2) {
-  font-family: "IBM Plex Serif", Georgia, serif;
-}
