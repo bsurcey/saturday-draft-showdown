@@ -420,7 +420,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10
 .header-icon:focus-visible { outline: none; }
 .header-icon:focus-visible::before { outline: 2px solid var(--bright); outline-offset: 1px; }
 .invest-view .header-icon { color: var(--muted); }
-.invest-view .alerts-bell { color: #fff; }
+.invest-view .alerts-bell { color: var(--muted); }
 .alerts-dialog { max-width: 440px; }
 .alerts-dialog fieldset { border: 0; padding: 0; margin: 0; }
 .alerts-dialog label {
