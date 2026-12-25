@@ -621,3 +621,9 @@
 @media (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
   .invest-view .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Serif display type for section titles and titled info dialogs. */
+.invest-view :is(.ledger-title, .matchups h2, .board-panel h2, .utility-panel-heading,
+  .player-dialog h1, .alerts-dialog h2, .guide-dialog h2, .soccer-help-dialog h2) {
+  font-family: "IBM Plex Serif", Georgia, serif;
+}
