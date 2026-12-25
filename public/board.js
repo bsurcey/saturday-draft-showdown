@@ -1391,6 +1391,7 @@ function renderBalanceSummary(slateDay) {
   const projectedBalance = row.live;
   const liveDirection = Math.sign(projectedBalance - row.settled);
   trendIcon.hidden = liveDirection === 0;
+  trendIcon.style.display = liveDirection === 0 ? 'none' : 'inline-block';
   if (liveDirection !== 0) {
     trendIcon.setAttribute('aria-label', liveDirection > 0 ? 'Trending up' : 'Trending down');
     trendIcon.classList.toggle('is-positive', projectedBalance > 0);
