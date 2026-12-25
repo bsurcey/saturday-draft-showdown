@@ -585,6 +585,8 @@
 }
 
 @media (width > 600px) {
+  .invest-view #statement-title { font-size: clamp(1rem, 1.5vw, 1.125rem); }
+  .invest-view .statement-live { font-size: 1rem; }
   .invest-view main { --game-card-gap: 10px; }
   .invest-view .statement-summary {
     position: relative;
