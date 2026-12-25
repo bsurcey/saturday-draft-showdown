@@ -311,7 +311,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
   padding-inline-end: 3px;
 }
 :root:not(.statement-view) .matchups .overview > .panel-info {
-  transform: translateY(.25em);
+  transform: translateY(.4em);
 }
 .panel-heading-with-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-info {
