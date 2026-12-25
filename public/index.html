@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=197"></script>
+  <script type="module" src="/board.js?v=198"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -359,6 +359,17 @@
       <div id="ranks"></div>
     </section>
 
+    <details class="board-panel utility-panel" id="betting-history">
+      <summary class="utility-panel-heading disclosure-heading">History</summary>
+      <label class="history-intro" for="history-player">
+        <span class="sr-only">Player</span>
+        <select id="history-player" disabled></select>
+      </label>
+      <canvas class="history-balance-chart" id="history-balance-chart" role="img" hidden></canvas>
+      <div id="betting-history-list"></div>
+
+    </details>
+
     <div class="ledger-section">
       <p id="season-banner" hidden></p>
       <button type="button" class="settle-poll-link" id="season-settlement-link" hidden>View settlement</button>
@@ -405,15 +416,7 @@
 
     <section class="board-panel utility-panel" aria-label="More">
       <h2 class="utility-panel-heading">Records &amp; info</h2>
-      <details class="utility-section" id="betting-history">
-      <summary class="board-panel-heading disclosure-heading">History</summary>
-      <label class="history-intro" for="history-player">
-        <span class="sr-only">Player</span>
-        <select id="history-player" disabled></select>
-      </label>
-      <canvas class="history-balance-chart" id="history-balance-chart" role="img" hidden></canvas>
-      <div id="betting-history-list"></div>
-      </details>
+
       <details class="utility-section">
       <summary class="board-panel-heading disclosure-heading">Notes</summary>
       <div id="offshore-notes"></div>
