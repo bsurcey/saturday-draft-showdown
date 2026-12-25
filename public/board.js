@@ -641,7 +641,10 @@ function renderBettingHistory(history, name) {
     return;
   }
   const days = [...groups.keys()].sort().reverse();
-  const visibleCount = Math.min(rows.length, historyList._visibleCount ?? 10);
+  const previousDay = shiftDay(history.today, -1);
+  const initialCount = rows.filter(row => row.day >= previousDay && row.day <= history.today).length;
+  if (historyList._visibleCount === undefined) historyList._visibleCount = initialCount;
+  const visibleCount = Math.min(rows.length, historyList._visibleCount);
   const visibleRowsByDay = new Map();
   let remainingToShow = visibleCount;
   for (const day of days) {
