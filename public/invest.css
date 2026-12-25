@@ -629,8 +629,14 @@
 }
 
 @media (max-width: 600px) {
+  .invest-view .rank-table tbody td:nth-child(2) {
+    padding-inline-start: 24px;
+  }
   .invest-view .history-intro {
     padding: 6px 17px 4px 18px;
+  }
+  .invest-view .utility-panel > .utility-section > .board-panel-heading {
+    padding-inline-start: 26px;
   }
   .invest-view .history-load-more {
     inline-size: calc(100% - 36px);
