@@ -463,7 +463,7 @@
   border-color: var(--surface-border);
   border-radius: 6.5px;
 }
-.invest-view .score { text-align: right; font-weight: 700; }
+.invest-view .score { text-align: center; font-weight: 700; }
 .invest-view .spread { color: var(--muted); }
 .invest-view .team.selected { background: var(--live-win-background); border-color: var(--bright); }
 .invest-view .team.selected .spread { color: var(--bright); }
