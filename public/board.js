@@ -736,7 +736,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const footballGame = ['nfl', 'ncaaf'].includes(game.league);
   const inGameFootball = footballGame && ['live', 'final'].includes(game.state);
   const hasPossession = game.state === 'live' && footballGame && game.possession === team.name;
-  const timeoutInfo = !game.isTotal && game.state === 'live' ? game.timeouts?.[side] : null;
+  const timeoutInfo = footballGame && !game.isTotal && game.state === 'live' ? game.timeouts?.[side] : null;
   const liveScore = !game.isTotal && ['live', 'final'].includes(game.state) ? text(team.score ?? '') : '';
   const timeoutDots = timeoutInfo
     ? '<span class="timeout-dots" role="img" aria-label="' + text(team.name) + ': '
