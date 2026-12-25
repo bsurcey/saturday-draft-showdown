@@ -618,3 +618,10 @@
 
 /* Keep the Balances card available in code, but hidden from the board for now. */
 .invest-view section[aria-labelledby="balances-heading"] { display: none; }
+
+
+@media (max-width: 600px) {
+  .invest-view :is(.history-day-heading, .history-transaction) {
+    padding-inline: 18px;
+  }
+}
