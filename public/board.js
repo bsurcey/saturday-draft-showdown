@@ -53,7 +53,10 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function startHolidaySnow() {
   const now = new Date();
-  if (now.getMonth() !== 11 || now.getDate() < 24 || now.getDate() > 27 || reducedMotion.matches) return;
+  const month = now.getMonth();
+  const day = now.getDate();
+  const holidaySnowWindow = (month === 11 && day >= 24) || (month === 0 && day <= 4);
+  if (!holidaySnowWindow || reducedMotion.matches) return;
 
   const canvas = document.createElement('canvas');
   canvas.className = 'holiday-snow';
