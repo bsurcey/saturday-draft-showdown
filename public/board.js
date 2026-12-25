@@ -66,7 +66,7 @@ function startHolidaySnow() {
     const speed = 12 + Math.random() * 17;
     return {
       x: Math.random(),
-      y: index < 24 ? Math.random() * window.innerHeight * .55 : -Math.random() * speed * 18,
+      y: index < 24 ? Math.random() * window.innerHeight : -Math.random() * speed * 18,
       radius: .7 + Math.random() * .8,
       speed, drift: -5 + Math.random() * 10,
       alpha: .22 + Math.random() * .3,
@@ -80,12 +80,9 @@ function startHolidaySnow() {
 
   function syncSize() {
     syncFrame = undefined;
-    const firstGame = document.querySelector('#games .game, #games .game-card, .game');
-    const edge = firstGame ? firstGame.getBoundingClientRect().top : window.innerHeight * .65;
-    const nextHeight = Math.max(0, Math.min(window.innerHeight, edge));
+    const nextHeight = window.innerHeight;
     const nextWidth = window.innerWidth;
     const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.style.setProperty('--holiday-snow-height', nextHeight + 'px');
     if (nextWidth === width && nextHeight === height && nextRatio === ratio) return;
     width = nextWidth;
     height = nextHeight;
@@ -122,8 +119,6 @@ function startHolidaySnow() {
 
   syncSize();
   window.addEventListener('resize', scheduleSize, { passive: true });
-  window.addEventListener('scroll', scheduleSize, { passive: true });
-  new MutationObserver(scheduleSize).observe(document.body, { childList: true, subtree: true });
   requestAnimationFrame(draw);
 }
 
