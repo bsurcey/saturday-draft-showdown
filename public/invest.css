@@ -563,7 +563,9 @@
   }
   .invest-view .settlement-list li > *,
   .invest-view :is(.history-total, .history-day-heading, .history-transaction) > * { padding-inline: var(--balance-column-inset); }
-.invest-view :is(.history-day-heading, .history-transaction) > * { padding-inline: 56px; }
+.invest-view :is(.history-day-heading, .history-transaction) > * { padding-inline: 18px; }
+  .invest-view .history-day-heading > :last-child { justify-self: end; text-align: right; }
+  .invest-view .history-amount { justify-items: end; text-align: right; }
   .invest-view #offshore-notes li > strong { text-align: left; }
   .invest-view .history-amount { justify-items: start; text-align: left; }
 }
