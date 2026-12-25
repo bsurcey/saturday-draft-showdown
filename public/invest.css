@@ -656,6 +656,9 @@
   .invest-view .history-intro {
     padding: 3px 17px 4px 18px;
   }
+  .invest-view #betting-history > .board-panel-heading {
+    padding-top: 24px;
+  }
   .invest-view .history-day-heading > :last-child {
     justify-self: start;
     text-align: left;
