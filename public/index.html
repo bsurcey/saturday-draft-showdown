@@ -303,6 +303,24 @@
       <dd>What each player’s total would be if their live bets settled at the current scores. A blank means that player has no live bets.</dd>
     </dl>
   </dialog>
+  <dialog class="guide-dialog" id="history-help-dialog" aria-labelledby="history-help-title">
+    <div class="guide-heading">
+      <h2 id="history-help-title" tabindex="-1" autofocus>History</h2>
+      <form method="dialog">
+        <button class="guide-close" type="submit" aria-label="Close History help">×</button>
+      </form>
+    </div>
+    <dl class="guide-content panel-help-content">
+      <dt>Choose a player</dt>
+      <dd>Select a player to see their settled balance history and results.</dd>
+      <dt>Balance graph</dt>
+      <dd>The line traces their running balance after each settled bet. Lime shows a balance above zero; red shows a balance below zero.</dd>
+      <dt>Daily results</dt>
+      <dd>Entries are grouped by day. Each row shows the bet, opponent, result, amount won or lost, and balance after that bet settled.</dd>
+      <dt>Older results</dt>
+      <dd>Select Load more to add earlier results to the list.</dd>
+    </dl>
+  </dialog>
   <dialog class="guide-dialog" id="settlement-help-dialog" aria-labelledby="settlement-help-title">
     <div class="guide-heading">
       <h2 id="settlement-help-title" tabindex="-1" autofocus>How we’d settle up</h2>
@@ -360,7 +378,12 @@
     </section>
 
     <section class="board-panel utility-panel" id="betting-history" aria-labelledby="history-heading">
-      <div class="board-panel-heading"><h2 id="history-heading">History</h2></div>
+      <div class="board-panel-heading">
+        <h2 id="history-heading">History</h2>
+        <button class="panel-info" type="button" aria-label="About History" aria-haspopup="dialog" aria-controls="history-help-dialog">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M210 -205Q197 -205 188.5 -213.5Q180 -222 180.0 -234.5Q180 -247 188.5 -256.0Q197 -265 210 -265H252V-563Q252 -644 302.0 -706.0Q352 -768 430 -785V-810Q430 -831 444.5 -845.5Q459 -860 480.0 -860.0Q501 -860 515.5 -845.5Q530 -831 530 -810V-785Q608 -768 658.0 -706.0Q708 -644 708 -563V-265H750Q763 -265 771.5 -256.0Q780 -247 780.0 -234.5Q780 -222 771.5 -213.5Q763 -205 750 -205ZM480 -498Q480 -498 480.0 -498.0Q480 -498 480.0 -498.0Q480 -498 480.0 -498.0Q480 -498 480 -498ZM480 -92Q450 -92 429.0 -113.5Q408 -135 408 -165H552Q552 -135 531.0 -113.5Q510 -92 480 -92ZM312 -265H648V-563Q648 -633 598.5 -682.0Q549 -731 480.0 -731.0Q411 -731 361.5 -682.0Q312 -633 312 -563Z"/></svg>
+        </button>
+      </div>
       <label class="history-intro" for="history-player">
         <span class="sr-only">Player</span>
         <select id="history-player" disabled></select>
