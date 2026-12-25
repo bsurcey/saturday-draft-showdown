@@ -637,6 +637,13 @@
 }
 
 @media (max-width: 600px) {
+  .invest-view #standings > .board-panel-heading,
+  .invest-view #betting-history > .board-panel-heading {
+    padding-block-start: 15px;
+  }
+  .invest-view .utility-panel > .utility-panel-heading {
+    padding-block-start: 14px;
+  }
   .invest-view .rank-table :is(thead th, tbody td):nth-child(2) {
     padding-inline-start: 24px;
   }
@@ -653,6 +660,9 @@
 }
 
 @media (min-width: 601px) {
+  .invest-view #standings > .board-panel-heading {
+    padding-block-start: 23px;
+  }
   .invest-view .utility-panel > .utility-panel-heading {
     padding-block-start: 14px;
   }
