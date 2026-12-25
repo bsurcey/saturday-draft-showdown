@@ -1378,7 +1378,16 @@ function renderBalanceSummary(slateDay) {
   const live = $('statement-live');
   live.textContent = signedMoney(row.live);
   live.className = 'points ' + pointClass(row.live);
-  const trendIcon = $('statement-trend-icon');
+  let trendIcon = $('statement-trend-icon');
+  if (!trendIcon) {
+    trendIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    trendIcon.id = 'statement-trend-icon';
+    trendIcon.classList.add('statement-trend-icon');
+    trendIcon.setAttribute('role', 'img');
+    trendIcon.setAttribute('viewBox', '0 0 24 24');
+    trendIcon.hidden = true;
+    live.after(trendIcon);
+  }
   const projectedBalance = row.live;
   const liveDirection = Math.sign(projectedBalance - row.settled);
   trendIcon.hidden = liveDirection === 0;
