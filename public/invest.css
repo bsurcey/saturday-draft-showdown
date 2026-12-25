@@ -654,7 +654,7 @@
 
 @media (min-width: 601px) {
   .invest-view .history-intro {
-    padding: 16px 17px 4px 18px;
+    padding: 9px 17px 4px 18px;
   }
   .invest-view .history-day-heading > :last-child {
     justify-self: start;
