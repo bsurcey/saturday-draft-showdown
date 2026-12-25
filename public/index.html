@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=198"></script>
+  <script type="module" src="/board.js?v=199"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -359,8 +359,8 @@
       <div id="ranks"></div>
     </section>
 
-    <details class="board-panel utility-panel" id="betting-history">
-      <summary class="utility-panel-heading disclosure-heading">History</summary>
+    <details class="board-panel utility-panel" id="betting-history" open>
+      <summary class="board-panel-heading disclosure-heading"><h2 id="history-heading">History</h2></summary>
       <label class="history-intro" for="history-player">
         <span class="sr-only">Player</span>
         <select id="history-player" disabled></select>
