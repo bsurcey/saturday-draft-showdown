@@ -624,3 +624,6 @@
   .invest-view .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+
+/* Keep the Balances card available in code, but hidden from the board for now. */
+.invest-view section[aria-labelledby="balances-heading"] { display: none; }
