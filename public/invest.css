@@ -653,6 +653,9 @@
 }
 
 @media (min-width: 601px) {
+  .invest-view .utility-panel > .utility-panel-heading {
+    padding-block-start: 14px;
+  }
   .invest-view .history-intro {
     padding: 3px 17px 4px 18px;
   }
