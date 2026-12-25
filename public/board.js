@@ -487,7 +487,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   area.lineTo(right, zero);
   area.closePath();
 
-  context.lineWidth = 2;
+  context.lineWidth = 1.5;
   context.lineJoin = 'round';
   for (const [from, to, color] of [[top, zero, '#ccff00'], [zero, bottom, '#ff514b']]) {
     context.save();
