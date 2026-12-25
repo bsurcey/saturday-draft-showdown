@@ -628,7 +628,7 @@
 
 @media (max-width: 600px) {
   .invest-view .history-intro {
-    padding: 18px 17px 4px 18px;
+    padding: 10px 17px 4px 18px;
   }
   .invest-view .history-load-more {
     inline-size: calc(100% - 36px);
