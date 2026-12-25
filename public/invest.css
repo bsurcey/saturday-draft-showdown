@@ -155,10 +155,18 @@
 .invest-view .balance-chart-anchor,
 .invest-view .balance-history-chart { display: none; }
 .invest-view #statement-recap {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
+.invest-view .statement-upcoming-bets {
+  display: grid;
+  gap: 4px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .88rem;
+  line-height: 1.3;
+}
+.invest-view .statement-upcoming-bets[hidden] { display: none; }
 
 .invest-view .sticky-balance {
   position: fixed;
