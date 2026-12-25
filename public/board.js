@@ -66,7 +66,7 @@ function startHolidaySnow() {
     const speed = 12 + Math.random() * 17;
     return {
       x: Math.random(),
-      y: index < 12 ? Math.random() * window.innerHeight * .55 : -Math.random() * speed * 18,
+      y: index < 24 ? Math.random() * window.innerHeight * .55 : -Math.random() * speed * 18,
       radius: .7 + Math.random() * .8,
       speed, drift: -5 + Math.random() * 10,
       alpha: .22 + Math.random() * .3,
