@@ -517,14 +517,21 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   context.fillStyle = colors.getPropertyValue('--muted').trim();
   context.textAlign = 'center';
   const intervals = chartDays.length;
-  let labelStep = Math.min(intervals, Math.max(1, Math.ceil(64 / spacing)));
-  // A step that divides the number of intervals keeps both ends on the same cadence.
-  while (intervals % labelStep !== 0) labelStep++;
-  for (let index = 0; index <= intervals; index += labelStep) {
-    if (flushEdges) {
+  const mobileHistoryLabels = chart === historyChart && window.matchMedia('(max-width: 600px)').matches;
+  let labelIndices;
+  if (mobileHistoryLabels) {
+    labelIndices = intervals > 1 ? [0, Math.round(intervals / 2), intervals] : Array.from({ length: intervals + 1 }, (_, index) => index);
+  } else {
+    let labelStep = Math.min(intervals, Math.max(1, Math.ceil(64 / spacing)));
+    // A step that divides the number of intervals keeps both ends on the same cadence.
+    while (intervals % labelStep !== 0) labelStep++;
+    labelIndices = Array.from({ length: Math.floor(intervals / labelStep) + 1 }, (_, index) => index * labelStep);
+  }
+  for (const index of labelIndices) {
+    if (flushEdges || mobileHistoryLabels) {
       context.textAlign = index === 0 ? 'left' : index === intervals ? 'right' : 'center';
     }
-    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : 8));
+    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : mobileHistoryLabels ? 16 : 8));
   }
 }
 
