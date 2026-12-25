@@ -326,6 +326,14 @@
   line-height: 1.04;
   letter-spacing: -.025em;
 }
+.invest-view #betting-history > .board-panel-heading { position: relative; }
+.invest-view #betting-history > .board-panel-heading > .panel-info {
+  position: absolute;
+  inset-block-start: calc(26px + .52em - 22px);
+  inset-inline-end: 9px;
+  margin: 0;
+  font-size: clamp(1.3125rem, 2.8vw, 1.75rem);
+}
 .invest-view #standings .rank-table tbody :is(th, td),
 .invest-view #betting-history :is(.history-pick, .history-amount > strong) {
   font-size: var(--leaderboard-row-font-size);
