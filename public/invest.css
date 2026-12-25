@@ -629,7 +629,7 @@
 }
 
 @media (max-width: 600px) {
-  .invest-view .rank-table tbody td:nth-child(2) {
+  .invest-view .rank-table :is(thead th, tbody td):nth-child(2) {
     padding-inline-start: 24px;
   }
   .invest-view .history-intro {
