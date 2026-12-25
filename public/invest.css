@@ -152,6 +152,7 @@
 .invest-view .statement-value.neutral { color: var(--ink); }
 .invest-view .statement-caption { display: none; }
 .invest-view .statement-live { margin-top: 6px; font-size: 1rem; }
+.invest-view .statement-live strong { font-weight: 500; }
 .invest-view .balance-chart-anchor,
 .invest-view .balance-history-chart { display: none; }
 .invest-view #statement-recap {
