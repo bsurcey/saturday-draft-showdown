@@ -348,7 +348,10 @@ function timeoutPair(situation, league) {
       value?.remaining,
       value,
     ];
-    const remaining = candidates.map(Number).find(Number.isInteger);
+    const remaining = candidates
+      .filter(candidate => candidate !== null && candidate !== undefined
+        && !(typeof candidate === 'string' && candidate.trim() === ''))
+      .map(Number).find(Number.isInteger);
     if (!Number.isInteger(remaining) || remaining < 0 || remaining > total) return null;
     return { total, remaining };
   };
@@ -363,7 +366,8 @@ function summaryTimeoutPair(competition, league) {
   const teams = Object.fromEntries(competition.competitors.map(team =>
     [team.homeAway, team.timeoutsUsed]));
   const remaining = used => {
-    const count = Number(used);
+    const count = used === null || used === undefined
+      || (typeof used === 'string' && used.trim() === '') ? NaN : Number(used);
     return Number.isInteger(count) && count >= 0 && count <= total
       ? { total, remaining: total - count } : null;
   };
