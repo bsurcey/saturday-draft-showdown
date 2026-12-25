@@ -452,6 +452,7 @@
 .invest-view .game, .invest-view details.board-panel { border-radius: var(--game-card-radius); }
 .invest-view .game-meta strong { color: var(--muted); font-weight: 600; }
 .invest-view .team-situation {
+  margin-inline-start: .2em;
   color: var(--muted);
   font-size: .7em;
   font-weight: 600;
