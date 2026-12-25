@@ -246,9 +246,7 @@
   }
 }
 
-.invest-view .ledger-title,
-.invest-view h2,
-.invest-view .player-dialog h1 {
+.invest-view :is(.ledger-title, h2, .player-dialog h1, .alerts-dialog h2, .guide-dialog h2, .soccer-help-dialog h2) {
   font-weight: 300;
   line-height: 1.04;
   letter-spacing: -.025em;
