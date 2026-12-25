@@ -432,6 +432,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   context.scale(chart.width / width, chart.height / height);
 
   const colors = getComputedStyle(chart);
+  const mobileHistoryLabels = chart === historyChart && window.matchMedia('(max-width: 600px)').matches;
   const { openingDay, days: chartDays } = series;
   const labels = [openingDay, ...chartDays.map(({ day }) => day)]
     .map(day => formatDay(day, shortDate));
@@ -440,7 +441,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   const left = flushEdges ? .5 : inset;
   const right = width - left;
   const top = flushEdges ? 0 : 12;
-  const bottom = height - (flushEdges ? 17 : 25);
+  const bottom = height - (flushEdges ? 17 : mobileHistoryLabels ? 41 : 25);
   let min = 0;
   let max = 0;
   for (const { balances } of chartDays) {
@@ -517,7 +518,6 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   context.fillStyle = colors.getPropertyValue('--muted').trim();
   context.textAlign = 'center';
   const intervals = chartDays.length;
-  const mobileHistoryLabels = chart === historyChart && window.matchMedia('(max-width: 600px)').matches;
   let labelIndices;
   if (mobileHistoryLabels) {
     labelIndices = intervals > 1 ? [0, Math.round(intervals / 2), intervals] : Array.from({ length: intervals + 1 }, (_, index) => index);
@@ -531,7 +531,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
     if (flushEdges || mobileHistoryLabels) {
       context.textAlign = index === 0 ? 'left' : index === intervals ? 'right' : 'center';
     }
-    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : mobileHistoryLabels ? 16 : 8));
+    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : mobileHistoryLabels ? 22 : 8));
   }
 }
 
