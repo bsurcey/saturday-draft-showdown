@@ -697,6 +697,9 @@
     min-height: 0;
     padding: 26px var(--panel-heading-inset) 26px;
   }
+  .invest-view .utility-panel > .utility-section > .board-panel-heading {
+    padding-inline-start: var(--panel-heading-inset);
+  }
   .invest-view .history-day-heading > :last-child {
     justify-self: start;
     text-align: left;
