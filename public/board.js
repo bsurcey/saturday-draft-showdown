@@ -1385,12 +1385,13 @@ function renderBalanceSummary(slateDay) {
     trendIcon.classList.add('statement-trend-icon');
     trendIcon.setAttribute('role', 'img');
     trendIcon.setAttribute('viewBox', '0 0 24 24');
-    trendIcon.hidden = true;
+    trendIcon.setAttribute('hidden', '');
     live.after(trendIcon);
   }
   const projectedBalance = row.live;
   const liveDirection = Math.sign(projectedBalance - row.settled);
-  trendIcon.hidden = liveDirection === 0;
+  if (liveDirection === 0) trendIcon.setAttribute('hidden', '');
+  else trendIcon.removeAttribute('hidden');
   trendIcon.style.display = liveDirection === 0 ? 'none' : 'inline-block';
   if (liveDirection !== 0) {
     trendIcon.setAttribute('aria-label', liveDirection > 0 ? 'Trending up' : 'Trending down');
