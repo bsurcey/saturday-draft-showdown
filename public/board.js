@@ -50,6 +50,79 @@ const boardContent = $('board-content');
 const balanceSummary = $('statement-summary');
 const stickyBalance = $('sticky-balance');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function startHolidaySnow() {
+  const now = new Date();
+  if (now.getMonth() !== 11 || now.getDate() < 24 || now.getDate() > 26 || reducedMotion.matches) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'holiday-snow';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.append(canvas);
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  const flakes = Array.from({ length: 30 }, () => ({
+    x: Math.random(), y: Math.random(), radius: .7 + Math.random() * .8,
+    speed: 12 + Math.random() * 17, drift: -5 + Math.random() * 10,
+    alpha: .22 + Math.random() * .3,
+  }));
+  let width = 0;
+  let height = 0;
+  let ratio = 1;
+  let syncFrame;
+  let previousTime;
+
+  function syncSize() {
+    syncFrame = undefined;
+    const firstGame = document.querySelector('#games .game, #games .game-card, .game');
+    const edge = firstGame ? firstGame.getBoundingClientRect().top : window.innerHeight * .65;
+    const nextHeight = Math.max(0, Math.min(window.innerHeight, edge));
+    const nextWidth = window.innerWidth;
+    const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.setProperty('--holiday-snow-height', nextHeight + 'px');
+    if (nextWidth === width && nextHeight === height && nextRatio === ratio) return;
+    width = nextWidth;
+    height = nextHeight;
+    ratio = nextRatio;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  function scheduleSize() {
+    if (syncFrame !== undefined) return;
+    syncFrame = requestAnimationFrame(syncSize);
+  }
+
+  function draw(time) {
+    const elapsed = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, .05);
+    previousTime = time;
+    context.clearRect(0, 0, width, height);
+    for (const flake of flakes) {
+      flake.y += flake.speed * elapsed;
+      flake.x += flake.drift * elapsed / Math.max(width, 1);
+      if (flake.y > height + 3) { flake.y = -3; flake.x = Math.random(); }
+      if (flake.x < -.02) flake.x = 1.02;
+      if (flake.x > 1.02) flake.x = -.02;
+      const x = flake.x * width;
+      const y = flake.y;
+      context.fillStyle = 'rgba(255,255,255,' + flake.alpha + ')';
+      context.beginPath();
+      context.arc(x, y, flake.radius, 0, Math.PI * 2);
+      context.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  syncSize();
+  window.addEventListener('resize', scheduleSize, { passive: true });
+  window.addEventListener('scroll', scheduleSize, { passive: true });
+  new MutationObserver(scheduleSize).observe(document.body, { childList: true, subtree: true });
+  requestAnimationFrame(draw);
+}
+
+startHolidaySnow();
 let shortcutScrollFrame;
 
 function cancelShortcutScroll() {
