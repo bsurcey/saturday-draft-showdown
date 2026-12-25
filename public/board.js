@@ -505,7 +505,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   }
 
   context.lineWidth = 1;
-  context.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  context.strokeStyle = 'rgba(255, 255, 255, 0.38)';
   context.beginPath();
   context.moveTo(left, zero);
   context.lineTo(right, zero);
