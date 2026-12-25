@@ -671,7 +671,7 @@ function renderBettingHistory(history, name) {
   }).join('');
   const remaining = rows.length - visibleRows;
   historyList.innerHTML = historyRows
-    + (remaining > 0 ? '<button type="button" class="history-load-more" data-history-load-more>Load more (' + Math.min(10, remaining) + ')</button>' : '');
+    + (remaining > 0 ? '<button type="button" class="history-load-more" data-history-load-more>Load more</button>' : '');
 }
 
 historyList.addEventListener('click', event => {
@@ -1738,7 +1738,7 @@ async function loadBettingHistory() {
   historyPlayerInput.disabled = true;
   historyChart.hidden = true;
   historyList._visibleCount = undefined;
-  historyPlayerInput.replaceChildren(new Option('You (' + player + ')', player));
+  historyPlayerInput.replaceChildren(new Option(player, player));
   const request = new AbortController();
   historyRequest = request;
   historyList.innerHTML = '<p class="empty" role="status">Loading betting history…</p>';
