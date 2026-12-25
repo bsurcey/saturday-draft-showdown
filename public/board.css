@@ -21,7 +21,7 @@
   color: var(--ink);
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; isolation: isolate; }
 [hidden] { display: none !important; }
 button, select { font: inherit; }
 button:not(:disabled), summary, select:not(:disabled) { cursor: pointer; }
@@ -600,15 +600,13 @@ button.soccer-price-button:disabled { cursor: default; }
 .history-load-more:focus-visible { outline: 2px solid var(--bright, #caff00); outline-offset: 2px; }
 
 
-/* Seasonal snowfall stays above the page and fades out before the first game card. */
+/* Snow sits behind all page content and falls across the full viewport. */
 .holiday-snow {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 0;
   width: 100%;
-  height: var(--holiday-snow-height, 0px);
-  z-index: 20;
+  height: 100%;
+  z-index: -1;
   pointer-events: none;
   opacity: .8;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
 }
