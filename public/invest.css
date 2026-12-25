@@ -637,3 +637,14 @@
     max-inline-size: none;
   }
 }
+
+@media (min-width: 601px) {
+  .invest-view .history-day-heading > :last-child {
+    justify-self: end;
+    text-align: right;
+  }
+  .invest-view .history-amount {
+    justify-items: end;
+    text-align: right;
+  }
+}
