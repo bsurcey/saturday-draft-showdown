@@ -135,6 +135,7 @@
   margin-bottom: 20px;
 }
 .invest-view #statement-title {
+  color: var(--muted);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.05;
