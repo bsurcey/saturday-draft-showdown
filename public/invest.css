@@ -637,16 +637,27 @@
 }
 
 @media (max-width: 600px) {
-  .invest-view #standings > .board-panel-heading,
-  .invest-view #betting-history > .board-panel-heading {
-    padding-block-start: 15px;
-  }
   .invest-view #standings > .board-panel-heading {
-    padding-block-end: 17px;
+    display: block;
+    position: relative;
+    padding: 49px var(--panel-heading-inset) 50px;
+  }
+  .invest-view #standings > .board-panel-heading > .panel-info {
+    position: absolute;
+    inset-block-start: 42px;
+    inset-inline-end: 9px;
+    margin: 0;
+  }
+  .invest-view #betting-history > .board-panel-heading {
+    padding: 49px var(--panel-heading-inset) 0;
+  }
+  .invest-view #betting-history > .history-intro {
+    padding: 50px 17px 4px 18px;
   }
   .invest-view .utility-panel > .utility-panel-heading {
-    min-height: 86px;
-    padding-block-start: 0;
+    display: block;
+    min-height: 0;
+    padding: 49px var(--panel-heading-inset) 49px;
   }
   .invest-view .rank-table :is(thead th, tbody td):nth-child(2) {
     padding-inline-start: 24px;
@@ -665,18 +676,26 @@
 
 @media (min-width: 601px) {
   .invest-view #standings > .board-panel-heading {
-    padding-block-start: 23px;
-    padding-block-end: 22px;
+    display: block;
+    position: relative;
+    padding: 49px var(--panel-heading-inset) 50px;
   }
-  .invest-view .utility-panel > .utility-panel-heading {
-    min-height: 92px;
-    padding-block-start: 3px;
-  }
-  .invest-view .history-intro {
-    padding: 7px 17px 4px 18px;
+  .invest-view #standings > .board-panel-heading > .panel-info {
+    position: absolute;
+    inset-block-start: 42px;
+    inset-inline-end: 9px;
+    margin: 0;
   }
   .invest-view #betting-history > .board-panel-heading {
-    padding-top: 23px;
+    padding: 49px var(--panel-heading-inset) 0;
+  }
+  .invest-view #betting-history > .history-intro {
+    padding: 50px 17px 4px 18px;
+  }
+  .invest-view .utility-panel > .utility-panel-heading {
+    display: block;
+    min-height: 0;
+    padding: 49px var(--panel-heading-inset) 49px;
   }
   .invest-view .history-day-heading > :last-child {
     justify-self: start;
