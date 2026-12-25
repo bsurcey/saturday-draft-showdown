@@ -523,9 +523,6 @@
     position: relative;
     --balance-chart-start: min(calc((100% + var(--game-card-gap)) / 2), var(--balance-chart-fit-start, 100%));
   }
-  .invest-view .statement-summary:has(.balance-history-chart:not([hidden])) .statement-totals {
-    max-inline-size: calc(var(--balance-chart-start) - var(--game-card-gap));
-  }
   .invest-view .balance-chart-anchor {
     display: inline-block;
     inline-size: 0;
@@ -534,14 +531,6 @@
   }
   .invest-view .balance-chart-top { vertical-align: 1cap; }
   .invest-view #statement-settled { white-space: nowrap; }
-  .invest-view .balance-history-chart {
-    position: absolute;
-    display: block;
-    inset-inline: var(--balance-chart-start) 0;
-    inline-size: calc(100% - var(--balance-chart-start));
-    inset-block-start: var(--balance-chart-top, 0px);
-    block-size: var(--balance-chart-height, 0px);
-  }
   .invest-view .game-grid { gap: var(--game-card-gap); }
 
   .invest-view .balance-details li {
