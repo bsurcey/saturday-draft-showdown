@@ -648,27 +648,20 @@ function renderBettingHistory(history, name) {
     return;
   }
   const days = [...groups.keys()].sort().reverse();
-  const previousDay = shiftDay(history.today, -1);
-  const recentCount = rows.filter(row => row.day >= previousDay && row.day <= history.today).length;
-  const lastPlayedDay = rows.at(-1)?.day;
-  const initialCount = recentCount || (lastPlayedDay
-    ? rows.filter(row => row.day === lastPlayedDay).length : 0);
-  if (historyList._visibleCount === undefined) historyList._visibleCount = initialCount;
-  const visibleCount = Math.min(rows.length, historyList._visibleCount);
+  // Count actual games rather than opponent transactions; keep each game's results together.
+  const gameKey = row => row.id.split(':', 2).join(':');
+  const newestGames = [...new Set([...rows].reverse().map(gameKey))];
+  if (historyList._visibleCount === undefined) historyList._visibleCount = 5;
+  const visibleGames = new Set(newestGames.slice(0, historyList._visibleCount));
   const visibleRowsByDay = new Map();
-  let remainingToShow = visibleCount;
   for (const day of days) {
-    const dayRows = groups.get(day);
-    const shown = dayRows.slice(Math.max(0, dayRows.length - remainingToShow));
+    const shown = groups.get(day).filter(row => visibleGames.has(gameKey(row)));
     if (shown.length) visibleRowsByDay.set(day, shown);
-    remainingToShow -= shown.length;
-    if (remainingToShow <= 0) break;
   }
   const visibleDays = days.filter(day => visibleRowsByDay.has(day));
-  const visibleRows = visibleCount;
   const historyRows = visibleDays.map(day => {
     const items = visibleRowsByDay.get(day);
-    const daily = items.reduce((total, item) => total + item.amount, 0);
+    const daily = groups.get(day).reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
       const matchupLabel = historyLabels[item.league] + (item.isTotal ? ' · ' : ' · vs. ') + item.other;
@@ -681,14 +674,14 @@ function renderBettingHistory(history, name) {
     return '<section class="history-day"><div class="history-day-heading"><strong>' + formatDay(day)
       + '</strong><span>Day ' + signedMoney(daily) + '</span></div><ul>' + lines + '</ul></section>';
   }).join('');
-  const remaining = rows.length - visibleRows;
+  const remaining = newestGames.length - visibleGames.size;
   historyList.innerHTML = historyRows
     + (remaining > 0 ? '<button type="button" class="history-load-more" data-history-load-more>Load more</button>' : '');
 }
 
 historyList.addEventListener('click', event => {
   if (!event.target.closest('[data-history-load-more]')) return;
-  historyList._visibleCount = (historyList._visibleCount ?? 10) + 10;
+  historyList._visibleCount = (historyList._visibleCount ?? 5) + 10;
   renderBettingHistory(historyList._historyData, historyList._historyPlayer);
 });
 
