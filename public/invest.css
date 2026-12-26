@@ -884,6 +884,59 @@
   }
 }
 
+/* Wide desktop FAQ: category rail and question rows share the game-card grid. */
+@media (width > 1150px) and (height > 500px) {
+  .invest-view #board-faq .board-faq-content {
+    padding: 0 0 8px;
+  }
+  .invest-view #board-faq .faq-group {
+    display: grid;
+    grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
+    margin: 0;
+    padding-block: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .invest-view #board-faq .faq-group > h3 {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    padding: 12px 18px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .invest-view #board-faq .faq-group > details {
+    grid-column: 2;
+    min-width: 0;
+    margin-inline: var(--desktop-card-content-inset) 18px;
+    border-bottom: 1px solid var(--surface-border);
+  }
+  .invest-view #board-faq .faq-group > details:last-child {
+    border-bottom: 0;
+  }
+  .invest-view #board-faq .faq-group > details > summary {
+    min-height: 44px;
+    font-weight: 400;
+    gap: 16px;
+  }
+  .invest-view #board-faq .faq-group > details > summary::before {
+    content: none;
+  }
+  .invest-view #board-faq .faq-group > details > summary::after {
+    content: "";
+    flex: 0 0 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background: linear-gradient(var(--muted), var(--muted)) center / 10px 1.5px no-repeat,
+                linear-gradient(var(--muted), var(--muted)) center / 1.5px 10px no-repeat;
+  }
+  .invest-view #board-faq .faq-group > details[open] > summary::after {
+    background-size: 10px 1.5px, 0 0;
+  }
+  .invest-view #board-faq .faq-group > details > p {
+    max-inline-size: 75ch;
+  }
+}
+
 .invest-view #board-footer > a[href^="sms:"] {
   display: inline-flex;
   align-items: center;
