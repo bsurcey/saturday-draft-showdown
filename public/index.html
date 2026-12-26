@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=221"></script>
+  <script type="module" src="/board.js?v=222"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -105,6 +105,16 @@
     .total-heading{margin:0 12px;padding:10px 0 8px;border-top:1px solid var(--surface-border,var(--border));display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.8rem}
     .game:has(.total-heading) .game-bottom{margin-top:0}
     .game-grid:not(.stacked-games):has(.total-heading){align-items:start}
+    #line-lock-notice{width:min(450px,calc(100% - 32px));background:var(--white)}
+    #line-lock-notice .guide-content{padding:clamp(20px,5vw,28px);line-height:1.5}
+    #line-lock-notice h2{font-size:1.45rem;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0 0 14px}
+    #line-lock-notice ul{margin:14px 0;padding-inline-start:1.2em}
+    #line-lock-notice li+li{margin-top:10px}
+    #line-lock-notice .notice-effective{margin-top:16px;color:var(--muted)}
+    #line-lock-notice .notice-contact{margin-top:14px}
+    #line-lock-notice a{color:var(--bright);text-underline-offset:.18em}
+    #line-lock-notice .primary{width:100%;margin-top:18px}
+    #line-lock-notice-status:not(:empty){margin-top:12px;color:var(--red);font-size:.875rem}
     #settle-poll{width:min(450px,calc(100% - 32px));background:var(--white)}
     #settle-poll .guide-content{padding:clamp(20px,5vw,30px);line-height:1.45}
     #settle-poll h2{font-weight:500;font-size:1rem;letter-spacing:0;margin:0}
@@ -181,6 +191,22 @@
         <button type="submit" class="primary" id="confirm-player" disabled>Continue</button>
       </div>
     </form>
+  </dialog>
+  <dialog class="guide-dialog" id="line-lock-notice" aria-labelledby="line-lock-notice-title">
+    <div class="guide-content">
+      <h2 id="line-lock-notice-title" tabindex="-1" autofocus>A change to how lines lock</h2>
+      <p>We’re making a small change to keep things fair for everyone.</p>
+      <ul>
+        <li>If you pick a team and nobody takes the other side, your spread will continue to move with the market.</li>
+        <li>As soon as two players pick opposite sides, the spread locks for everyone.</li>
+        <li>You can still change sides, clear your pick or make a new pick before the game starts.</li>
+        <li>Once a spread is locked, it stays locked, even if everyone clears their picks.</li>
+      </ul>
+      <p class="notice-effective">These new rules apply to games on Sunday, Dec 27 and beyond.</p>
+      <p class="notice-contact">Questions? <a href="sms:+16128899979">Text me.</a></p>
+      <p id="line-lock-notice-status" role="status" aria-live="polite"></p>
+      <button type="button" class="primary" id="line-lock-notice-ack">Got it</button>
+    </div>
   </dialog>
   <dialog class="guide-dialog" id="settle-poll" aria-labelledby="settle-poll-title">
     <div class="guide-content">

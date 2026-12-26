@@ -1572,7 +1572,48 @@ function scrollToReminderGame() {
 
 window.addEventListener('hashchange', scrollToReminderGame);
 
-async function showBoard(name, showGuide = false) {
+const lineLockNotice = $('line-lock-notice');
+const lineLockNoticeAck = $('line-lock-notice-ack');
+const lineLockNoticeStatus = $('line-lock-notice-status');
+let lineLockNoticePlayer;
+let acknowledgingLineLock = false;
+
+function showLineLockNotice(name, pending) {
+  if (!pending) {
+    if (lineLockNotice.open) lineLockNotice.close();
+    lineLockNoticePlayer = undefined;
+    return;
+  }
+  if (lineLockNotice.open && lineLockNoticePlayer === name) return;
+  if (lineLockNotice.open) lineLockNotice.close();
+  lineLockNoticePlayer = name;
+  lineLockNoticeStatus.textContent = '';
+  lineLockNoticeAck.disabled = false;
+  lineLockNotice.showModal();
+  lineLockNotice.querySelector('.guide-content').scrollTop = 0;
+}
+
+lineLockNotice.addEventListener('cancel', event => event.preventDefault());
+lineLockNoticeAck.addEventListener('click', async () => {
+  if (acknowledgingLineLock || !lineLockNoticePlayer || lineLockNoticePlayer !== player) return;
+  const name = lineLockNoticePlayer;
+  acknowledgingLineLock = lineLockNoticeAck.disabled = true;
+  lineLockNoticeStatus.textContent = '';
+  try {
+    const result = await readResponse(await fetch('/api/player', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player: name, action: 'ack-line-lock-notice' }),
+    }));
+    if (!result.saved) throw new Error('Acknowledgment not saved.');
+    if (lineLockNoticePlayer === name) showLineLockNotice(name, false);
+  } catch {
+    lineLockNoticeStatus.textContent = 'Couldn’t save that. Please try again.';
+  } finally {
+    acknowledgingLineLock = lineLockNoticeAck.disabled = false;
+  }
+});
+
+async function showBoard(name, showGuide = false, lineLockPending = false) {
   if (playerDialog.open) playerDialog.close();
   player = name;
   $('player-name').textContent = name;
@@ -1583,9 +1624,10 @@ async function showBoard(name, showGuide = false) {
   boardContent.hidden = false;
   $('board-footer').hidden = false;
   render({ force: true });
+  showLineLockNotice(name, lineLockPending);
+  if (showGuide && !lineLockPending) openGuide();
   load();
   void loadBettingHistory();
-  if (showGuide) openGuide();
 }
 
 async function checkIdentity() {
@@ -1595,10 +1637,11 @@ async function checkIdentity() {
   try {
     const identity = await readResponse(await fetch('/api/player', { cache: 'no-store' }));
     if (identity.player) {
-      await showBoard(identity.player);
+      await showBoard(identity.player, false, identity.lineLockNoticePending === true);
       return;
     }
     player = undefined;
+    showLineLockNotice(undefined, false);
     $('identity').hidden = true;
     setAlertsAvailable(false);
     $('identity-status').hidden = true;
@@ -1617,6 +1660,7 @@ async function checkIdentity() {
     if (lockedPlayer) playerPin.focus();
   } catch (error) {
     player = undefined;
+    showLineLockNotice(undefined, false);
     $('identity').hidden = true;
     setAlertsAvailable(false);
     boardContent.hidden = true;
@@ -1701,7 +1745,7 @@ $('player-form').addEventListener('submit', async event => {
     repeatPin.value = '';
     const wasSwitching = switchingPlayer;
     switchingPlayer = false;
-    await showBoard(identity.player, !wasSwitching && !lockedPlayer && mode !== 'enter');
+    await showBoard(identity.player, !wasSwitching && !lockedPlayer && mode !== 'enter', identity.lineLockNoticePending === true);
   } catch (error) {
     errorMessage.textContent = error.message;
     errorMessage.hidden = false;
@@ -1750,7 +1794,7 @@ for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
   button.addEventListener('click', () => dialog.showModal());
 }
 
-for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll)')) {
+for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll):not(#line-lock-notice)')) {
   const isOnBackdrop = event => {
     if (event.target !== dialog) return false;
     const { left, right, top, bottom } = dialog.getBoundingClientRect();

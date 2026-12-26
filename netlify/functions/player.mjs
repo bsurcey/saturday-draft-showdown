@@ -1,6 +1,7 @@
 import { deviceCookie, devicePlayer, deviceToken, openDevices, pinCookie, pinSessionKey, savedPlayer } from '../lib/device.mjs';
 import { players } from '../lib/ledger.mjs';
 import { checkPin, pinMode } from '../lib/pin.mjs';
+import { acknowledgeLineLockNotice, lineLockNoticePending } from '../lib/line-lock-notice.mjs';
 
 function json(body, status = 200, token, proof) {
   const headers = new Headers({ 'Cache-Control': 'no-store' });
@@ -21,7 +22,7 @@ export function makePlayerHandler(openStore = openDevices) {
           const modes = new URL(request.url).searchParams.get('switch') === '1'
             ? Object.fromEntries(await Promise.all(players.map(async name => [name, await pinMode(store, name)])))
             : undefined;
-          return json({ player, players, ...(modes && { pinModes: modes }) }, 200, token);
+          return json({ player, players, lineLockNoticePending: await lineLockNoticePending(store, player), ...(modes && { pinModes: modes }) }, 200, token);
         }
         const choices = saved ? [saved] : players;
         const pinModes = Object.fromEntries(await Promise.all(choices.map(async name => [name, await pinMode(store, name)])));
@@ -41,6 +42,11 @@ export function makePlayerHandler(openStore = openDevices) {
       const saved = await savedPlayer(store, token);
       const name = body.player;
       const activePlayer = saved && await devicePlayer(store, request, saved);
+      if (body.action === 'ack-line-lock-notice') {
+        if (activePlayer !== name) return json({ error: 'Sign in to acknowledge the notice.' }, 403);
+        await acknowledgeLineLockNotice(store, activePlayer);
+        return json({ saved: true });
+      }
       const switching = body.switching === true && activePlayer === saved;
       if (saved && saved !== name && !switching) {
         return json({ error: 'This browser already has a player. Reload to continue.' }, 409);
@@ -60,7 +66,7 @@ export function makePlayerHandler(openStore = openDevices) {
       }
       const proof = crypto.randomUUID();
       await store.set(pinSessionKey(proof), token);
-      return json({ player: name }, 200, token, proof);
+      return json({ player: name, lineLockNoticePending: await lineLockNoticePending(store, name) }, 200, token, proof);
     } catch (error) {
       console.error('Fripp player:', error);
       return json({ error: 'Player lookup is temporarily unavailable. Please try again.' }, 503);

@@ -8,6 +8,13 @@ const pinKey = player => 'pin/' + player;
 
 export const pinMode = async (store, player) => await store.get(pinKey(player)) ? 'enter' : 'create';
 
+// Account records predating the line-lock announcement lack creation metadata.
+// Never expose PIN records or their contents to the client.
+export async function isLegacyPinAccount(store, player) {
+  const account = await store.get(pinKey(player), { type: 'json' });
+  return Boolean(account && !account.createdAt);
+}
+
 export async function checkPin(store, player, pin, mode, now = Date.now()) {
   if (typeof pin !== 'string' || !/^[0-9]{4}$/.test(pin)) {
     return { error: 'Enter a four-digit PIN.', status: 400 };
@@ -18,7 +25,7 @@ export async function checkPin(store, player, pin, mode, now = Date.now()) {
   if (!current && mode === 'create') {
     const salt = randomBytes(16).toString('hex');
     const hash = (await derive(pin, salt, 32)).toString('hex');
-    const created = await store.setJSON(key, { salt, hash }, { onlyIfNew: true });
+    const created = await store.setJSON(key, { salt, hash, createdAt: new Date(now).toISOString() }, { onlyIfNew: true });
     if (created.modified) return null;
   }
   if (!current || mode !== 'enter') {
