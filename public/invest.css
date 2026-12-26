@@ -321,7 +321,7 @@
 .invest-view .board-faq-content .faq-group details p strong { font-weight: 500; }
 .invest-view .board-panel:has(> #balances) { overflow: hidden; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
-.invest-view .balance-head { background: var(--table-heading); }
+.invest-view .balance-head, .invest-view .history-day-heading { background: var(--table-heading); }
 .invest-view .rank-table thead th {
   background: var(--table-heading);
   border-inline: 0;
@@ -348,7 +348,7 @@
   line-height: 1.3;
 }
 .invest-view .rank-table thead th { font-weight: 500; }
-.invest-view :is(.history-day-heading > span, .history-transaction > div > span) {
+.invest-view .history-transaction > div > span {
   font-size: .75rem;
   font-weight: 400;
   line-height: 1.35;
@@ -637,7 +637,6 @@
   .invest-view .settlement-list li > *,
   .invest-view :is(.history-total, .history-day-heading, .history-transaction) > * { padding-inline: var(--balance-column-inset); }
 .invest-view :is(.history-day-heading, .history-transaction) > * { padding-inline: 18px; }
-  .invest-view .history-day-heading > :last-child { justify-self: end; text-align: right; }
   .invest-view .history-amount { justify-items: end; text-align: right; }
   .invest-view #offshore-notes li > strong { text-align: left; }
   .invest-view .history-amount { justify-items: start; text-align: left; }
@@ -768,10 +767,6 @@
   }
   .invest-view .utility-panel > .utility-section > .board-panel-heading {
     padding-inline-start: var(--panel-heading-inset);
-  }
-  .invest-view .history-day-heading > :last-child {
-    justify-self: start;
-    text-align: left;
   }
   .invest-view .history-amount {
     justify-items: start;

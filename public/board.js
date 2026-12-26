@@ -661,7 +661,6 @@ function renderBettingHistory(history, name) {
   const visibleDays = days.filter(day => visibleRowsByDay.has(day));
   const historyRows = visibleDays.map(day => {
     const items = visibleRowsByDay.get(day);
-    const daily = groups.get(day).reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
       const matchupLabel = historyLabels[item.league] + (item.isTotal ? ' · ' : ' · vs. ') + item.other;
@@ -672,7 +671,7 @@ function renderBettingHistory(history, name) {
         + '</strong><span class="history-desktop-result">' + text(' · ' + opponentLabel) + '</span></div><span class="history-balance">Balance ' + signedMoney(item.balance) + '</span></div></li>';
     }).join('');
     return '<section class="history-day"><div class="history-day-heading"><strong>' + formatDay(day)
-      + '</strong><span>Day ' + signedMoney(daily) + '</span></div><ul>' + lines + '</ul></section>';
+      + '</strong></div><ul>' + lines + '</ul></section>';
   }).join('');
   const remaining = newestGames.length - visibleGames.size;
   historyList.innerHTML = historyRows
