@@ -663,7 +663,7 @@ function renderBettingHistory(history, name) {
     const items = visibleRowsByDay.get(day);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
-      const matchupLabel = historyLabels[item.league] + (item.isTotal ? ' · ' : ' · vs. ') + item.other;
+      const matchupLabel = (item.isTotal ? '' : 'vs. ') + item.other + ' · ' + historyLabels[item.league];
       const desktopMatchupLabel = (item.isTotal ? ' · ' : ' vs. ') + item.other + ' · ' + historyLabels[item.league];
       const opponentLabel = resultLabel + ' against ' + item.opponent;
       return '<li class="history-transaction"><div class="history-bet"><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
