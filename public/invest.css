@@ -789,6 +789,29 @@
 }
 
 
+@media (width > 850px) {
+  .invest-view #betting-history {
+    display: grid;
+    grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
+  }
+  .invest-view #betting-history > .board-panel-heading {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-bottom: 26px;
+  }
+  .invest-view #betting-history > .history-intro {
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: center;
+    justify-self: start;
+    position: relative;
+    padding: 0 0 0 18px;
+    min-width: 0;
+  }
+  .invest-view #betting-history > :is(#history-balance-chart, #betting-history-list) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
 .invest-view #board-footer > a[href^="sms:"] {
   display: inline-flex;
   align-items: center;
