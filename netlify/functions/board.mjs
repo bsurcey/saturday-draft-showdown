@@ -3,7 +3,7 @@ import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
-import { applyMatchLockedPick, matchLockRule, unmatchedSpread } from '../lib/spread-lock.mjs';
+import { applyMatchLockedPick, hasPermanentLock, matchLockRule, unmatchedSpread } from '../lib/spread-lock.mjs';
 
 import { ledgerKey, inSeason, phase, originalKey, cutoff, pendingCount } from '../lib/season.mjs';
 const isGameId = /^(ncaaf|ncaam|nfl|nba|ucl):\d{1,15}$/;
@@ -79,7 +79,8 @@ async function savePick(request, store, deviceStore, now) {
     if ((key === originalKey && Date.now() >= cutoff) || Date.parse(game.start) <= Date.now()) throw fail('This game has started.', 409);
     const saved = data[game.id];
     if (saved?.final) throw fail('Picks are closed for this matchup.', 409);
-    const existing = saved && Object.keys(saved.picks).length && (!soccer || saved.risks) ? saved : null;
+    const existing = saved && (Object.keys(saved.picks).length || (matchLockRule(game) && hasPermanentLock(saved)))
+      && (!soccer || saved.risks) ? saved : null;
     if (total && !existing && body.side && (!game.offerTotal || !Number.isFinite(game.homeLine))) {
       throw fail('This total is unavailable. Refresh the board.', 409);
     }
@@ -229,7 +230,8 @@ async function readBoard(request, store, now) {
       .find(list => list?.length) ?? [];
     // Legacy solo picks for games from the rollout date are still selections,
     // but no longer reserve the old line. No migration or ledger write on read.
-    const unlocked = unmatchedSpread(entry, game, now) || (!entry.final && !Object.keys(entry.picks).length
+    const permanentLock = matchLockRule(game) && hasPermanentLock(entry);
+    const unlocked = unmatchedSpread(entry, game, now) || (!permanentLock && !entry.final && !Object.keys(entry.picks).length
       && ((game.state === 'pre' && !game.timeKnown)
         || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now)));
     const feed = alignGame(feedGames.get(game.id), entry.game);

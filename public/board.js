@@ -977,9 +977,8 @@ function renderMarket(game) {
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
     && board.season !== 'settlement' && board.currentWeek === board.week;
   const opponents = opponentCount(game.picks, player);
-  const committed = game.matchLockRule && !!picked && opponents > 0;
-  const editable = !!player && open && !committed && game.homeLine !== null;
-  const canClear = !!picked && !!player && open && !committed && (game.matchLockRule || editable);
+  const editable = !!player && open && game.homeLine !== null;
+  const canClear = !!picked && !!player && open && (game.matchLockRule || editable);
   const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
   const finalOutcome = finalSpreadOutcome(game);
   const detailsLabel = lineDetailsLabel(game);
@@ -1842,7 +1841,8 @@ function updateLineMovement(gameId) {
   }
   $('line-movement-note').hidden = !pick;
   $('line-movement-note-text').textContent = pick ? game.matchLockRule && !isLocked
-    ? 'Your pick follows the current line until matched.' : 'Your pick still uses ' + locked + '.' : '';
+    ? 'Your pick follows the current line until someone takes the other side.' : game.matchLockRule
+      ? 'This game stays locked at ' + locked + ', even if picks are cleared.' : 'Your pick still uses ' + locked + '.' : '';
   return true;
 }
 

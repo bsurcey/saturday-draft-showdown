@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyMatchLockedPick, isMatched, matchLockRule, unmatchedSpread } from '../netlify/lib/spread-lock.mjs';
+import { applyMatchLockedPick, hasPermanentLock, isMatched, matchLockRule, unmatchedSpread } from '../netlify/lib/spread-lock.mjs';
 
 const now = Date.parse('2026-12-26T15:00:00Z');
 const game = { id: 'nfl:123', league: 'nfl', day: '2026-12-27', start: '2026-12-27T18:00:00Z', state: 'pre', timeKnown: true, homeLine: -3, home: {id: '1'}, away: {id: '2'} };
@@ -48,38 +48,71 @@ test('stale quote or unavailable spread fails without modifying existing pick', 
   assert.throws(() => save(legacy, 'B', 'away', null, -3), { status: 409 });
   assert.deepEqual(legacy, before);
 });
-test('matched picks cannot clear or switch; existing matched line never reprices', () => {
-  const matched = save(legacy, 'B', 'away', -4);
-  assert.throws(() => save(matched, 'A', null, -5), { status: 409 });
-  assert.throws(() => save(matched, 'B', 'home', -5, -4), { status: 409 });
-  const next = save(matched, 'C', 'home', -5, -4, now+200);
-  assert.equal(next.line, -4);
-  assert.equal(next.lockedAt, matched.lockedAt);
-  assert.throws(() => save(next, 'C', null, -5), { status: 409 });
-  assert.deepEqual(next.picks, { A: 'home', B: 'away', C: 'home' });
+test('matched picks may clear or switch, but original spread and timestamp stay fixed', () => {
+  const first = save(legacy, 'B', 'away', -4);
+  const switched = save(first, 'B', 'home', -5, -4);
+  assert.deepEqual(switched.picks, { A: 'home', B: 'home' });
+  assert.equal(switched.line, -4);
+  assert.equal(switched.lockedAt, first.lockedAt);
+  assert.equal(hasPermanentLock(switched), true);
+  assert.equal(isMatched(switched.picks), false);
+  assert.equal(unmatchedSpread(switched, game, now), false);
+  const cleared = save(switched, 'A', null, -5);
+  assert.deepEqual(cleared.picks, { B: 'home' });
+  assert.equal(cleared.line, -4);
 });
-test('unmatched picks can clear and switch, including clearing with no available quote', () => {
+test('everyone can clear and later rejoin only at the original matched spread', () => {
+  const first = save(legacy, 'B', 'away', -4);
+  const one = save(first, 'A', null, -6);
+  const empty = save(one, 'B', null, -6);
+  assert.deepEqual(empty.picks, {});
+  assert.deepEqual(empty.pickTimes, {});
+  assert.equal(empty.line, -4);
+  assert.equal(empty.lockedAt, first.lockedAt);
+  assert.equal(empty.matchedLock, true);
+  assert.equal(unmatchedSpread(empty, game, now), false);
+  assert.throws(() => save(empty, 'C', 'home', -6), {status:409});
+  const joined = save(empty, 'C', 'home', -6, -4);
+  const rematched = save(joined, 'A', 'away', -6, -4);
+  assert.deepEqual(rematched.picks, { C: 'home', A: 'away' });
+  assert.equal(rematched.line, -4);
+  assert.equal(rematched.lockedAt, first.lockedAt);
+});
+test('never-matched picks can still clear or switch, including clearing without an available quote', () => {
   assert.equal(save(legacy, 'A', null, null), null);
   const switched = save(legacy, 'A', 'away', -4);
   assert.deepEqual(switched.picks, { A: 'away' });
   assert.equal(switched.lockedAt, null);
+  assert.equal(switched.matchedLock, false);
   const same = save(legacy, 'B', 'home', -3);
   const remaining = save(same, 'A', null, null);
   assert.deepEqual(remaining.picks, { B: 'home' });
   assert.equal(remaining.lockedAt, null);
 });
-test('existing matched legacy Sunday wager retains exact spread and timestamp', () => {
+test('existing matched Sunday wager from prior deployment retains exact spread and timestamp', () => {
   const prior = { ...legacy, picks: { A: 'home', B: 'away' } };
   assert.equal(unmatchedSpread(prior, game, now), false);
   assert.equal(save(prior, 'A', 'home', -4), prior);
-  assert.throws(() => save(prior, 'A', null, -4), { status: 409 });
-  const joined = save(prior, 'C', 'away', -4, -3);
-  assert.equal(joined.line, -3);
-  assert.equal(joined.lockedAt, prior.lockedAt);
+  const one = save(prior, 'A', null, -4);
+  assert.deepEqual(one.picks, { B: 'away' });
+  assert.equal(one.matchedLock, true);
+  assert.equal(one.line, -3);
+  const empty = save(one, 'B', null, -6);
+  assert.equal(empty.line, -3);
+  assert.equal(empty.lockedAt, prior.lockedAt);
 });
-test('compare-and-swap retry sees concurrent match before permitting a cancellation', () => {
+test('compare-and-swap retry preserves a concurrent first match when a pick is cleared', () => {
   const matched = save(legacy, 'B', 'away', -4);
-  // A clear could have succeeded on the old snapshot; retry on the latest must reject it.
   assert.equal(save(legacy, 'A', null, -4), null);
-  assert.throws(() => save(matched, 'A', null, -4), { status: 409 });
+  const retried = save(matched, 'A', null, -5);
+  assert.deepEqual(retried.picks, { B: 'away' });
+  assert.equal(retried.line, -4);
+  assert.equal(retried.matchedLock, true);
+});
+test('a permanently locked game accepts the saved quote even with an unavailable market', () => {
+  const matched = save(legacy, 'B', 'away', -4);
+  const empty = save(save(matched, 'A', null, null), 'B', null, null);
+  const joined = save(empty, 'C', 'away', null, -4);
+  assert.equal(joined.line, -4);
+  assert.equal(joined.lockedAt, matched.lockedAt);
 });
