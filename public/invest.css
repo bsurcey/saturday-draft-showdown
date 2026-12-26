@@ -356,7 +356,7 @@
 }
 .invest-view .game-group h3 {
   font-size: .9375rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .invest-view .balance-item + .balance-item { border-top-color: var(--surface-border); }
 .invest-view .balance-row:hover, .invest-view .balance-item[open] { background: var(--row-hover); }
@@ -546,7 +546,7 @@
   .invest-view button.team:enabled:hover { border-color: var(--bright); }
   .invest-view button.team.selected.pick-pending:enabled:hover { border-color: var(--neutral-pick-hover-border); }
 }
-.invest-view .team-name { font-weight: 650; }
+.invest-view .team-name { font-weight: 600; }
 .invest-view .game-bottom :is(.clear, .line-details, .cover-margin, .soccer-help-link) { font-weight: 600; }
 
 .invest-view {
