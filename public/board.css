@@ -172,6 +172,22 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .game-group + .game-group { margin-top: var(--game-group-spacing); }
 .game-group h3 { margin: 0 0 8px; color: var(--muted); font-size: .875rem; font-weight: 650; }
 .game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 761px) {
+  :root:not(.statement-view) #games.compact-live-upcoming {
+    display: grid;
+    grid-template-columns: repeat(var(--compact-columns), minmax(0, 1fr));
+    column-gap: 10px;
+    row-gap: var(--game-group-spacing);
+    align-items: start;
+  }
+  :root:not(.statement-view) #games.compact-live-upcoming > .game-group { min-width: 0; margin-top: 0; }
+  :root:not(.statement-view) #games.compact-live-upcoming .game-group--compact-single .game-grid { grid-template-columns: minmax(0, 1fr); }
+  :root:not(.statement-view) #games.compact-live-upcoming .game-group--compact-upcoming { grid-column: span var(--compact-span); }
+  :root:not(.statement-view) #games.compact-live-upcoming .game-group--compact-upcoming .game-grid {
+    grid-template-columns: repeat(var(--compact-span), minmax(0, 1fr));
+  }
+  :root:not(.statement-view) #games.compact-live-upcoming .game-group--compact-own-row { grid-column: 1 / -1; }
+}
 .game { display: flex; flex-direction: column; min-width: 0; }
 .game-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 11px 12px 8px; color: var(--muted); font-size: .75rem; }
 .game-meta strong { color: var(--ink); font-size: .75rem; letter-spacing: .01em; }
