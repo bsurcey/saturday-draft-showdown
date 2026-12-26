@@ -377,6 +377,8 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .history-transaction { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 17px; border-top: 1px solid var(--border); }
 .history-transaction > div { display: grid; gap: 3px; }
 .history-pick { font-size: 1rem; }
+.history-transaction .history-result { display: contents; }
+.history-transaction .history-desktop-result { display: none; }
 .history-transaction span { color: var(--muted); font-size: .75rem; line-height: 1.35; }
 .history-amount { justify-items: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 2px 0 25px; color: var(--muted); font-size: .75rem; }

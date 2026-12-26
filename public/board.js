@@ -671,10 +671,12 @@ function renderBettingHistory(history, name) {
     const daily = items.reduce((total, item) => total + item.amount, 0);
     const lines = [...items].reverse().map(item => {
       const resultLabel = item.amount > 0 ? 'Win' : item.amount < 0 ? 'Loss' : 'Push';
-      return '<li class="history-transaction"><div><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
-        + '</strong><span>' + text(historyLabels[item.league] + (item.isTotal ? ' · ' : ' · vs. ') + item.other + ' · ' + resultLabel + ' against ' + item.opponent)
-        + '</span></div><div class="history-amount"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
-        + '</strong><span>Balance ' + signedMoney(item.balance) + '</span></div></li>';
+      const matchupLabel = historyLabels[item.league] + (item.isTotal ? ' · ' : ' · vs. ') + item.other;
+      const opponentLabel = resultLabel + ' against ' + item.opponent;
+      return '<li class="history-transaction"><div class="history-bet"><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
+        + '</strong><span class="history-matchup">' + text(matchupLabel) + '<span class="history-mobile-result">' + text(' · ' + opponentLabel)
+        + '</span></span></div><div class="history-amount"><div class="history-result"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
+        + '</strong><span class="history-desktop-result">' + text(' · ' + opponentLabel) + '</span></div><span class="history-balance">Balance ' + signedMoney(item.balance) + '</span></div></li>';
     }).join('');
     return '<section class="history-day"><div class="history-day-heading"><strong>' + formatDay(day)
       + '</strong><span>Day ' + signedMoney(daily) + '</span></div><ul>' + lines + '</ul></section>';
