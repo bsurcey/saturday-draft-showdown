@@ -855,6 +855,18 @@
 @media (width > 1150px) and (height > 500px) {
   .invest-view main {
     --desktop-game-card-width: calc((100cqw - 2 * var(--game-card-gap)) / 3);
+    /* Align text to the painted left edge of the sports icons, not the SVG box. */
+    --desktop-card-content-inset: 14px;
+  }
+  .invest-view :is(#game-day, #history-player),
+  .invest-view .game-bottom {
+    padding-inline-start: var(--desktop-card-content-inset);
+  }
+  .invest-view #standings .rank-table :is(th, td):nth-child(n + 2),
+  .invest-view #betting-history .history-day-heading > :nth-child(n + 2),
+  .invest-view #betting-history .history-transaction :is(.history-result, .history-balance),
+  .invest-view #offshore-notes .settlement-list li > strong {
+    padding-inline-start: var(--desktop-card-content-inset);
   }
   .invest-view .filters > label[for="game-day"],
   .invest-view :is(#game-day, #history-player),
