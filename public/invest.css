@@ -291,6 +291,13 @@
   font-size: var(--panel-data-row-font-size);
   font-weight: 500;
 }
+/* Keep keyboard focus visible without a full-width lime outline in The Book. */
+.invest-view .utility-panel summary:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
 .invest-view #offshore-notes .settlement-list li > span {
   color: var(--muted);
   font-weight: 400;
