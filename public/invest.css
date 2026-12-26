@@ -322,6 +322,9 @@
 .invest-view .board-panel:has(> #balances) { overflow: hidden; }
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
 .invest-view .balance-head, .invest-view .history-day-heading { background: var(--table-heading); }
+.invest-view #betting-history .history-balance-chart { border-bottom: 0; }
+.invest-view #betting-history-list > .history-day:first-child { border-top: 0; }
+.invest-view .history-day-heading > strong { color: var(--muted); }
 .invest-view .rank-table thead th {
   background: var(--table-heading);
   border-inline: 0;
