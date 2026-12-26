@@ -884,6 +884,52 @@
   }
 }
 
+
+/* Mobile FAQ: full-width topic headers and quieter question disclosures. */
+@media (max-width: 600px) {
+  .invest-view #board-faq .board-faq-content {
+    padding: 0 0 8px;
+  }
+  .invest-view #board-faq .faq-group {
+    margin: 0;
+  }
+  .invest-view #board-faq .faq-group > h3 {
+    padding: 10px 17px;
+    background: var(--table-heading);
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .invest-view #board-faq .faq-group > details {
+    margin-inline: 17px;
+    border-bottom: 1px solid var(--surface-border);
+  }
+  .invest-view #board-faq .faq-group > details:last-child {
+    border-bottom: 0;
+  }
+  .invest-view #board-faq .faq-group > details > summary {
+    min-height: 44px;
+    font-weight: 400;
+    gap: 12px;
+  }
+  .invest-view #board-faq .faq-group > details > summary::before {
+    content: none;
+  }
+  .invest-view #board-faq .faq-group > details > summary::after {
+    content: "";
+    flex: 0 0 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background: linear-gradient(var(--muted), var(--muted)) center / 10px 1.5px no-repeat,
+                linear-gradient(var(--muted), var(--muted)) center / 1.5px 10px no-repeat;
+  }
+  .invest-view #board-faq .faq-group > details[open] > summary::after {
+    background-size: 10px 1.5px, 0 0;
+  }
+  .invest-view #board-faq .faq-group > details > p {
+    font-weight: 300;
+  }
+}
+
 /* Wide desktop FAQ: category rail and question rows share the game-card grid. */
 @media (width > 1150px) and (height > 500px) {
   .invest-view #board-faq .board-faq-content {
