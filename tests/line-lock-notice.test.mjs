@@ -80,6 +80,7 @@ test('announcement uses same SMS destination as footer and current rule',async()
   const footer=html.match(/<footer[\s\S]*?<\/footer>/)?.[0];
   assert.ok(dialog&&footer);
   assert.equal(dialog.match(/href="(sms:[^"]+)"/)?.[1],footer.match(/href="(sms:[^"]+)"/)?.[1]);
-  assert.match(dialog,/even if everyone clears their picks/);
+  assert.match(dialog,/stays locked unless everyone clears their picks/);
+  assert.match(dialog,/reverts to market value/);
   assert.match(dialog,/Got it/);
 });

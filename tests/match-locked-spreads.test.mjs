@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyMatchLockedPick, hasPermanentLock, isMatched, matchLockRule, unmatchedSpread } from '../netlify/lib/spread-lock.mjs';
+import { applyMatchLockedPick, hasRetainedLock, isMatched, matchLockRule, unmatchedSpread } from '../netlify/lib/spread-lock.mjs';
 
 const now = Date.parse('2026-12-26T15:00:00Z');
 const game = { id: 'nfl:123', league: 'nfl', day: '2026-12-27', start: '2026-12-27T18:00:00Z', state: 'pre', timeKnown: true, homeLine: -3, home: {id: '1'}, away: {id: '2'} };
@@ -54,29 +54,41 @@ test('matched picks may clear or switch, but original spread and timestamp stay 
   assert.deepEqual(switched.picks, { A: 'home', B: 'home' });
   assert.equal(switched.line, -4);
   assert.equal(switched.lockedAt, first.lockedAt);
-  assert.equal(hasPermanentLock(switched), true);
+  assert.equal(hasRetainedLock(switched), true);
   assert.equal(isMatched(switched.picks), false);
   assert.equal(unmatchedSpread(switched, game, now), false);
   const cleared = save(switched, 'A', null, -5);
   assert.deepEqual(cleared.picks, { B: 'home' });
   assert.equal(cleared.line, -4);
 });
-test('everyone can clear and later rejoin only at the original matched spread', () => {
+test('after everyone clears, the old lock is released and rematching uses the latest market', () => {
   const first = save(legacy, 'B', 'away', -4);
   const one = save(first, 'A', null, -6);
+  assert.equal(one.line, -4);
+  assert.equal(one.lockedAt, first.lockedAt);
+  assert.equal(hasRetainedLock(one), true);
   const empty = save(one, 'B', null, -6);
-  assert.deepEqual(empty.picks, {});
-  assert.deepEqual(empty.pickTimes, {});
-  assert.equal(empty.line, -4);
-  assert.equal(empty.lockedAt, first.lockedAt);
-  assert.equal(empty.matchedLock, true);
-  assert.equal(unmatchedSpread(empty, game, now), false);
-  assert.throws(() => save(empty, 'C', 'home', -6), {status:409});
-  const joined = save(empty, 'C', 'home', -6, -4);
-  const rematched = save(joined, 'A', 'away', -6, -4);
+  assert.equal(empty, null);
+  assert.throws(() => save(empty, 'C', 'home', -6, -4), {status:409});
+  const joined = save(empty, 'C', 'home', -6);
+  assert.equal(joined.lockedAt, null);
+  assert.equal(joined.matchedLock, false);
+  const rematched = save(joined, 'A', 'away', -7, -7, now+100);
   assert.deepEqual(rematched.picks, { C: 'home', A: 'away' });
-  assert.equal(rematched.line, -4);
-  assert.equal(rematched.lockedAt, first.lockedAt);
+  assert.equal(rematched.line, -7);
+  assert.equal(rematched.lockedAt, new Date(now+100).toISOString());
+});
+test('legacy empty permanent-lock entry is unlocked and never reserves the old quote', () => {
+  const empty = { ...legacy, matchedLock: true, picks: {}, pickTimes: {} };
+  const before = structuredClone(empty);
+  assert.equal(hasRetainedLock(empty), false);
+  assert.equal(unmatchedSpread(empty, game, now), true);
+  assert.deepEqual(empty, before);
+  assert.throws(() => save(empty, 'C', 'home', -6, -3), {status:409});
+  const joined = save(empty, 'C', 'home', -6);
+  assert.equal(joined.line, -6);
+  assert.equal(joined.lockedAt, null);
+  assert.equal(joined.matchedLock, false);
 });
 test('never-matched picks can still clear or switch, including clearing without an available quote', () => {
   assert.equal(save(legacy, 'A', null, null), null);
@@ -98,8 +110,7 @@ test('existing matched Sunday wager from prior deployment retains exact spread a
   assert.equal(one.matchedLock, true);
   assert.equal(one.line, -3);
   const empty = save(one, 'B', null, -6);
-  assert.equal(empty.line, -3);
-  assert.equal(empty.lockedAt, prior.lockedAt);
+  assert.equal(empty, null);
 });
 test('compare-and-swap retry preserves a concurrent first match when a pick is cleared', () => {
   const matched = save(legacy, 'B', 'away', -4);
@@ -109,10 +120,13 @@ test('compare-and-swap retry preserves a concurrent first match when a pick is c
   assert.equal(retried.line, -4);
   assert.equal(retried.matchedLock, true);
 });
-test('a permanently locked game accepts the saved quote even with an unavailable market', () => {
+test('retained lock accepts the saved quote with an unavailable market, but last clear releases it', () => {
   const matched = save(legacy, 'B', 'away', -4);
-  const empty = save(save(matched, 'A', null, null), 'B', null, null);
-  const joined = save(empty, 'C', 'away', null, -4);
+  const one = save(matched, 'A', null, null);
+  const joined = save(one, 'C', 'away', null, -4);
   assert.equal(joined.line, -4);
   assert.equal(joined.lockedAt, matched.lockedAt);
+  const empty = save(save(joined, 'B', null, null), 'C', null, null);
+  assert.equal(empty, null);
+  assert.throws(() => save(empty, 'A', 'home', null, -4), {status:409});
 });

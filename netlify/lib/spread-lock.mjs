@@ -8,10 +8,12 @@ export function isMatched(picks) {
   return sides.includes('home') && sides.includes('away');
 }
 
-// A matched entry from the prior rollout also proves that the spread was locked.
+// Retain the matched spread as long as any picks remain. Old lock-only entries
+// from the permanent-lock rollout are interpreted as unlocked without rewriting data.
 // Legacy solo entries may have lockedAt but never created an opposing wager.
-export function hasPermanentLock(entry) {
-  return !!entry && (entry.matchedLock === true || isMatched(entry.picks));
+export function hasRetainedLock(entry) {
+  return !!entry && Object.keys(entry.picks ?? {}).length > 0
+    && (entry.matchedLock === true || isMatched(entry.picks));
 }
 
 const conflict = message => Object.assign(new Error(message), { status: 409 });
@@ -21,7 +23,7 @@ const conflict = message => Object.assign(new Error(message), { status: 409 });
 export function applyMatchLockedPick(existing, { game, week, player, side, submittedLine, now }) {
   const before = existing?.picks ?? {};
   const previous = before[player] ?? null;
-  const locked = hasPermanentLock(existing);
+  const locked = hasRetainedLock(existing);
   if (previous === side) return existing;
 
   const line = locked ? existing.line : game.homeLine;
@@ -39,15 +41,14 @@ export function applyMatchLockedPick(existing, { game, week, player, side, submi
     delete pickTimes[player];
   }
   const matchedLock = locked || isMatched(picks);
-  // Preserve a lock-only ledger entry even after the last pick is cleared.
-  // No opposing picks means no exposure, regardless of whether a line is locked.
-  if (!Object.keys(picks).length && !matchedLock) return null;
+  // The last player clearing releases the line. The caller deletes the empty entry.
+  if (!Object.keys(picks).length) return null;
 
   const lockedAt = locked ? existing.lockedAt : matchedLock ? new Date(now).toISOString() : null;
   return {
     ...(existing ?? { game, week }),
     // Keep a finite snapshot for historical solo-pick stats when the feed has no line.
-    // The board shows the current market only until the first opposing pair.
+    // The board shows the current market before a match and again after all picks clear.
     line: Number.isFinite(line) ? line : existing?.line ?? null,
     lockedAt,
     matchedLock,
@@ -56,9 +57,9 @@ export function applyMatchLockedPick(existing, { game, week, player, side, submi
   };
 }
 
-// Read-only interpretation of legacy solo picks on or after the rollout date.
+// Read-only interpretation of never-matched and legacy lock-only future entries.
 export function unmatchedSpread(entry, game, now) {
-  return matchLockRule(game) && !entry.final && !hasPermanentLock(entry)
+  return matchLockRule(game) && !entry.final && !hasRetainedLock(entry)
     && ((game.state === 'pre' && !game.timeKnown)
       || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now));
 }
