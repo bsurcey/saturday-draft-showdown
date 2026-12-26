@@ -373,6 +373,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .history-day { border-top: 1px solid var(--border); }
 .history-day-heading { padding: 10px 17px; color: var(--muted); font-size: .75rem; }
 .history-day-heading strong { color: var(--ink); font-size: 1rem; }
+.history-column-heading { display: none; }
 .history-day ul { margin: 0; padding: 0; list-style: none; }
 .history-transaction { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 17px; border-top: 1px solid var(--border); }
 .history-transaction > div { display: grid; gap: 3px; }
@@ -380,6 +381,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .history-transaction .history-result { display: contents; }
 .history-transaction .history-desktop-result { display: none; }
 .history-transaction span { color: var(--muted); font-size: .75rem; line-height: 1.35; }
+.history-transaction .history-balance-label { font: inherit; color: inherit; }
 .history-amount { justify-items: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 2px 0 25px; color: var(--muted); font-size: .75rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

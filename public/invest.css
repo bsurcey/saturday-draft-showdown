@@ -804,6 +804,12 @@
     padding: 0 0 0 18px;
     min-width: 0;
   }
+  .invest-view #betting-history .history-day-heading {
+    grid-template-columns: var(--balance-player-column) var(--balance-owed-column) minmax(0, 1fr);
+  }
+  .invest-view #betting-history .history-column-heading { display: block; }
+  .invest-view #betting-history .history-day-heading > :nth-child(3) { padding-inline-start: 16px; }
+  .invest-view #betting-history .history-balance-label { display: none; }
   .invest-view #betting-history .history-transaction {
     grid-template-columns: var(--balance-player-column) var(--balance-owed-column) minmax(0, 1fr);
     min-height: var(--panel-data-row-height);

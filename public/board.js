@@ -668,10 +668,10 @@ function renderBettingHistory(history, name) {
       return '<li class="history-transaction"><div class="history-bet"><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
         + '</strong><span class="history-matchup">' + text(matchupLabel) + '<span class="history-mobile-result">' + text(' · ' + opponentLabel)
         + '</span></span></div><div class="history-amount"><div class="history-result"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
-        + '</strong><span class="history-desktop-result">' + text(' · ' + opponentLabel) + '</span></div><span class="history-balance">Balance ' + signedMoney(item.balance) + '</span></div></li>';
+        + '</strong><span class="history-desktop-result">' + text(' · ' + opponentLabel) + '</span></div><span class="history-balance"><span class="history-balance-label">Balance </span>' + signedMoney(item.balance) + '</span></div></li>';
     }).join('');
     return '<section class="history-day"><div class="history-day-heading"><strong>' + formatDay(day)
-      + '</strong></div><ul>' + lines + '</ul></section>';
+      + '</strong><span class="history-column-heading">Result</span><span class="history-column-heading">Balance</span></div><ul>' + lines + '</ul></section>';
   }).join('');
   const remaining = newestGames.length - visibleGames.size;
   historyList.innerHTML = historyRows
