@@ -1341,28 +1341,6 @@ function balanceRecap(pairs, games, slateDay, today, name) {
   const started = slate.some(game => game.state === 'live' || game.state === 'final');
   const soFar = started && slate.some(game => game.state === 'live' || game.state === 'pre');
   const previousDay = shiftDay(slateDay, -1);
-  if (started) {
-    const upcoming = pairs.flatMap(pair => pair.games
-      .filter(game => !game.settled && game.state === 'pre' && game.day === slateDay)
-      .map(game => {
-        const opponent = pair.first === name ? pair.second : pair.first;
-        const mine = pair.first === name ? game.firstSide
-          : game.firstSide === 'home' ? 'away' : 'home';
-        const start = Date.parse(game.start);
-        const matchup = game.away + ' vs. ' + game.home;
-        const pick = game.isTotal
-          ? totalSide(mine) + ' ' + game.line + ' · ' + matchup
-          : game[mine] + ' ' + lineLabel(mine === 'home' ? game.line : -game.line)
-            + ' vs. ' + game[mine === 'home' ? 'away' : 'home'];
-        return {
-          start: Number.isFinite(start) ? start : Infinity,
-          label: (Number.isFinite(start) ? time.format(new Date(start)) + ' · ' : '')
-            + pick + ' · against ' + opponent,
-        };
-      }))
-      .sort((a, b) => a.start - b.start || a.label.localeCompare(b.label));
-    if (upcoming.length) return { label, upcoming };
-  }
   return nightlyRecap(pairs, slateDay, name, label, soFar)
     || (started ? label + ' · No bets settled'
       : nightlyRecap(pairs, previousDay, name, relativeDayLabel(previousDay, today) || formatDay(previousDay)));
@@ -1383,18 +1361,8 @@ function renderBalanceSummary(slateDay) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
     const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, board.today, player) : '';
     const recapLine = $('statement-recap');
-    const upcomingList = $('statement-upcoming-bets');
-    const upcoming = recap?.upcoming ?? [];
     recapLine.hidden = !recap;
-    $('statement-recap-text').textContent = upcoming.length
-      ? (relativeDayLabel(slateDay, board.today) || formatDay(slateDay)) + ' · Upcoming bets'
-      : recap || '';
-    upcomingList.replaceChildren(...upcoming.map(bet => {
-      const item = document.createElement('li');
-      item.textContent = bet.label;
-      return item;
-    }));
-    upcomingList.hidden = !upcoming.length;
+    $('statement-recap-text').textContent = recap || '';
     const stickySettled = $('sticky-settled');
     stickySettled.textContent = settled.textContent;
     stickySettled.className = 'points ' + pointClass(row.settled);
