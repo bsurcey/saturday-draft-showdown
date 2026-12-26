@@ -899,6 +899,7 @@
     container-type: inline-size;
     --game-card-gap: 10px;
     --intermediate-game-card-width: calc((100cqw - var(--game-card-gap)) / 2);
+    --intermediate-control-width: min(var(--intermediate-game-card-width), 360px);
     --desktop-card-content-inset: 14px;
   }
   .invest-view :is(#standings, #betting-history, #offshore-notes) {
@@ -911,12 +912,12 @@
   .invest-view .filters > label[for="game-day"],
   .invest-view :is(#game-day, #history-player),
   .invest-view #betting-history .history-load-more {
-    inline-size: var(--intermediate-game-card-width);
+    inline-size: var(--intermediate-control-width);
   }
   .invest-view #betting-history > .history-intro {
     grid-area: 1 / 1 / 2 / -1;
     justify-self: center;
-    inline-size: var(--intermediate-game-card-width);
+    inline-size: var(--intermediate-control-width);
     padding: 0;
   }
   .invest-view #betting-history .history-load-more {
