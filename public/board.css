@@ -379,7 +379,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .history-transaction > div { display: grid; gap: 3px; }
 .history-pick { font-size: 1rem; }
 .history-transaction .history-result { display: contents; }
-.history-transaction .history-desktop-result { display: none; }
+.history-transaction :is(.history-desktop-result, .history-desktop-matchup) { display: none; }
 .history-transaction span { color: var(--muted); font-size: .75rem; line-height: 1.35; }
 .history-transaction .history-balance-label { font: inherit; color: inherit; }
 .history-amount { justify-items: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

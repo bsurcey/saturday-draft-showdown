@@ -828,7 +828,8 @@
     display: block;
     min-width: 0;
   }
-  .invest-view #betting-history .history-matchup::before { content: " · "; }
+  .invest-view #betting-history .history-mobile-matchup { display: none; }
+  .invest-view #betting-history .history-desktop-matchup { display: inline; }
   .invest-view #betting-history .history-mobile-result { display: none; }
   .invest-view #betting-history .history-desktop-result { display: inline; }
   .invest-view #betting-history .history-transaction > .history-amount {
