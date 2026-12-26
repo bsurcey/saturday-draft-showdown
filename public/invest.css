@@ -945,7 +945,16 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .invest-view :is(#offshore-notes, #board-faq) {
+    /* Prevent landscape browsers from inflating longer text independently. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  .invest-view #offshore-notes .settlement-list li > * {
+    font-size: var(--leaderboard-row-font-size);
+  }
   .invest-view #offshore-notes .settlement-list li > strong {
+    font-weight: 500;
     text-align: left;
   }
   .invest-view #board-faq {
