@@ -846,6 +846,26 @@
   }
 }
 
+@media (width > 1150px) and (height > 500px) {
+  .invest-view main {
+    --desktop-game-card-width: calc((100cqw - 2 * var(--game-card-gap)) / 3);
+  }
+  .invest-view .filters > label[for="game-day"],
+  .invest-view :is(#game-day, #history-player),
+  .invest-view #betting-history .history-load-more {
+    inline-size: var(--desktop-game-card-width);
+  }
+  .invest-view #betting-history > .history-intro {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: center;
+    inline-size: var(--desktop-game-card-width);
+    padding: 0;
+  }
+  .invest-view #betting-history .history-load-more {
+    margin-inline: auto;
+  }
+}
+
 .invest-view #board-footer > a[href^="sms:"] {
   display: inline-flex;
   align-items: center;
