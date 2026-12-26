@@ -3,6 +3,7 @@ import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
+import { applyMatchLockedPick, matchLockRule, unmatchedSpread } from '../lib/spread-lock.mjs';
 
 import { ledgerKey, inSeason, phase, originalKey, cutoff, pendingCount } from '../lib/season.mjs';
 const isGameId = /^(ncaaf|ncaam|nfl|nba|ucl):\d{1,15}$/;
@@ -88,6 +89,20 @@ async function savePick(request, store, deviceStore, now) {
     const line = existing ? existing.line : aligned.homeLine;
     const side = body.side === null || sameOrder ? body.side
       : body.side === 'home' ? 'away' : body.side === 'away' ? 'home' : 'draw';
+    if (matchLockRule(aligned)) {
+      const entry = applyMatchLockedPick(existing, {
+        game: aligned, week: currentWeek, player, side,
+        submittedLine: Number.isFinite(body.line) ? (sameOrder ? body.line : -body.line) : null,
+        now: Date.now(),
+      });
+      if (entry === existing) return data;
+      if (!entry) {
+        const next = { ...data };
+        delete next[game.id];
+        return next;
+      }
+      return { ...data, [game.id]: entry };
+    }
     const market = existing?.risks ?? aligned.outcomeMarket?.risks;
     if (side && soccer && (!market || !Number.isFinite(market[side]) || market[side] <= 0
       || JSON.stringify(body.market ?? null) !== JSON.stringify(market))) {
@@ -212,10 +227,11 @@ async function readBoard(request, store, now) {
     if (entry.week !== week && !carriesOver) continue;
     const networks = [game.networks, feedGames.get(entry.game.id)?.networks, entry.game.networks]
       .find(list => list?.length) ?? [];
-    // Older records can retain a locked spread after every pick was cleared.
-    const unlocked = !entry.final && !Object.keys(entry.picks).length
+    // Legacy solo picks for games from the rollout date are still selections,
+    // but no longer reserve the old line. No migration or ledger write on read.
+    const unlocked = unmatchedSpread(entry, game, now) || (!entry.final && !Object.keys(entry.picks).length
       && ((game.state === 'pre' && !game.timeKnown)
-        || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now));
+        || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now)));
     const feed = alignGame(feedGames.get(game.id), entry.game);
     const postseason = feed?.postseason || game.postseason || entry.game.postseason;
     board.set(entry.game.id, {
@@ -226,8 +242,8 @@ async function readBoard(request, store, now) {
       networks,
       homeLine: unlocked ? feed?.homeLine ?? null : entry.line,
       ...(game.league === 'ucl' && { outcomeMarket: { ...(feed?.outcomeMarket ?? entry.game.outcomeMarket), risks: entry.risks ?? entry.game.outcomeMarket?.risks } }),
-      ...(!unlocked && game.state === 'pre' && {
-        marketHomeLine: feed?.homeLine ?? null,
+      ...(game.state === 'pre' && {
+        ...(!unlocked && { marketHomeLine: feed?.homeLine ?? null }),
         openingHomeLine: feed?.openingHomeLine ?? entry.game.openingHomeLine ?? null,
       }),
       lockedAt: unlocked ? null : entry.lockedAt,
@@ -248,6 +264,7 @@ async function readBoard(request, store, now) {
       // Saved games can still contain ESPN's radio code.
       networks: (game.networks ?? []).filter(network => network.toUpperCase() !== 'ERADM'),
       ...(game.league === 'ucl' && { bettingEnabled: soccerPicksEnabled }),
+      ...(matchLockRule(game) && { matchLockRule: true }),
       ...(hasFollowedTeam(game) && { followed: true }),
     }))
     .sort((a, b) => a.start.localeCompare(b.start));

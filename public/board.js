@@ -785,7 +785,7 @@ function belongsOnActiveBoard(game) {
 function lineDetailsLabel(game) {
   if (game?.state !== 'pre' || !Number.isFinite(game.homeLine)) return '';
   if (game.lockedAt) return game.isTotal ? 'Total locked' : 'Line locked';
-  return Object.keys(game.picks ?? {}).length ? '' : game.isTotal ? 'Current total' : 'Current line';
+  return !game.matchLockRule && Object.keys(game.picks ?? {}).length ? '' : game.isTotal ? 'Current total' : 'Current line';
 }
 
 function finalGameStatus(detail) {
@@ -976,8 +976,10 @@ function renderMarket(game) {
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
     && board.season !== 'settlement' && board.currentWeek === board.week;
-  const editable = !!player && open && game.homeLine !== null;
   const opponents = opponentCount(game.picks, player);
+  const committed = game.matchLockRule && !!picked && opponents > 0;
+  const editable = !!player && open && !committed && game.homeLine !== null;
+  const canClear = !!picked && !!player && open && !committed && (game.matchLockRule || editable);
   const liveResult = opponents > 0 ? livePickStatus(game, picked) : null;
   const finalOutcome = finalSpreadOutcome(game);
   const detailsLabel = lineDetailsLabel(game);
@@ -998,7 +1000,7 @@ function renderMarket(game) {
     + renderTeam(game, game.isTotal ? 'away' : 'home', editable, picked, picked === (game.isTotal ? 'away' : 'home') ? liveResult : null, finalOutcome) + '</div>'
     + '<div class="game-bottom"><span>' + status + lineDetails + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
-    + (picked && editable ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
+    + (canClear ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div>';
 }
 
@@ -1839,7 +1841,8 @@ function updateLineMovement(gameId) {
       : 'Worse than the current market for your pick');
   }
   $('line-movement-note').hidden = !pick;
-  $('line-movement-note-text').textContent = pick ? 'Your pick still uses ' + locked + '.' : '';
+  $('line-movement-note-text').textContent = pick ? game.matchLockRule && !isLocked
+    ? 'Your pick follows the current line until matched.' : 'Your pick still uses ' + locked + '.' : '';
   return true;
 }
 
