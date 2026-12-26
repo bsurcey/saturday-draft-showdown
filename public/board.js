@@ -158,6 +158,13 @@ for (const event of ['pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(event, cancelShortcutScroll, { passive: true });
 }
 
+const stickyBalanceLink = stickyBalance?.querySelector('.sticky-balance-link');
+stickyBalanceLink?.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  scrollToShortcut(0);
+});
+
 for (const button of document.querySelectorAll('.refresh-site')) {
   button.addEventListener('click', () => {
     const url = new URL(location.href);
