@@ -659,6 +659,7 @@
   }
   .invest-view .statement-summary { --balance-chart-start: var(--balance-player-column); }
   .invest-view .game-bottom { padding-inline: var(--game-card-footer-inset); }
+  .invest-view #offshore-notes .settlement-list li > strong { padding-inline-start: 18px; }
 }
 
 @media (max-width: 600px) {
