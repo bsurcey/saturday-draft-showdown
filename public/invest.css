@@ -787,7 +787,7 @@
 }
 
 
-@media (width > 760px) {
+@media (width > 760px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
   .invest-view #betting-history {
     display: grid;
     grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
@@ -886,20 +886,19 @@
 
 
 
-/* Intermediate: two game cards, with compact desktop ledger and controls. */
-@media (width > 760px) and (width <= 1150px) {
+/* Intermediate: two game cards; lower panels share equal independent thirds. */
+@media (width > 760px) and (width <= 1150px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
   .invest-view main {
     container-type: inline-size;
+    --game-card-gap: 10px;
     --intermediate-game-card-width: calc((100cqw - var(--game-card-gap)) / 2);
-    --intermediate-card-pitch: calc((100cqw + var(--game-card-gap)) / 2);
     --desktop-card-content-inset: 14px;
   }
   .invest-view :is(#standings, #betting-history, #offshore-notes) {
-    --balance-player-column: var(--intermediate-card-pitch);
-    --balance-owed-column: 30%;
+    --balance-player-column: calc(100% / 3);
+    --balance-owed-column: calc(100% / 3);
   }
-  .invest-view :is(#game-day, #history-player),
-  .invest-view .game-bottom {
+  .invest-view :is(#game-day, #history-player) {
     padding-inline-start: var(--desktop-card-content-inset);
   }
   .invest-view .filters > label[for="game-day"],
@@ -916,11 +915,20 @@
   .invest-view #betting-history .history-load-more {
     margin-inline: auto;
   }
-  .invest-view #standings .rank-table :is(th, td):nth-child(n + 2),
-  .invest-view #betting-history .history-day-heading > :nth-child(n + 2),
-  .invest-view #betting-history .history-transaction :is(.history-result, .history-balance),
-  .invest-view #offshore-notes .settlement-list li > strong {
-    padding-inline-start: var(--desktop-card-content-inset);
+  .invest-view #betting-history :is(.history-day-heading, .history-transaction),
+  .invest-view #offshore-notes .settlement-list li {
+    display: grid;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .invest-view #offshore-notes .settlement-list li {
+    grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
+  }
+  .invest-view #standings .rank-table :is(th, td),
+  .invest-view #betting-history .history-day-heading > *,
+  .invest-view #betting-history .history-transaction :is(.history-bet, .history-result, .history-balance),
+  .invest-view #offshore-notes .settlement-list li > * {
+    padding-inline: 18px;
   }
   .invest-view #standings .rank-table tbody td {
     padding-block: 5px;
@@ -930,11 +938,20 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .invest-view #offshore-notes .settlement-list li > span {
-    padding-inline-start: 18px;
+  .invest-view #offshore-notes .settlement-list li > strong {
+    text-align: left;
   }
   .invest-view #board-faq {
-    --faq-category-column: calc((100cqw + var(--game-card-gap)) / 3);
+    --faq-category-column: calc(100% / 3);
+    --desktop-card-content-inset: 18px;
+  }
+}
+
+/* Retain the previous intermediate card-footer inset, without changing the
+   shorter phone-landscape game cards. */
+@media (width > 760px) and (width <= 1150px) {
+  .invest-view .game-bottom {
+    padding-inline-start: var(--desktop-card-content-inset);
   }
 }
 
@@ -984,7 +1001,7 @@
 }
 
 /* Intermediate and wide desktop FAQ: category rail and question rows. */
-@media (width > 760px) and (width <= 1150px), (width > 1150px) and (height > 500px) {
+@media (width > 760px) and (width <= 1150px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px), (width > 1150px) and (height > 500px) {
   .invest-view #board-faq .board-faq-content {
     padding: 0 0 8px;
   }
@@ -1000,6 +1017,8 @@
     grid-row: 1;
     align-self: start;
     padding: 12px 18px;
+    background: transparent;
+    color: var(--ink);
     font-weight: 500;
     line-height: 1.35;
   }
