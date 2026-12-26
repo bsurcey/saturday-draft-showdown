@@ -1009,8 +1009,37 @@ const threeColumnLayout = matchMedia('(width > 1150px)');
 function refreshGameLayout() {
   if (statementView) return;
   const columns = threeColumnLayout.matches ? 3 : multiColumnLayout.matches ? 2 : 1;
+  const gamesRoot = $('games');
+  const groups = [...gamesRoot.querySelectorAll(':scope > .game-group')];
+  const byType = type => groups.find(group => group.dataset.gameGroup === type);
+  const liveGroup = byType('live');
+  const upcomingGroup = byType('upcoming');
+  const completedGroup = byType('completed');
+  const liveCount = liveGroup?.querySelectorAll('.game').length ?? 0;
+  const upcomingCount = upcomingGroup?.querySelectorAll('.game').length ?? 0;
+  const completedCount = completedGroup?.querySelectorAll('.game').length ?? 0;
+  const compact = columns > 1 && liveCount === 1 && upcomingCount > 0 && upcomingCount < columns;
+
+  gamesRoot.classList.toggle('compact-live-upcoming', compact);
+  if (compact) gamesRoot.style.setProperty('--compact-columns', columns);
+  else gamesRoot.style.removeProperty('--compact-columns');
+
+  for (const group of groups) {
+    group.classList.remove('game-group--compact-single', 'game-group--compact-upcoming', 'game-group--compact-own-row');
+    group.style.removeProperty('--compact-span');
+  }
+  if (compact) {
+    liveGroup.classList.add('game-group--compact-single');
+    upcomingGroup.classList.add('game-group--compact-upcoming');
+    upcomingGroup.style.setProperty('--compact-span', upcomingCount);
+    if (completedCount === 1) completedGroup.classList.add('game-group--compact-single');
+    if (completedCount > 1 && completedCount > columns - 1 - upcomingCount) {
+      completedGroup.classList.add('game-group--compact-own-row');
+    }
+  }
+
   const stacked = columns > 1;
-  for (const grid of $('games').querySelectorAll('.game-grid')) {
+  for (const grid of gamesRoot.querySelectorAll('.game-grid')) {
     grid.classList.toggle('stacked-games', stacked);
     const nextRow = Array(columns).fill(1);
     for (const card of grid.children) {
@@ -1059,10 +1088,10 @@ function renderGames(slateDay = currentSlateDay()) {
   // The score feed gives us start times, but no completion timestamps.
   completed.sort((a, b) => byStart(b, a));
 
-  const groups = [['Live now', live], ['Upcoming', upcoming], ['Completed', completed]];
+  const groups = [['live', 'Live now', live], ['upcoming', 'Upcoming', upcoming], ['completed', 'Completed', completed]];
   const focusedLineDetails = lineMovementTrigger && document.activeElement === lineMovementTrigger;
-  $('games').innerHTML = groups.filter(([, games]) => games.length)
-    .map(([label, games]) => '<section class="game-group"><h3>' + label + '</h3><div class="game-grid">'
+  $('games').innerHTML = groups.filter(([, , games]) => games.length)
+    .map(([type, label, games]) => '<section class="game-group" data-game-group="' + type + '"><h3>' + label + '</h3><div class="game-grid">'
       + games.map(renderGame).join('') + '</div></section>').join('')
     || '<p class="empty">No matchups on this board yet.</p>';
   postseasonSizes.disconnect();
