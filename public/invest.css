@@ -431,6 +431,13 @@
   background-repeat: no-repeat;
 }
 
+/* Keep the fallback chevron proportional and centered in the intermediate view. */
+@media (width > 760px) and (width <= 1150px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
+  .invest-view :is(#game-day, #history-player, #player) {
+    background-size: 7px 9px;
+  }
+}
+
 @supports (appearance: base-select) and selector(::picker(select)) {
   .invest-view :is(#game-day, #history-player, #player),
   .invest-view :is(#game-day, #history-player, #player)::picker(select) {
@@ -450,7 +457,7 @@
     background-color: var(--muted);
     clip-path: polygon(0 22%, 9% 9%, 50% 66%, 91% 9%, 100% 22%, 50% 91%);
   }
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (width > 760px) and (width <= 1150px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
     .invest-view :is(#game-day, #history-player, #player)::picker-icon {
       block-size: 13px;
     }
