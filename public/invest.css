@@ -787,7 +787,7 @@
 }
 
 
-@media (width > 850px) {
+@media (width > 760px) {
   .invest-view #betting-history {
     display: grid;
     grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
@@ -885,6 +885,59 @@
 }
 
 
+
+/* Intermediate: two game cards, with compact desktop ledger and controls. */
+@media (width > 760px) and (width <= 1150px) {
+  .invest-view main {
+    container-type: inline-size;
+    --intermediate-game-card-width: calc((100cqw - var(--game-card-gap)) / 2);
+    --intermediate-card-pitch: calc((100cqw + var(--game-card-gap)) / 2);
+    --desktop-card-content-inset: 14px;
+  }
+  .invest-view :is(#standings, #betting-history, #offshore-notes) {
+    --balance-player-column: var(--intermediate-card-pitch);
+    --balance-owed-column: 30%;
+  }
+  .invest-view :is(#game-day, #history-player),
+  .invest-view .game-bottom {
+    padding-inline-start: var(--desktop-card-content-inset);
+  }
+  .invest-view .filters > label[for="game-day"],
+  .invest-view :is(#game-day, #history-player),
+  .invest-view #betting-history .history-load-more {
+    inline-size: var(--intermediate-game-card-width);
+  }
+  .invest-view #betting-history > .history-intro {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: center;
+    inline-size: var(--intermediate-game-card-width);
+    padding: 0;
+  }
+  .invest-view #betting-history .history-load-more {
+    margin-inline: auto;
+  }
+  .invest-view #standings .rank-table :is(th, td):nth-child(n + 2),
+  .invest-view #betting-history .history-day-heading > :nth-child(n + 2),
+  .invest-view #betting-history .history-transaction :is(.history-result, .history-balance),
+  .invest-view #offshore-notes .settlement-list li > strong {
+    padding-inline-start: var(--desktop-card-content-inset);
+  }
+  .invest-view #standings .rank-table tbody td {
+    padding-block: 5px;
+  }
+  .invest-view #betting-history .history-transaction :is(.history-bet, .history-result),
+  .invest-view #offshore-notes .settlement-list li > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .invest-view #offshore-notes .settlement-list li > span {
+    padding-inline-start: 18px;
+  }
+  .invest-view #board-faq {
+    --faq-category-column: calc((100cqw + var(--game-card-gap)) / 3);
+  }
+}
+
 /* Mobile FAQ: full-width topic headers and quieter question disclosures. */
 @media (max-width: 600px) {
   .invest-view #board-faq .board-faq-content {
@@ -930,14 +983,14 @@
   }
 }
 
-/* Wide desktop FAQ: category rail and question rows share the game-card grid. */
-@media (width > 1150px) and (height > 500px) {
+/* Intermediate and wide desktop FAQ: category rail and question rows. */
+@media (width > 760px) and (width <= 1150px), (width > 1150px) and (height > 500px) {
   .invest-view #board-faq .board-faq-content {
     padding: 0 0 8px;
   }
   .invest-view #board-faq .faq-group {
     display: grid;
-    grid-template-columns: var(--balance-player-column) minmax(0, 1fr);
+    grid-template-columns: var(--faq-category-column, var(--balance-player-column)) minmax(0, 1fr);
     margin: 0;
     padding-block: 8px;
     border-top: 1px solid var(--border);
