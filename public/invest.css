@@ -895,6 +895,7 @@
 
 /* Intermediate: two game cards; lower panels share equal independent thirds. */
 @media (width > 760px) and (width <= 1150px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
+  .invest-view .statement-value { font-size: 6.875rem; }
   /* Keep game-group labels at the same rendered size as Your balance. */
   .invest-view .game-group h3 {
     -webkit-text-size-adjust: 100%;
