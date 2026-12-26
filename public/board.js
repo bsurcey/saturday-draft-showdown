@@ -358,8 +358,6 @@ function renderBalances(activePlayers) {
 
 let historyChartSeries;
 let balanceHistorySeries;
-let historyHoverPoint = null;
-const historyHoverLayout = window.matchMedia('(width > 850px) and (any-hover: hover)');
 
 function updateHistoryChart(chart, activityDays, bets, name, today) {
   const groups = new Map();
@@ -390,7 +388,7 @@ function updateHistoryChart(chart, activityDays, bets, name, today) {
       balance += amount;
       balances.push(balance);
     }
-    days.push({ day, balances: balances.length ? balances : [balance], gameIds: [...gameTotals.keys()] });
+    days.push({ day, balances: balances.length ? balances : [balance] });
   }
   const series = fullHistorySeries(days);
   if (chart === balanceHistoryChart) balanceHistorySeries = series;
@@ -404,11 +402,6 @@ function updateHistoryChart(chart, activityDays, bets, name, today) {
   else drawHistoryChart(chart, series);
 }
 
-function historyWeekStart(day) {
-  const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
-  return shiftDay(day, -((weekday + 6) % 7));
-}
-
 function fullHistorySeries(allDays) {
   const openingDay = shiftDay(allDays[0].day, -1);
   const span = (Date.parse(allDays.at(-1).day) - Date.parse(openingDay)) / 86400000;
@@ -419,7 +412,9 @@ function fullHistorySeries(allDays) {
 
   const weeks = new Map();
   for (const point of days) {
-    weeks.set(historyWeekStart(point.day), point);
+    const weekday = new Date(point.day + 'T00:00:00Z').getUTCDay();
+    const monday = shiftDay(point.day, -((weekday + 6) % 7));
+    weeks.set(monday, point);
   }
   return { openingDay, days: [...weeks.values()], detail: 'week' };
 }
@@ -477,18 +472,10 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   let previousX = left;
   let previousBalance = 0;
   let previousPath;
-  let hoverDot;
-  const hover = historyChartLabels && historyHoverLayout.matches ? historyHoverPoint : null;
-  chartDays.forEach(({ day, balances, gameIds }, dayIndex) => {
+  chartDays.forEach(({ balances }, dayIndex) => {
     const dayStart = left + dayIndex * spacing;
     balances.forEach((balance, gameIndex) => {
       const x = dayStart + (gameIndex + 1) / balances.length * spacing;
-      if (hover && (series.detail === 'game'
-        ? day === hover.day && gameIds?.[gameIndex] === hover.game
-        : series.detail === 'day' ? day === hover.day
-          : historyWeekStart(day) === historyWeekStart(hover.day))) {
-        hoverDot = { x, y: y(balance) };
-      }
       const path = balance === 0 && previousBalance === 0 ? zeroLine : line;
       if (path !== previousPath) path.moveTo(previousX, y(previousBalance));
       path.lineTo(x, y(balance));
@@ -545,15 +532,6 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
       context.textAlign = index === 0 ? 'left' : index === intervals ? 'right' : 'center';
     }
     context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : historyChartLabels ? 22 : 8));
-  }
-  if (hoverDot) {
-    context.beginPath();
-    context.arc(hoverDot.x, hoverDot.y, 4.5, 0, Math.PI * 2);
-    context.fillStyle = '#ffffff';
-    context.fill();
-    context.lineWidth = 1.5;
-    context.strokeStyle = colors.getPropertyValue('--white').trim() || '#1b2021';
-    context.stroke();
   }
 }
 
@@ -633,26 +611,7 @@ if (typeof ResizeObserver === 'function') {
 multiColumnLayout.addEventListener('change', renderBalanceHistory);
 if (investView) document.fonts?.ready.then(drawBalanceHistoryChart);
 
-function updateHistoryHover(target) {
-  const row = historyHoverLayout.matches ? target?.closest?.('[data-history-game]') : null;
-  const next = row && historyList.contains(row) ? { day: row.dataset.historyDay, game: row.dataset.historyGame } : null;
-  if (next?.day === historyHoverPoint?.day && next?.game === historyHoverPoint?.game) return;
-  historyHoverPoint = next;
-  drawHistoryChart(historyChart, historyChartSeries);
-}
-
-historyList.addEventListener('pointerover', event => {
-  if (event.pointerType === 'mouse') updateHistoryHover(event.target);
-});
-historyList.addEventListener('pointerout', event => {
-  if (event.pointerType === 'mouse') updateHistoryHover(event.relatedTarget);
-});
-historyList.addEventListener('pointerleave', () => updateHistoryHover(null));
-historyHoverLayout.addEventListener('change', () => updateHistoryHover(null));
-window.addEventListener('blur', () => updateHistoryHover(null));
-
 function renderBettingHistory(history, name) {
-  historyHoverPoint = null;
   historyList._historyData = history;
   historyList._historyPlayer = name;
   const playerTransactions = (history.transactions ?? []).filter(item => item.homePlayer === name || item.awayPlayer === name)
@@ -707,7 +666,7 @@ function renderBettingHistory(history, name) {
       const matchupLabel = (item.isTotal ? '' : 'vs. ') + item.other + ' · ' + historyLabels[item.league];
       const desktopMatchupLabel = (item.isTotal ? ' · ' : ' vs. ') + item.other + ' · ' + historyLabels[item.league];
       const opponentLabel = resultLabel + ' against ' + item.opponent;
-      return '<li class="history-transaction" data-history-game="' + text(gameKey(item)) + '" data-history-day="' + text(day) + '"><div class="history-bet"><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
+      return '<li class="history-transaction"><div class="history-bet"><strong class="history-pick">' + text(item.league === 'ucl' ? item.pick + ' · Risk $' + Number(item.pickRisk).toFixed(2) : item.pick + ' ' + (item.isTotal ? item.line : lineLabel(item.pickLine)))
         + '</strong><span class="history-matchup history-mobile-matchup">' + text(matchupLabel) + '<span class="history-mobile-result">' + text(' · ' + opponentLabel)
         + '</span></span><span class="history-matchup history-desktop-matchup">' + text(desktopMatchupLabel) + '</span></div><div class="history-amount"><div class="history-result"><strong class="' + pointClass(item.amount) + '">' + signedMoney(item.amount)
         + '</strong><span class="history-desktop-result">' + text(' · ' + opponentLabel) + '</span></div><span class="history-balance"><span class="history-balance-label">Balance </span>' + signedMoney(item.balance) + '</span></div></li>';
