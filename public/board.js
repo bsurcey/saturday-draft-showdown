@@ -1613,6 +1613,7 @@ async function load() {
         renderBettingHistory(next, historyPlayerInput.value);
       }
       scrollToReminderGame();
+      scheduleWelcomeGuide();
     } catch (err) {
       if (err.status === 401) {
         await checkIdentity();
@@ -1701,7 +1702,9 @@ async function showBoard(name, showGuide = false, lineLockPending = false) {
   $('board-footer').hidden = false;
   render({ force: true });
   showLineLockNotice(name, lineLockPending);
-  if (showGuide && !lineLockPending) openGuide();
+  clearTimeout(welcomeGuideTimer);
+  welcomeGuideTimer = undefined;
+  welcomeGuidePlayer = showGuide && !lineLockPending ? name : undefined;
   load();
   void loadBettingHistory();
 }
@@ -1834,6 +1837,17 @@ $('player-form').addEventListener('submit', async event => {
 const guideLink = $('guide-link');
 const guideDialog = $('guide-dialog');
 let guideRequest;
+let welcomeGuidePlayer;
+let welcomeGuideTimer;
+
+function scheduleWelcomeGuide() {
+  if (!welcomeGuidePlayer || welcomeGuidePlayer !== player || welcomeGuideTimer !== undefined || document.hidden) return;
+  welcomeGuideTimer = setTimeout(() => {
+    welcomeGuideTimer = undefined;
+    if (welcomeGuidePlayer !== player || document.hidden || document.querySelector('dialog[open]')) return;
+    openGuide();
+  }, 2000);
+}
 guideLink.addEventListener('click', event => {
   if (typeof guideDialog.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
@@ -1841,6 +1855,9 @@ guideLink.addEventListener('click', event => {
 });
 
 function openGuide() {
+  clearTimeout(welcomeGuideTimer);
+  welcomeGuideTimer = undefined;
+  welcomeGuidePlayer = undefined;
   if (typeof guideDialog.showModal !== 'function' || guideDialog.open) return;
   guideDialog.showModal();
   if (guideRequest) return;
