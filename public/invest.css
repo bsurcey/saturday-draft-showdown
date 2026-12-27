@@ -821,6 +821,13 @@
 }
 
 
+/* In the stacked History header, balance the picker spacing when no chart is shown. */
+@media (width < 600px), (width <= 760px) and (height > 500px), (width <= 760px) and (orientation: portrait) {
+  .invest-view #betting-history:has(> #history-balance-chart[hidden]) > .history-intro {
+    padding-block-end: 27px;
+  }
+}
+
 @media (width > 760px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
   .invest-view #betting-history {
     display: grid;
