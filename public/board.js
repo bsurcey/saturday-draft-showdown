@@ -408,7 +408,7 @@ function fullHistorySeries(allDays) {
   if (span <= 30) return { openingDay, days: allDays, detail: 'game' };
 
   const days = allDays.map(({ day, balances }) => ({ day, balances: [balances.at(-1)] }));
-  if (span <= 120) return { openingDay, days, detail: 'day' };
+  if (span <= 180) return { openingDay, days, detail: 'day' };
 
   const weeks = new Map();
   for (const point of days) {
@@ -417,6 +417,19 @@ function fullHistorySeries(allDays) {
     weeks.set(monday, point);
   }
   return { openingDay, days: [...weeks.values()], detail: 'week' };
+}
+
+// Grid cadence is independent of the balance sampling cadence.
+function historyGridDays(openingDay, closingDay) {
+  const span = (Date.parse(closingDay) - Date.parse(openingDay)) / 86400000;
+  const step = span <= 30 ? 1 : span <= 90 ? 7 : span <= 180 ? 14 : 0;
+  const days = [openingDay];
+  for (let day = shiftDay(openingDay, 1); day < closingDay; day = shiftDay(day, 1)) {
+    const elapsed = (Date.parse(day) - Date.parse(openingDay)) / 86400000;
+    if (step ? elapsed % step === 0 : day.endsWith('-01')) days.push(day);
+  }
+  days.push(closingDay);
+  return days;
 }
 
 function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
@@ -451,17 +464,19 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   const padding = Math.max(5, (max - min) * .09);
   const y = value => top + (max + padding - value) / (max - min + 2 * padding) * (bottom - top);
   const zero = y(0);
+  const closingDay = chartDays.at(-1).day;
+  const span = (Date.parse(closingDay) - Date.parse(openingDay)) / 86400000;
+  const dateX = day => left + (Date.parse(day) - Date.parse(openingDay)) / 86400000 / span * (right - left);
   const spacing = (right - left) / chartDays.length;
-  const dayX = index => left + (index + 1) * spacing;
+  const dayX = index => index < 0 ? left : dateX(chartDays[index].day);
 
   context.strokeStyle = colors.getPropertyValue('--surface-border').trim()
     || colors.getPropertyValue('--border').trim();
   context.beginPath();
-  context.moveTo(left, top);
-  context.lineTo(left, bottom);
-  for (let index = 0; index < chartDays.length; index++) {
-    context.moveTo(dayX(index), top);
-    context.lineTo(dayX(index), bottom);
+  for (const day of historyGridDays(openingDay, closingDay)) {
+    const x = dateX(day);
+    context.moveTo(x, top);
+    context.lineTo(x, bottom);
   }
   context.stroke();
 
@@ -473,9 +488,10 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   let previousBalance = 0;
   let previousPath;
   chartDays.forEach(({ balances }, dayIndex) => {
-    const dayStart = left + dayIndex * spacing;
+    const dayStart = dayX(dayIndex - 1);
+    const dayWidth = dayX(dayIndex) - dayStart;
     balances.forEach((balance, gameIndex) => {
-      const x = dayStart + (gameIndex + 1) / balances.length * spacing;
+      const x = dayStart + (gameIndex + 1) / balances.length * dayWidth;
       const path = balance === 0 && previousBalance === 0 ? zeroLine : line;
       if (path !== previousPath) path.moveTo(previousX, y(previousBalance));
       path.lineTo(x, y(balance));
