@@ -50,8 +50,8 @@
 }
 
 .invest-view.green-charcoal {
-  --live-win-background: #203126;
-  --live-loss-background: #332127;
+  --live-win-background: #2b342b;
+  --live-loss-background: #312e2f;
   background-color: #000;
   background-image: radial-gradient(ellipse var(--page-glow-width, min(120vw, 1140px)) var(--page-glow-height, 345px) at 100% 64px, var(--team-surface), #000);
   background-repeat: no-repeat;
