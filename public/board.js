@@ -674,7 +674,7 @@ function renderBettingHistory(history, name) {
   // Count actual games rather than opponent transactions; keep each game's results together.
   const gameKey = row => row.id.split(':', 2).join(':');
   const newestGames = [...new Set([...rows].reverse().map(gameKey))];
-  if (historyList._visibleCount === undefined) historyList._visibleCount = 5;
+  if (historyList._visibleCount === undefined) historyList._visibleCount = 3;
   const visibleGames = new Set(newestGames.slice(0, historyList._visibleCount));
   const visibleRowsByDay = new Map();
   for (const day of days) {
@@ -704,7 +704,7 @@ function renderBettingHistory(history, name) {
 
 historyList.addEventListener('click', event => {
   if (!event.target.closest('[data-history-load-more]')) return;
-  historyList._visibleCount = (historyList._visibleCount ?? 5) + 10;
+  historyList._visibleCount = (historyList._visibleCount ?? 3) + 10;
   renderBettingHistory(historyList._historyData, historyList._historyPlayer);
 });
 
