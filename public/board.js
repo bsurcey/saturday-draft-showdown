@@ -431,6 +431,15 @@ function historyGridDays(openingDay, closingDay) {
   const span = (Date.parse(closingDay) - Date.parse(openingDay)) / 86400000;
   const step = span <= 30 ? 1 : span <= 90 ? 7 : span <= 180 ? 14 : 0;
   const days = [openingDay];
+  if (step > 1) {
+    // Center the weekly/fortnightly grid, splitting any partial interval equally.
+    const remainder = span % step;
+    const first = remainder ? remainder / 2 : step;
+    for (let elapsed = first; elapsed < span; elapsed += step) {
+      days.push(new Date(Date.parse(openingDay) + elapsed * 86400000).toISOString());
+    }
+    return [...days, closingDay];
+  }
   for (let day = shiftDay(openingDay, 1); day < closingDay; day = shiftDay(day, 1)) {
     const elapsed = (Date.parse(day) - Date.parse(openingDay)) / 86400000;
     if (step ? elapsed % step === 0 : day.endsWith('-01')) days.push(day);
