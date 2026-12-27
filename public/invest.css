@@ -155,8 +155,14 @@
 .invest-view .statement-live strong { font-size: inherit; font-weight: 500; }
 .invest-view .balance-chart-anchor,
 .invest-view .balance-history-chart { display: none; }
-.invest-view #statement-recap {
-  white-space: normal;
+.invest-view .statement-live {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 .invest-view .statement-upcoming-bets {
   display: grid;

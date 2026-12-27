@@ -1352,24 +1352,78 @@ function nightlyRecap(pairs, day, name, label, soFar = false) {
       else pushes++;
     }
   }
-  if (!wins && !losses && !pushes) return '';
+  if (!wins && !losses && !pushes) return [];
   const record = [wins, losses, ...(pushes ? [pushes] : [])].join('–');
   const period = label === 'Today' && (soFar || hasUnsettledBets) ? 'Today so far' : label;
-  const result = total > 0 ? 'netted $' + total
+  const result = total > 0 ? 'pocketed $' + total
     : total < 0 ? 'dropped $' + Math.abs(total) : 'broke even';
-  return period + ' you went ' + record + ', ' + result + '.';
+  const sentence = total === 0 ? period + ' you went ' + record + '. A wash.'
+    : period + ' you went ' + record + ' and ' + result + '.';
+  return [sentence, period + ': ' + record + ', ' + result + '.', period + ': ' + record + ', ' + signedMoney(total) + '.'];
 }
 
-function balanceRecap(pairs, games, slateDay, today, name) {
+function liveBalanceCopy(settled, projected) {
+  const amount = signedMoney(projected);
+  const withAmount = prefix => ({ prefix, amount, suffix: '.' });
+  const fallback = withAmount('On pace for ');
+  if (projected === 0) {
+    if (settled === 0) return [{ prefix: 'You’re on pace to stay even.', amount: '', suffix: '' }, fallback];
+    return [{ prefix: 'You’re on pace to break even.', amount: '', suffix: '' }, fallback];
+  }
+  if (projected === settled) return [withAmount('You’re holding steady at '), fallback];
+  if (settled < 0 && projected > 0) return [withAmount('You’re headed back into the black at '), withAmount('On pace for ')];
+  if (settled >= 0 && projected < 0) return [withAmount('You’re headed into the red at '), fallback];
+  if (projected < settled) return [withAmount('You’re slipping to '), fallback];
+  return [withAmount('You’re on pace for '), fallback];
+}
+
+function balanceRecap(pairs, games, slateDay, today, name, canPick) {
   const label = relativeDayLabel(slateDay, today) || formatDay(slateDay);
   const slate = games.filter(game => game.day === slateDay);
   const started = slate.some(game => game.state === 'live' || game.state === 'final');
   const soFar = started && slate.some(game => game.state === 'live' || game.state === 'pre');
+  const recap = nightlyRecap(pairs, slateDay, name, label, soFar);
+  if (recap.length) return recap;
   const previousDay = shiftDay(slateDay, -1);
-  return nightlyRecap(pairs, slateDay, name, label, soFar)
-    || (started ? label + ' · No bets settled'
-      : nightlyRecap(pairs, previousDay, name, relativeDayLabel(previousDay, today) || formatDay(previousDay)));
+  if (!started) {
+    const previous = nightlyRecap(pairs, previousDay, name, relativeDayLabel(previousDay, today) || formatDay(previousDay));
+    if (previous.length) return previous;
+  }
+  const hasPick = slate.some(game => game.picks?.[name]);
+  const hasAvailableGame = canPick && slate.some(game => game.state === 'pre' && game.timeKnown
+    && Date.parse(game.start) > Date.now() && game.bettingEnabled !== false && Number.isFinite(game.homeLine) && belongsOnActiveBoard(game));
+  return !hasPick && hasAvailableGame
+    ? ['Nothing on the books yet. Pick a side.', 'Nothing on the books yet.']
+    : ['Nothing settled just yet.'];
 }
+
+let balanceSublineOptions = [];
+
+function fitBalanceSubline() {
+  if (!investView || !balanceSublineOptions.length || balanceSummary.hidden) return;
+  const amount = $('statement-live');
+  const liveLine = amount.parentElement;
+  const live = !liveLine.hidden;
+  const line = live ? liveLine : $('statement-recap');
+  if (line.hidden) return;
+  const write = option => {
+    if (live) {
+      $('statement-live-prefix').textContent = option.prefix;
+      amount.textContent = option.amount;
+      amount.hidden = !option.amount;
+      $('statement-live-suffix').textContent = option.suffix;
+    } else {
+      $('statement-recap-text').textContent = option;
+    }
+  };
+  for (const option of balanceSublineOptions) {
+    write(option);
+    if (!line.clientWidth || line.scrollWidth <= line.clientWidth) break;
+  }
+}
+
+window.addEventListener('resize', fitBalanceSubline, { passive: true });
+if (investView) document.fonts?.ready.then(fitBalanceSubline);
 
 function renderBalanceSummary(slateDay) {
   const row = board.standings.find(item => item.name === player);
@@ -1384,10 +1438,14 @@ function renderBalanceSummary(slateDay) {
   live.parentElement.hidden = investView && !hasLiveMatchedBet(player);
   if (investView) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
-    const recap = live.parentElement.hidden ? balanceRecap(pairs, board.games, slateDay, board.today, player) : '';
     const recapLine = $('statement-recap');
-    recapLine.hidden = !recap;
-    $('statement-recap-text').textContent = recap || '';
+    const showingLive = !live.parentElement.hidden;
+    balanceSublineOptions = showingLive
+      ? liveBalanceCopy(row.settled, row.live)
+      : balanceRecap(pairs, board.games, slateDay, board.today, player,
+          board.season !== 'settlement' && board.currentWeek === board.week);
+    recapLine.hidden = showingLive || !balanceSublineOptions.length;
+    fitBalanceSubline();
     const stickySettled = $('sticky-settled');
     stickySettled.textContent = settled.textContent;
     stickySettled.className = 'points ' + pointClass(row.settled);

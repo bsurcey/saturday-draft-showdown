@@ -48,11 +48,11 @@
       }
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/invest.css?v=253';
+      stylesheet.href = '/invest.css?v=254';
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=233"></script>
+  <script type="module" src="/board.js?v=234"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -368,7 +368,7 @@
         <p class="statement-value" id="statement-settled"><span id="statement-settled-amount">…</span><span class="balance-chart-anchor" aria-hidden="true"></span></p>
         <p class="statement-caption">From completed games</p>
         <div class="statement-live" id="statement-recap" hidden><span id="statement-recap-text"></span><span class="balance-chart-anchor" aria-hidden="true"></span></div>
-        <p class="statement-live">If scores hold, you’re <strong id="statement-live">…</strong><span class="balance-chart-anchor" aria-hidden="true"></span></p>
+        <p class="statement-live"><span id="statement-live-prefix">If scores hold, you’re </span><strong id="statement-live">…</strong><span id="statement-live-suffix"></span><span class="balance-chart-anchor" aria-hidden="true"></span></p>
       </div>
       <canvas class="balance-history-chart" id="balance-history-chart" role="img" hidden></canvas>
       <figure class="statement-trend" id="statement-trend" hidden>
