@@ -371,7 +371,7 @@ function updateHistoryChart(chart, activityDays, bets, name, today) {
   const dates = [...new Set([...activityDays, ...settledDays])]
     .filter(day => day >= firstDay && (day < today || (day === today && groups.has(today))))
     .sort();
-  chart.hidden = settledGames.size < 5 || settledDays.length < 3 || !dates.length;
+  chart.hidden = settledGames.size < 3 || settledDays.length < 3 || !dates.length;
   if (chart.hidden) {
     if (chart === balanceHistoryChart) {
       balanceHistorySeries = undefined;
