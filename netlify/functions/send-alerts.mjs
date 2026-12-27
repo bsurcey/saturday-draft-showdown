@@ -1,6 +1,6 @@
 import { ledgerKey, inSeason } from '../lib/season.mjs';
 import webPush from 'web-push';
-import { actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
+import { alertBody, actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { totalMarket, alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
@@ -106,10 +106,12 @@ async function deliverUpdates(store, keys, device, subject, alerts, now, send, l
   const alert = pending.at(-1);
   const hasOvertime = pending.some(update => update.kind === 'overtime');
   const hasCoverWatch = pending.some(update => update.kind === 'cover-watch');
-  const title = hasOvertime && hasCoverWatch ? 'Overtime and Cover watch' : pending[0].title;
+  const title = hasOvertime && hasCoverWatch ? 'Overtime cover watch.' : pending[0].title;
   const navigate = origin + (alert.gameId ? '/#pick-' + encodeURIComponent(alert.gameId) : '/');
   const tag = subject + '-' + type + (hasOvertime ? '-overtime' : '');
-  const body = [...new Set(pending.map(update => update.body))].join(' ');
+  const lines = [...new Set(pending.map(update => update.body))];
+  const coverLine = pending.find(update => update.kind === 'cover-watch')?.body;
+  const body = alertBody(lines.join(' '), coverLine, lines.length > 1 ? 'Multiple updates. Open Fripp for details.' : lines[0]);
   const notification = { title, body, navigate, tag };
   try {
     await send(current.subscription, JSON.stringify({ web_push: 8030, notification }), {
@@ -129,18 +131,18 @@ async function deliverUpdates(store, keys, device, subject, alerts, now, send, l
   return completed.modified;
 }
 
-async function actionReportJoke(store, player, day, { style, jokes }) {
+async function actionReportHeadline(store, player, day, { style, headlines }) {
   const key = 'action-report-copy/' + encodeURIComponent(player) + '/' + style;
   // Reserve one choice per player and scenario so devices and retries agree.
   for (let attempt = 0; attempt < 3; attempt++) {
     const previous = await store.getWithMetadata(key, { type: 'json' });
-    if (previous?.data.day >= day) return jokes[previous.data.index % jokes.length];
-    const index = ((previous?.data.index ?? -1) + 1) % jokes.length;
+    if (previous?.data.day >= day) return headlines[previous.data.index % headlines.length];
+    const index = ((previous?.data.index ?? -1) + 1) % headlines.length;
     const condition = previous ? { onlyIfMatch: previous.etag } : { onlyIfNew: true };
     const saved = await store.setJSON(key, { day, index }, condition);
-    if (saved.modified) return jokes[index];
+    if (saved.modified) return headlines[index];
   }
-  return '';
+  return headlines[0];
 }
 
 async function deliverMatchedBatch(store, keys, device, opponent, matches, now, send) {
@@ -224,8 +226,8 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     for (const [eventId, alerts] of settledGroups) {
       const merged = alerts.length > 1 ? {
         ...alerts[0],
-        title: 'Your bets settled',
-        body: [...new Set(alerts.map(alert => alert.body))].join(' '),
+        title: 'Your bets settled.',
+        body: alertBody([...new Set(alerts.map(alert => alert.body))].join(' '), alerts.length + ' bets settled. Open Fripp for the results.'),
         gameId: eventId,
       } : { ...alerts[0], gameId: eventId };
       jobs.push(keys => deliver(store, keys, device, eventId, merged, now, send));
@@ -238,7 +240,7 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
       } else {
         const alert = {
           ...alerts[0],
-          body: [...new Set(alerts.map(update => update.body))].join(' '),
+          body: alertBody([...new Set(alerts.map(update => update.body))].join(' '), 'Multiple bets in play. Open Fripp for details.'),
         };
         jobs.push(keys => deliver(store, keys, device, eventId + '/' + group, alert, now, send));
       }
@@ -252,9 +254,8 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     const report = actionReportAlert(reportSlate, device, weekday, now);
     if (report) {
       jobs.push(async keys => {
-        const joke = await actionReportJoke(store, device.player, day, report);
-        const body = [report.body, joke].filter(Boolean).join(' ');
-        return deliver(store, keys, device, 'action-report-' + day, { ...report, body }, now, send);
+        const title = await actionReportHeadline(store, device.player, day, report);
+        return deliver(store, keys, device, 'action-report-' + day, { ...report, title }, now, send);
       });
       continue;
     }
