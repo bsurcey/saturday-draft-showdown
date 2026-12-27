@@ -488,7 +488,7 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   area.lineTo(right, zero);
   area.closePath();
 
-  context.lineWidth = 1.5;
+  context.lineWidth = historyChartLabels && !window.matchMedia('(width > 760px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px)').matches ? 1 : 1.5;
   context.lineJoin = 'round';
   for (const [from, to, color] of [[top, zero, '#ccff00'], [zero, bottom, '#ff514b']]) {
     context.save();
