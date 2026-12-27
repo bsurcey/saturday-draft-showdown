@@ -1463,10 +1463,14 @@ function renderBalanceSummary(slateDay) {
     const pairs = board.pairs.filter(pair => pair.first === player || pair.second === player);
     const recapLine = $('statement-recap');
     const showingLive = !live.parentElement.hidden;
+    const hasSettledResult = pairs.some(pair => pair.games.some(game => game.settled
+      && game.state !== 'void' && game.state !== 'postponed'));
     balanceSublineOptions = showingLive
       ? liveBalanceCopy(row.settled, row.live)
-      : balanceRecap(pairs, board.games, slateDay, board.today, player,
-          board.season !== 'settlement' && board.currentWeek === board.week);
+      : row.settled === 0 && !hasSettledResult
+        ? ["You're in. A fresh start at $0."]
+        : balanceRecap(pairs, board.games, slateDay, board.today, player,
+            board.season !== 'settlement' && board.currentWeek === board.week);
     recapLine.hidden = showingLive || !balanceSublineOptions.length;
     fitBalanceSubline();
     const stickySettled = $('sticky-settled');
