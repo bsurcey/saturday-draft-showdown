@@ -1,10 +1,11 @@
-import { ledgerKey, inSeason } from '../lib/season.mjs';
+import { ledgerKey, inSeason, originalKey } from '../lib/season.mjs';
 import webPush from 'web-push';
 import { alertBody, actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { totalMarket, alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 import { getPushKeys } from '../lib/push.mjs';
+import { reachedMilestones, milestoneJobs } from '../lib/milestones.mjs';
 
 const origin = 'https://sparkling-gumption-3bcec8.netlify.app';
 const isFinal = game => ['final', 'void'].includes(game?.state);
@@ -97,7 +98,7 @@ async function deliverUpdates(store, keys, device, subject, alerts, now, send, l
   if (!pending.length) return true;
   if (receipt && receipt.data.claimedAt > now - 2 * fiveMinutes) return false;
   const current = await store.get(device.key, { type: 'json' });
-  if (current?.id !== device.id || !current.preferences[type]) return;
+  if (current?.id !== device.id || (type !== 'milestone' && !current.preferences[type])) return;
   const condition = receipt ? { onlyIfMatch: receipt.etag } : { onlyIfNew: true };
   const groupState = legacyKind ? { kinds: sentKinds } : {};
   const claim = await store.setJSON(id, { ...groupState, claimedAt: now }, condition);
@@ -179,8 +180,9 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
     const record = await store.get(key, { type: 'json' });
     return record && (!liveOnly || record.preferences.inGame) && { ...record, key };
   }))).filter(Boolean);
-  if (!devices.length) return;
-  const entries = (await readGames(gamesStore, now)).filter(({ game, picks }) =>
+  if (!devices.length && liveOnly) return;
+  const allEntries = await readGames(gamesStore, now);
+  const entries = allEntries.filter(({ game, picks }) =>
     Object.keys(picks).length && Date.parse(game.start) >= now - finalWindow);
   const day = dayOf(now);
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
@@ -196,6 +198,19 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
   const slate = allGames.filter(game => inSeason(game,seasonKey));
   const windows = Map.groupBy(slate, game => pickReminderWindow(game, weekday));
   const jobs = [];
+  if (!liveOnly) {
+    try {
+      const lifetime = seasonKey === originalKey ? allEntries : [
+        ...Object.values(await gamesStore.get(originalKey, { type: 'json' }) ?? {}), ...allEntries,
+      ];
+      const reached = reachedMilestones(lifetime, allEntries, now);
+      for (const { device, alert } of await milestoneJobs(store, reached, devices, now)) {
+        jobs.push(keys => deliver(store, keys, device, 'milestone-' + alert.id, alert, now, send));
+      }
+    } catch (error) {
+      console.warn('Milestone check failed:', error.name);
+    }
+  }
   for (const device of devices) {
     const matchesByOpponent = new Map();
     const inGameGroups = new Map();
