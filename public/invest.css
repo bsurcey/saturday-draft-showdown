@@ -372,6 +372,9 @@
 .invest-view .balance-row:hover, .invest-view .balance-item[open] { background: var(--row-hover); }
 .invest-view .balance-head, .invest-view .balance-row, .invest-view .rank-table { font-variant-numeric: tabular-nums; }
 .invest-view .rank-table th, .invest-view .rank-table td { border-top-color: var(--surface-border); }
+/* Individual data rows use the quiet hairline. Retain stronger group boundaries. */
+.invest-view #betting-history .history-transaction + .history-transaction,
+.invest-view #offshore-notes .settlement-list li + li { border-top-color: var(--surface-border); }
 .invest-view .stats-grid, .invest-view .stat-card { border-color: var(--surface-border); }
 .invest-view .stat-value { font-weight: 500; }
 .invest-view .stat-total .stat-value { color: var(--bright); font-size: 2.25rem; font-weight: 300; }
