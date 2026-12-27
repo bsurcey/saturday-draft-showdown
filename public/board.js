@@ -1,4 +1,4 @@
-import { setAlertsAvailable } from './alerts.js?v=3';
+import { setAlertsAvailable, setAlertsDialogOpener } from './alerts.js?v=4';
 import { updateSeason } from './settle-poll.js?v=6';
 
 const labels = { ncaaf: 'College football', ncaam: 'College basketball', nfl: 'NFL', nba: 'NBA', ucl: 'Champions League' };
@@ -1914,6 +1914,7 @@ function bindAnchoredGuide(dialog, trigger) {
 }
 
 const showGuideWithMotion = bindAnchoredGuide(guideDialog, guideLink);
+setAlertsDialogOpener(bindAnchoredGuide($('alerts-dialog'), $('alerts-bell')));
 
 function scheduleWelcomeGuide() {
   if (!welcomeGuidePlayer || welcomeGuidePlayer !== player || welcomeGuideTimer !== undefined || document.hidden) return;

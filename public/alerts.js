@@ -15,6 +15,11 @@ let registration;
 let subscription;
 let settings;
 let syncedTimeZone;
+let openAlertsDialog = () => panel.showModal();
+
+export function setAlertsDialogOpener(open) {
+  openAlertsDialog = open;
+}
 
 function syncAlertTimeZone() {
   if (!supported || bell.hidden || Notification.permission !== 'granted') return;
@@ -84,7 +89,7 @@ function setBusy(busy) {
 
 bell.addEventListener('click', async () => {
   const wasOpen = panel.open;
-  if (!wasOpen) panel.showModal();
+  if (!wasOpen) openAlertsDialog();
   if (wasOpen) return;
 
   preferences.hidden = actions.hidden = true;
