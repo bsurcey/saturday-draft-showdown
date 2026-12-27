@@ -365,12 +365,19 @@ function updateHistoryChart(chart, activityDays, bets, name, today) {
     if (!groups.has(bet.day)) groups.set(bet.day, []);
     groups.get(bet.day).push(bet);
   }
-  const dates = [...activityDays]
-    .filter(day => day < today || (day === today && groups.has(today)))
+  const settledDays = [...groups.keys()].sort();
+  const settledGames = new Set(bets.map(bet => bet.id.split(':', 2).join(':')));
+  const firstDay = settledDays[0];
+  const dates = [...new Set([...activityDays, ...settledDays])]
+    .filter(day => day >= firstDay && (day < today || (day === today && groups.has(today))))
     .sort();
-  chart.hidden = !dates.length;
+  chart.hidden = settledGames.size < 5 || settledDays.length < 3 || !dates.length;
   if (chart.hidden) {
-    if (chart === balanceHistoryChart) drawBalanceHistoryChart();
+    if (chart === balanceHistoryChart) {
+      balanceHistorySeries = undefined;
+      drawBalanceHistoryChart();
+    } else historyChartSeries = undefined;
+    chart.removeAttribute('aria-label');
     return;
   }
 
