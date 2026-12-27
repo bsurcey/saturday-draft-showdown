@@ -103,10 +103,10 @@ h1 { font-size: clamp(2rem, 6vw, 3.15rem); line-height: 1.05; letter-spacing: -.
   .guide-dialog[open] { animation: guide-enter 220ms cubic-bezier(.2, .75, .25, 1) both; }
   .guide-dialog[open]::backdrop { animation: guide-backdrop-enter 180ms ease-out both; }
 }
-/* Only How to play travels to and from its question-mark trigger. */
-#guide-dialog[open].guide-linked-motion { animation: none; }
+/* Help dialogs travel to and from their own icon triggers. */
+.guide-dialog[open].guide-linked-motion { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-  #guide-dialog[open].guide-returning::backdrop {
+  .guide-dialog[open].guide-returning::backdrop {
     animation: guide-backdrop-enter 280ms ease-in reverse both;
   }
 }

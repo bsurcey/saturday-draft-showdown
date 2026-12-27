@@ -1843,68 +1843,77 @@ const guideDialog = $('guide-dialog');
 let guideRequest;
 let welcomeGuidePlayer;
 let welcomeGuideTimer;
-let guideAnimation;
+const anchoredGuideClosers = new Map();
 
-function guideAnchorFrame() {
-  const icon = guideLink.querySelector('svg').getBoundingClientRect();
-  const card = guideDialog.getBoundingClientRect();
-  if (!icon.width || !card.width || icon.bottom <= 0 || icon.top >= window.innerHeight) return null;
-  const x = icon.left + icon.width / 2 - (card.left + card.width / 2);
-  const y = icon.top + icon.height / 2 - (card.top + card.height / 2);
-  const scale = Math.min(.16, icon.width / Math.max(card.width, card.height));
-  return { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: .45 };
-}
+function bindAnchoredGuide(dialog, trigger) {
+  let animation;
 
-function showGuideWithMotion() {
-  const animated = !reducedMotion.matches && typeof guideDialog.animate === 'function';
-  if (animated) guideDialog.classList.add('guide-linked-motion');
-  guideDialog.showModal();
-  if (!animated) return;
-  const origin = guideAnchorFrame();
-  if (!origin) {
-    guideDialog.classList.remove('guide-linked-motion');
-    return;
+  function anchorFrame() {
+    const icon = (trigger.querySelector('svg') || trigger).getBoundingClientRect();
+    const card = dialog.getBoundingClientRect();
+    if (!icon.width || !card.width || icon.bottom <= 0 || icon.top >= window.innerHeight) return null;
+    const x = icon.left + icon.width / 2 - (card.left + card.width / 2);
+    const y = icon.top + icon.height / 2 - (card.top + card.height / 2);
+    const scale = Math.min(.16, icon.width / Math.max(card.width, card.height));
+    return { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: .45 };
   }
-  guideAnimation = guideDialog.animate([origin, { transform: 'none', opacity: 1 }], {
-    duration: 360, easing: 'cubic-bezier(.16, 1, .3, 1)',
-  });
-}
 
-function closeGuide() {
-  if (!guideDialog.open || guideDialog.classList.contains('guide-returning')) return;
-  const linked = guideDialog.classList.contains('guide-linked-motion');
-  const current = getComputedStyle(guideDialog);
-  const start = { transform: current.transform, opacity: current.opacity };
-  guideAnimation?.cancel();
-  guideAnimation = undefined;
-  const origin = linked && !reducedMotion.matches ? guideAnchorFrame() : null;
-  if (!origin) {
-    guideDialog.close();
-    guideDialog.classList.remove('guide-linked-motion');
-    return;
+  function open() {
+    if (dialog.open) return;
+    const animated = !reducedMotion.matches && typeof dialog.animate === 'function';
+    if (animated) dialog.classList.add('guide-linked-motion');
+    dialog.showModal();
+    if (!animated) return;
+    const origin = anchorFrame();
+    if (!origin) {
+      dialog.classList.remove('guide-linked-motion');
+      return;
+    }
+    animation = dialog.animate([origin, { transform: 'none', opacity: 1 }], {
+      duration: 360, easing: 'cubic-bezier(.16, 1, .3, 1)',
+    });
   }
-  guideDialog.classList.add('guide-returning');
-  const animation = guideDialog.animate([start, origin], {
-    duration: 280, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards',
+
+  function close() {
+    if (!dialog.open || dialog.classList.contains('guide-returning')) return;
+    const linked = dialog.classList.contains('guide-linked-motion');
+    const current = getComputedStyle(dialog);
+    const start = { transform: current.transform, opacity: current.opacity };
+    animation?.cancel();
+    animation = undefined;
+    const origin = linked && !reducedMotion.matches ? anchorFrame() : null;
+    if (!origin) {
+      dialog.close();
+      dialog.classList.remove('guide-linked-motion');
+      return;
+    }
+    dialog.classList.add('guide-returning');
+    const returning = dialog.animate([start, origin], {
+      duration: 280, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards',
+    });
+    animation = returning;
+    returning.onfinish = () => {
+      dialog.close();
+      returning.cancel();
+      animation = undefined;
+      dialog.classList.remove('guide-linked-motion', 'guide-returning');
+    };
+  }
+
+  dialog.addEventListener('submit', event => {
+    if (event.target.method !== 'dialog') return;
+    event.preventDefault();
+    close();
   });
-  guideAnimation = animation;
-  animation.onfinish = () => {
-    guideDialog.close();
-    animation.cancel();
-    guideAnimation = undefined;
-    guideDialog.classList.remove('guide-linked-motion', 'guide-returning');
-  };
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    close();
+  });
+  anchoredGuideClosers.set(dialog, close);
+  return open;
 }
 
-guideDialog.addEventListener('submit', event => {
-  if (event.target.method !== 'dialog') return;
-  event.preventDefault();
-  closeGuide();
-});
-guideDialog.addEventListener('cancel', event => {
-  event.preventDefault();
-  closeGuide();
-});
+const showGuideWithMotion = bindAnchoredGuide(guideDialog, guideLink);
 
 function scheduleWelcomeGuide() {
   if (!welcomeGuidePlayer || welcomeGuidePlayer !== player || welcomeGuideTimer !== undefined || document.hidden) return;
@@ -1950,7 +1959,8 @@ for (const label of document.querySelectorAll('[data-projected-balance-label]'))
 }
 for (const button of document.querySelectorAll('.panel-info[aria-controls]')) {
   const dialog = $(button.getAttribute('aria-controls'));
-  button.addEventListener('click', () => dialog.showModal());
+  const showWithMotion = bindAnchoredGuide(dialog, button);
+  button.addEventListener('click', showWithMotion);
 }
 
 for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll):not(#line-lock-notice)')) {
@@ -1965,7 +1975,8 @@ for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll):
   });
   dialog.addEventListener('click', event => {
     if (startedOnBackdrop && isOnBackdrop(event)) {
-      if (dialog === guideDialog) closeGuide();
+      const closeWithMotion = anchoredGuideClosers.get(dialog);
+      if (closeWithMotion) closeWithMotion();
       else dialog.close();
     }
     startedOnBackdrop = false;
