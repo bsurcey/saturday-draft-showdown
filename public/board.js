@@ -1843,6 +1843,68 @@ const guideDialog = $('guide-dialog');
 let guideRequest;
 let welcomeGuidePlayer;
 let welcomeGuideTimer;
+let guideAnimation;
+
+function guideAnchorFrame() {
+  const icon = guideLink.querySelector('svg').getBoundingClientRect();
+  const card = guideDialog.getBoundingClientRect();
+  if (!icon.width || !card.width || icon.bottom <= 0 || icon.top >= window.innerHeight) return null;
+  const x = icon.left + icon.width / 2 - (card.left + card.width / 2);
+  const y = icon.top + icon.height / 2 - (card.top + card.height / 2);
+  const scale = Math.min(.16, icon.width / Math.max(card.width, card.height));
+  return { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: .45 };
+}
+
+function showGuideWithMotion() {
+  const animated = !reducedMotion.matches && typeof guideDialog.animate === 'function';
+  if (animated) guideDialog.classList.add('guide-linked-motion');
+  guideDialog.showModal();
+  if (!animated) return;
+  const origin = guideAnchorFrame();
+  if (!origin) {
+    guideDialog.classList.remove('guide-linked-motion');
+    return;
+  }
+  guideAnimation = guideDialog.animate([origin, { transform: 'none', opacity: 1 }], {
+    duration: 360, easing: 'cubic-bezier(.16, 1, .3, 1)',
+  });
+}
+
+function closeGuide() {
+  if (!guideDialog.open || guideDialog.classList.contains('guide-returning')) return;
+  const linked = guideDialog.classList.contains('guide-linked-motion');
+  const current = getComputedStyle(guideDialog);
+  const start = { transform: current.transform, opacity: current.opacity };
+  guideAnimation?.cancel();
+  guideAnimation = undefined;
+  const origin = linked && !reducedMotion.matches ? guideAnchorFrame() : null;
+  if (!origin) {
+    guideDialog.close();
+    guideDialog.classList.remove('guide-linked-motion');
+    return;
+  }
+  guideDialog.classList.add('guide-returning');
+  const animation = guideDialog.animate([start, origin], {
+    duration: 280, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards',
+  });
+  guideAnimation = animation;
+  animation.onfinish = () => {
+    guideDialog.close();
+    animation.cancel();
+    guideAnimation = undefined;
+    guideDialog.classList.remove('guide-linked-motion', 'guide-returning');
+  };
+}
+
+guideDialog.addEventListener('submit', event => {
+  if (event.target.method !== 'dialog') return;
+  event.preventDefault();
+  closeGuide();
+});
+guideDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeGuide();
+});
 
 function scheduleWelcomeGuide() {
   if (!welcomeGuidePlayer || welcomeGuidePlayer !== player || welcomeGuideTimer !== undefined || document.hidden) return;
@@ -1863,7 +1925,7 @@ function openGuide() {
   welcomeGuideTimer = undefined;
   welcomeGuidePlayer = undefined;
   if (typeof guideDialog.showModal !== 'function' || guideDialog.open) return;
-  guideDialog.showModal();
+  showGuideWithMotion();
   if (guideRequest) return;
   const status = $('guide-status');
   const fallback = $('guide-fallback');
@@ -1902,7 +1964,10 @@ for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll):
     startedOnBackdrop = isOnBackdrop(event);
   });
   dialog.addEventListener('click', event => {
-    if (startedOnBackdrop && isOnBackdrop(event)) dialog.close();
+    if (startedOnBackdrop && isOnBackdrop(event)) {
+      if (dialog === guideDialog) closeGuide();
+      else dialog.close();
+    }
     startedOnBackdrop = false;
   });
 }
