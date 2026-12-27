@@ -1026,13 +1026,13 @@
 /* Intermediate and wide desktop FAQ: category rail and question rows. */
 @media (width > 760px) and (width <= 1150px), (orientation: landscape) and (min-width: 600px) and (max-height: 500px), (width > 1150px) and (height > 500px) {
   .invest-view #board-faq .board-faq-content {
-    padding: 0 0 8px;
+    padding: 0;
   }
   .invest-view #board-faq .faq-group {
     display: grid;
     grid-template-columns: var(--faq-category-column, var(--balance-player-column)) minmax(0, 1fr);
     margin: 0;
-    padding-block: 8px;
+    padding-block: 0;
     border-top: 1px solid var(--border);
   }
   .invest-view #board-faq .faq-group > h3 {
