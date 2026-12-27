@@ -426,7 +426,13 @@ function fullHistorySeries(allDays) {
   return { openingDay, days: [...weeks.values()], detail: 'week' };
 }
 
-// Grid cadence is independent of the balance sampling cadence.
+// The History panel uses even divisions of the full time range rather than calendar ticks.
+function historyGridIntervals(span) {
+  const target = span <= 30 ? 1 : span <= 90 ? 7 : span <= 180 ? 14 : 30;
+  return Math.max(2, 2 * Math.round(span / target / 2));
+}
+
+// Calendar grid cadence for the separate balance chart.
 function historyGridDays(openingDay, closingDay) {
   const span = (Date.parse(closingDay) - Date.parse(openingDay)) / 86400000;
   const step = span <= 30 ? 1 : span <= 90 ? 7 : span <= 180 ? 14 : 0;
@@ -489,8 +495,11 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   context.strokeStyle = colors.getPropertyValue('--surface-border').trim()
     || colors.getPropertyValue('--border').trim();
   context.beginPath();
-  for (const day of historyGridDays(openingDay, closingDay)) {
-    const x = dateX(day);
+  const gridIntervals = historyGridIntervals(span);
+  const gridPositions = historyChartLabels
+    ? Array.from({ length: gridIntervals + 1 }, (_, index) => left + index / gridIntervals * (right - left))
+    : historyGridDays(openingDay, closingDay).map(dateX);
+  for (const x of gridPositions) {
     context.moveTo(x, top);
     context.lineTo(x, bottom);
   }
@@ -550,20 +559,25 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   context.fillStyle = colors.getPropertyValue('--muted').trim();
   context.textAlign = 'center';
   const intervals = chartDays.length;
-  let labelIndices;
   if (historyChartLabels) {
-    labelIndices = intervals > 1 ? [0, Math.round(intervals / 2), intervals] : Array.from({ length: intervals + 1 }, (_, index) => index);
-  } else {
-    let labelStep = Math.min(intervals, Math.max(1, Math.ceil(64 / spacing)));
-    // A step that divides the number of intervals keeps both ends on the same cadence.
-    while (intervals % labelStep !== 0) labelStep++;
-    labelIndices = Array.from({ length: Math.floor(intervals / labelStep) + 1 }, (_, index) => index * labelStep);
-  }
-  for (const index of labelIndices) {
-    if (flushEdges || historyChartLabels) {
-      context.textAlign = index === 0 ? 'left' : index === intervals ? 'right' : 'center';
+    const middleDay = shiftDay(openingDay, Math.round(span / 2));
+    for (const [label, x, align] of [
+      [labels[0], left, 'left'],
+      [formatDay(middleDay, shortDate), (left + right) / 2, 'center'],
+      [labels.at(-1), right, 'right'],
+    ]) {
+      context.textAlign = align;
+      context.fillText(label, x, height - 22);
     }
-    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : historyChartLabels ? 22 : 8));
+    return;
+  }
+  let labelStep = Math.min(intervals, Math.max(1, Math.ceil(64 / spacing)));
+  // A step that divides the number of intervals keeps both ends on the same cadence.
+  while (intervals % labelStep !== 0) labelStep++;
+  const labelIndices = Array.from({ length: Math.floor(intervals / labelStep) + 1 }, (_, index) => index * labelStep);
+  for (const index of labelIndices) {
+    if (flushEdges) context.textAlign = index === 0 ? 'left' : index === intervals ? 'right' : 'center';
+    context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : 8));
   }
 }
 
