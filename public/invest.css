@@ -323,7 +323,16 @@
 .invest-view .balance-panel, .invest-view .board-panel, .invest-view .game { border-color: var(--surface-border); }
 .invest-view .balance-head, .invest-view .history-day-heading { background: var(--table-heading); }
 .invest-view #betting-history .history-balance-chart { border-bottom: 0; }
-.invest-view #betting-history-list > .history-day:first-child { border-top: 0; }
+/* Match gray date headers to the standard two-line transaction rhythm.
+   Count the stronger upper boundary within the header, except on the first date. */
+.invest-view #betting-history-list > .history-day { border-top: 0; }
+.invest-view #betting-history .history-day-heading {
+  min-height: calc(28px + 2.15rem);
+  align-items: center;
+}
+.invest-view #betting-history-list > .history-day + .history-day > .history-day-heading {
+  border-top: 1px solid var(--border);
+}
 .invest-view .history-day-heading > strong { color: var(--muted); }
 .invest-view .rank-table thead th {
   background: var(--table-heading);
@@ -600,6 +609,14 @@
 .invest-view .rank-table tbody tr {
   height: var(--panel-data-row-height);
 }
+.invest-view #standings .rank-table thead tr { height: var(--panel-data-row-height); }
+.invest-view #standings .rank-table thead th {
+  padding-block: 5px;
+  vertical-align: middle;
+}
+.invest-view #standings .rank-table tbody tr:first-child > :is(th, td) {
+  border-top-color: var(--border);
+}
 .invest-view .rank-table tbody td {
   padding-block: 0;
 }
@@ -815,6 +832,7 @@
     min-width: 0;
   }
   .invest-view #betting-history .history-day-heading {
+    min-height: var(--panel-data-row-height);
     grid-template-columns: var(--balance-player-column) var(--balance-owed-column) minmax(0, 1fr);
   }
   .invest-view #betting-history .history-column-heading { display: block; }
