@@ -774,6 +774,7 @@
   .invest-view .history-load-more {
     inline-size: calc(100% - 36px);
     max-inline-size: none;
+    margin-block-start: 4px;
   }
 }
 
@@ -812,7 +813,7 @@
     inline-size: 16rem;
     max-inline-size: none;
     min-height: 44px;
-    margin: 14px 0 18px 17px;
+    margin: 4px 0 18px 17px;
   }
   .invest-view .rank-table :is(th, td):nth-child(3) {
     padding-inline-start: 16px;
