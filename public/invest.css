@@ -123,7 +123,7 @@
   color: var(--paper);
 }
 .invest-view :focus-visible {
-  outline: 2px solid var(--bright);
+  outline: 2px solid var(--muted);
   outline-offset: 2px;
 }
 .invest-view [tabindex="-1"]:focus { outline: none; }
@@ -1163,7 +1163,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1.5px solid var(--bright);
+  border: 0;
   border-radius: 50%;
   color: var(--muted);
   background: transparent;
@@ -1295,4 +1295,14 @@
 .invest-view .chirp-dialog .chirp-post:hover {
   background: var(--control-active);
   border-color: var(--border);
+}
+
+/* Use neutral keyboard focus rings across the green-charcoal view. */
+.invest-view .player-pin-fields input:focus-visible,
+.invest-view .profile-switch:focus-visible,
+.invest-view .history-load-more:focus-visible {
+  outline-color: var(--muted);
+}
+.invest-view .header-icon:focus-visible::before {
+  outline-color: var(--muted);
 }
