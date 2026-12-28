@@ -1163,7 +1163,10 @@ function refreshGameLayout() {
   const liveCount = liveGroup?.querySelectorAll('.game').length ?? 0;
   const upcomingCount = upcomingGroup?.querySelectorAll('.game').length ?? 0;
   const completedCount = completedGroup?.querySelectorAll('.game').length ?? 0;
-  const compact = columns > 1 && liveCount === 1 && upcomingCount > 0 && upcomingCount < columns;
+  // When Upcoming is empty, Completed can occupy the same compact slots.
+  const nextGroup = upcomingCount ? upcomingGroup : completedGroup;
+  const nextCount = upcomingCount || completedCount;
+  const compact = columns > 1 && liveCount === 1 && nextCount > 0 && nextCount < columns;
 
   gamesRoot.classList.toggle('compact-live-upcoming', compact);
   if (compact) gamesRoot.style.setProperty('--compact-columns', columns);
@@ -1175,10 +1178,11 @@ function refreshGameLayout() {
   }
   if (compact) {
     liveGroup.classList.add('game-group--compact-single');
-    upcomingGroup.classList.add('game-group--compact-upcoming');
-    upcomingGroup.style.setProperty('--compact-span', upcomingCount);
-    if (completedCount === 1) completedGroup.classList.add('game-group--compact-single');
-    if (completedCount > 1 && completedCount > columns - 1 - upcomingCount) {
+    // The existing spanning-grid class works for either group.
+    nextGroup.classList.add('game-group--compact-upcoming');
+    nextGroup.style.setProperty('--compact-span', nextCount);
+    if (upcomingCount && completedCount === 1) completedGroup.classList.add('game-group--compact-single');
+    if (upcomingCount && completedCount > 1 && completedCount > columns - 1 - upcomingCount) {
       completedGroup.classList.add('game-group--compact-own-row');
     }
   }
