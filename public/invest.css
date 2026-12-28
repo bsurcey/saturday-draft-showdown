@@ -123,7 +123,7 @@
   color: var(--paper);
 }
 .invest-view :focus-visible {
-  outline: 2px solid var(--bright);
+  outline: 2px solid var(--muted);
   outline-offset: 2px;
 }
 .invest-view [tabindex="-1"]:focus { outline: none; }
@@ -1146,4 +1146,176 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+
+/* Private group comment preview */
+.invest-view #statement-title {
+  position: relative;
+  padding-right: 48px;
+}
+.invest-view .chirp-trigger {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.invest-view .chirp-trigger:hover { color: var(--ink); }
+.invest-view .chirp-trigger svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.invest-view .chirp-trigger:focus,
+.invest-view .chirp-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.invest-view .chirp-dialog {
+  width: min(460px, calc(100% - 28px));
+  height: min(660px, calc(100vh - 28px));
+  height: min(660px, calc(100dvh - 28px));
+}
+.invest-view .chirp-heading { flex: 0 0 auto; }
+.invest-view .chirp-heading h2 { margin: 0; }
+.invest-view .chirp-heading p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.invest-view .chirp-status {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 20px 0;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.invest-view .chirp-empty {
+  margin: auto 0;
+  padding: 20px 10px;
+  color: var(--muted);
+  text-align: center;
+}
+.invest-view .chirp-messages {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 16px 20px;
+  list-style: none;
+}
+.invest-view .chirp-message {
+  padding: 11px 13px;
+  border: 1px solid var(--surface-border);
+  border-radius: 9px;
+  background: var(--team-surface);
+}
+.invest-view .chirp-message-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: .78rem;
+}
+.invest-view .chirp-message-meta strong {
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 600;
+}
+.invest-view .chirp-message p {
+  margin: 0;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.invest-view .chirp-composer {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 8px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--surface-border);
+  background: var(--white);
+}
+.invest-view .chirp-composer label {
+  font-size: .85rem;
+  font-weight: 600;
+}
+.invest-view .chirp-composer textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.35;
+}
+.invest-view .chirp-composer textarea::placeholder { color: var(--muted); opacity: .8; }
+.invest-view .chirp-composer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: .78rem;
+}
+.invest-view .chirp-post {
+  min-width: 84px;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .invest-view .chirp-dialog {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+  .invest-view .chirp-messages { padding-inline: 14px; }
+  .invest-view .chirp-status { padding-inline: 14px; }
+  .invest-view .chirp-composer { padding-inline: 14px; }
+}
+
+.invest-view .chirp-dialog :focus-visible {
+  outline-color: #aab3b4;
+}
+.invest-view .chirp-dialog textarea {
+  caret-color: var(--ink);
+}
+.invest-view .chirp-dialog textarea::selection {
+  background: #536062;
+  color: var(--ink);
+}
+.invest-view .chirp-dialog .chirp-post {
+  background: var(--team-surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.invest-view .chirp-dialog .chirp-post:hover {
+  background: var(--control-active);
+  border-color: var(--border);
+}
+
+/* Keep touch and keyboard focus from adding decorative rings to this preview. */
+.invest-view .player-pin-fields input:focus,
+.invest-view .chirp-trigger:focus,
+.invest-view .chirp-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.invest-view .profile-switch:focus-visible,
+.invest-view .history-load-more:focus-visible,
+.invest-view .header-icon:focus-visible::before {
+  outline-color: var(--muted);
 }
