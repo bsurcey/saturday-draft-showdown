@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=249"></script>
+  <script type="module" src="/board.js?v=250"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -245,7 +245,7 @@
       </div>
       <form method="dialog"><button class="guide-close" type="submit" aria-label="Close group comments">×</button></form>
     </div>
-    <p class="chirp-preview-note">Private preview · comments save only on this device.</p>
+    <p class="chirp-status" id="chirp-status" role="status" aria-live="polite" hidden></p>
     <ol class="chirp-messages" id="chirp-messages" aria-live="polite"></ol>
     <form class="chirp-composer" id="chirp-composer">
       <label for="chirp-input">Add a comment</label>

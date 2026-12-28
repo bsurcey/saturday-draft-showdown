@@ -2049,20 +2049,29 @@ setAlertsDialogOpener(bindAnchoredGuide($('alerts-dialog'), $('alerts-bell')));
 const chirpTrigger = $('chirp-trigger');
 const chirpDialog = $('chirp-dialog');
 const chirpOpen = bindAnchoredGuide(chirpDialog, chirpTrigger);
-const chirpStorageKey = 'fripp-offshore-chirp-preview-v1';
-const chirpSeed = [
-  { name: 'Player 1', time: '12:43 PM', text: 'That spread looks a lot better from your side of the screen.' },
-  { name: 'Player 2', time: '12:46 PM', text: 'Talk to me after the fourth quarter.' },
-];
-let chirpItems;
-try {
-  const saved = JSON.parse(localStorage.getItem(chirpStorageKey) || 'null');
-  chirpItems = Array.isArray(saved) ? saved : chirpSeed;
-} catch {
-  chirpItems = chirpSeed;
+const chirpInput = $('chirp-input');
+const chirpCount = $('chirp-count');
+const chirpStatus = $('chirp-status');
+const chirpComposer = $('chirp-composer');
+const chirpPost = chirpComposer.querySelector('button[type="submit"]');
+let chirpItems = [];
+let chirpLoading = false;
+let chirpPosting = false;
+
+function setChirpStatus(message = '') {
+  chirpStatus.textContent = message;
+  chirpStatus.hidden = !message;
 }
+
 function renderChirps() {
   const list = $('chirp-messages');
+  if (!chirpItems.length) {
+    const empty = document.createElement('li');
+    empty.className = 'chirp-empty';
+    empty.textContent = 'It’s quiet in here. You can start the thread.';
+    list.replaceChildren(empty);
+    return;
+  }
   list.replaceChildren(...chirpItems.map(item => {
     const row = document.createElement('li');
     row.className = 'chirp-message';
@@ -2071,7 +2080,10 @@ function renderChirps() {
     const author = document.createElement('strong');
     author.textContent = item.name;
     const time = document.createElement('time');
-    time.textContent = item.time;
+    const createdAt = new Date(item.createdAt);
+    time.dateTime = item.createdAt;
+    time.textContent = Number.isFinite(createdAt.getTime())
+      ? createdAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     meta.append(author, time);
     const message = document.createElement('p');
     message.textContent = item.text;
@@ -2079,31 +2091,64 @@ function renderChirps() {
     return row;
   }));
 }
-renderChirps();
-const chirpInput = $('chirp-input');
-const chirpCount = $('chirp-count');
+
+async function loadChirps() {
+  if (chirpLoading || !player) return;
+  chirpLoading = true;
+  chirpPost.disabled = true;
+  setChirpStatus('Loading comments…');
+  try {
+    const result = await readResponse(await fetch('/api/comments', { cache: 'no-store' }));
+    chirpItems = Array.isArray(result.comments) ? result.comments : [];
+    renderChirps();
+    setChirpStatus();
+  } catch (error) {
+    setChirpStatus(error.status === 401
+      ? 'Your sign-in expired. Refresh Fripp and try again.'
+      : 'Couldn’t load comments. Close and reopen the thread to try again.');
+  } finally {
+    chirpLoading = false;
+    chirpPost.disabled = chirpPosting;
+  }
+}
+
 chirpInput.addEventListener('input', () => {
   chirpCount.textContent = chirpInput.value.length + ' / 200';
 });
-chirpTrigger.addEventListener('click', chirpOpen);
-$('chirp-composer').addEventListener('submit', event => {
+chirpTrigger.addEventListener('click', () => {
+  chirpOpen();
+  void loadChirps();
+});
+chirpComposer.addEventListener('submit', async event => {
   event.preventDefault();
   const text = chirpInput.value.trim();
-  if (!text) return;
-  const now = new Date();
-  chirpItems.push({
-    name: player || 'You',
-    time: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-    text,
-  });
-  try { localStorage.setItem(chirpStorageKey, JSON.stringify(chirpItems)); } catch {}
-  renderChirps();
-  chirpInput.value = '';
-  chirpCount.textContent = '0 / 200';
-  $('chirp-messages').scrollTop = $('chirp-messages').scrollHeight;
-  chirpInput.focus();
+  if (!text || chirpLoading || chirpPosting) return;
+  chirpPosting = true;
+  chirpPost.disabled = true;
+  setChirpStatus('Posting…');
+  try {
+    const result = await readResponse(await fetch('/api/comments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    }));
+    if (!result.comment) throw new Error('Comment was not saved.');
+    chirpItems.push(result.comment);
+    renderChirps();
+    chirpInput.value = '';
+    chirpCount.textContent = '0 / 200';
+    setChirpStatus();
+    $('chirp-messages').scrollTop = $('chirp-messages').scrollHeight;
+    chirpInput.focus();
+  } catch (error) {
+    setChirpStatus(error.status === 401
+      ? 'Your sign-in expired. Refresh Fripp and try again.'
+      : 'Couldn’t post that comment. Please try again.');
+  } finally {
+    chirpPosting = false;
+    chirpPost.disabled = chirpLoading;
+  }
 });
-
 
 function scheduleWelcomeGuide() {
   if (!welcomeGuidePlayer || welcomeGuidePlayer !== player || welcomeGuideTimer !== undefined || document.hidden) return;

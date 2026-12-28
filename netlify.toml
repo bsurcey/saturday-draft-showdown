@@ -13,6 +13,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/comments"
+  to = "/.netlify/functions/comments"
+  status = 200
+
+[[redirects]]
   from = "/api/player"
   to = "/.netlify/functions/player"
   status = 200

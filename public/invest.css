@@ -1192,13 +1192,18 @@
   color: var(--muted);
   font-size: .875rem;
 }
-.invest-view .chirp-preview-note {
+.invest-view .chirp-status {
   flex: 0 0 auto;
   margin: 0;
-  padding: 9px 20px;
-  border-bottom: 1px solid var(--surface-border);
+  padding: 8px 20px 0;
   color: var(--muted);
-  font-size: .78rem;
+  font-size: .8rem;
+}
+.invest-view .chirp-empty {
+  margin: auto 0;
+  padding: 20px 10px;
+  color: var(--muted);
+  text-align: center;
 }
 .invest-view .chirp-messages {
   flex: 1 1 auto;
@@ -1278,8 +1283,8 @@
     max-height: calc(100dvh - 20px);
   }
   .invest-view .chirp-messages { padding-inline: 14px; }
+  .invest-view .chirp-status { padding-inline: 14px; }
   .invest-view .chirp-composer { padding-inline: 14px; }
-  .invest-view .chirp-preview-note { padding-inline: 14px; }
 }
 
 .invest-view .chirp-dialog :focus-visible {
