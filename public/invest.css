@@ -1156,8 +1156,8 @@
 }
 .invest-view .chirp-trigger {
   position: absolute;
-  top: -9px;
-  right: -6px;
+  top: -7px;
+  right: -7px;
   display: grid;
   place-items: center;
   width: 44px;
