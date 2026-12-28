@@ -358,6 +358,9 @@ function renderBalances(activePlayers) {
 
 let historyChartSeries;
 let balanceHistorySeries;
+let historyChartOwner;
+let historyChartPlot;
+let selectedHistoryPoint;
 
 function updateHistoryChart(chart, activityDays, bets, name, today) {
   const groups = new Map();
@@ -372,6 +375,11 @@ function updateHistoryChart(chart, activityDays, bets, name, today) {
     .filter(day => day >= firstDay && (day < today || (day === today && groups.has(today))))
     .sort();
   chart.hidden = settledGames.size < 3 || settledDays.length < 3 || !dates.length;
+  if (chart === historyChart && (chart.hidden || historyChartOwner !== name)) {
+    selectedHistoryPoint = undefined;
+    historyChartPlot = undefined;
+    historyChartOwner = name;
+  }
   if (chart.hidden) {
     if (chart === balanceHistoryChart) {
       balanceHistorySeries = undefined;
@@ -512,11 +520,13 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
   let previousX = left;
   let previousBalance = 0;
   let previousPath;
-  chartDays.forEach(({ balances }, dayIndex) => {
+  const points = historyChartLabels ? [{ key: openingDay + ':opening', day: openingDay, balance: 0, x: left, y: zero }] : null;
+  chartDays.forEach(({ day, balances }, dayIndex) => {
     const dayStart = dayX(dayIndex - 1);
     const dayWidth = dayX(dayIndex) - dayStart;
     balances.forEach((balance, gameIndex) => {
       const x = dayStart + (gameIndex + 1) / balances.length * dayWidth;
+      points?.push({ key: day + ':' + gameIndex, day, balance, x, y: y(balance) });
       const path = balance === 0 && previousBalance === 0 ? zeroLine : line;
       if (path !== previousPath) path.moveTo(previousX, y(previousBalance));
       path.lineTo(x, y(balance));
@@ -569,6 +579,10 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
       context.textAlign = align;
       context.fillText(label, x, height - 22);
     }
+    historyChartPlot = { points, left, right, top, bottom };
+    const selected = points.find(point => point.key === selectedHistoryPoint);
+    if (selected) drawHistoryPoint(context, colors, selected, width, height);
+    else selectedHistoryPoint = undefined;
     return;
   }
   let labelStep = Math.min(intervals, Math.max(1, Math.ceil(64 / spacing)));
@@ -580,6 +594,87 @@ function drawHistoryChart(chart, series, { flushEdges = false } = {}) {
     context.fillText(labels[index], dayX(index - 1), height - (flushEdges ? 3 : 8));
   }
 }
+
+// Inspect actual plotted points, not interpolated values or calendar grid divisions.
+function drawHistoryPoint(context, colors, point, width, height) {
+  const { x, y, day, balance } = point;
+  const color = balance > 0 ? '#ccff00' : balance < 0 ? '#ff514b' : colors.getPropertyValue('--muted').trim();
+  const surface = colors.getPropertyValue('--white').trim();
+  const date = formatDay(day);
+  const amount = signedMoney(balance);
+  const font = colors.getPropertyValue('--font-sans').trim();
+  const amountSize = colors.getPropertyValue('--leaderboard-row-font-size').trim() || '.875rem';
+  const dateFont = '400 11px ' + font;
+  const amountFont = '500 ' + amountSize + ' ' + font;
+  context.save();
+  context.font = dateFont;
+  const dateWidth = context.measureText(date).width;
+  context.font = amountFont;
+  const amountWidth = context.measureText(amount).width;
+  const pad = 9;
+  const gap = 9;
+  const boxWidth = Math.ceil(Math.max(dateWidth, amountWidth)) + pad * 2;
+  const boxHeight = 43;
+  const boxX = Math.max(4, Math.min(width - boxWidth - 4,
+    x + gap + boxWidth <= width - 4 ? x + gap : x - gap - boxWidth));
+  const boxY = Math.max(4, Math.min(height - boxHeight - 32, y - boxHeight / 2));
+  const radius = parseFloat(colors.getPropertyValue('--control-radius')) || 4;
+  context.beginPath();
+  context.roundRect(boxX, boxY, boxWidth, boxHeight, radius);
+  context.fillStyle = colors.getPropertyValue('--menu-surface').trim() || surface;
+  context.fill();
+  context.strokeStyle = colors.getPropertyValue('--surface-border').trim() || colors.getPropertyValue('--border').trim();
+  context.lineWidth = 1;
+  context.stroke();
+  context.textAlign = 'left';
+  context.textBaseline = 'middle';
+  context.font = dateFont;
+  context.fillStyle = colors.getPropertyValue('--muted').trim();
+  context.fillText(date, boxX + pad, boxY + 12);
+  context.font = amountFont;
+  context.fillStyle = color;
+  context.fillText(amount, boxX + pad, boxY + 30);
+  context.beginPath();
+  context.arc(x, y, 3.5, 0, Math.PI * 2);
+  context.fillStyle = color;
+  context.fill();
+  context.strokeStyle = surface;
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.restore();
+}
+
+function selectHistoryPoint(key) {
+  if (key === selectedHistoryPoint) return;
+  selectedHistoryPoint = key;
+  drawHistoryChart(historyChart, historyChartSeries);
+}
+
+function inspectHistoryPoint(event) {
+  if (historyChart.hidden || !historyChartPlot) return;
+  const { points, left, right, top, bottom } = historyChartPlot;
+  const bounds = historyChart.getBoundingClientRect();
+  const x = event.clientX - bounds.left;
+  const y = event.clientY - bounds.top;
+  if (x < left - 8 || x > right + 8 || y < top - 8 || y > bottom + 8) {
+    selectHistoryPoint(undefined);
+    return;
+  }
+  const closest = points.reduce((best, point) =>
+    Math.abs(point.x - x) < Math.abs(best.x - x) ? point : best);
+  selectHistoryPoint(closest.key);
+}
+
+historyChart.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse') inspectHistoryPoint(event);
+});
+historyChart.addEventListener('pointerleave', event => {
+  if (event.pointerType === 'mouse') selectHistoryPoint(undefined);
+});
+historyChart.addEventListener('click', inspectHistoryPoint);
+document.addEventListener('pointerdown', event => {
+  if (event.target !== historyChart) selectHistoryPoint(undefined);
+}, { capture: true });
 
 function fitBalanceAmount(amount) {
   const value = amount.parentElement;
