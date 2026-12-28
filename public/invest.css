@@ -1156,8 +1156,8 @@
 }
 .invest-view .chirp-trigger {
   position: absolute;
-  inset: 50% 0 auto auto;
-  transform: translateY(-50%);
+  top: -9px;
+  right: -6px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -1165,15 +1165,15 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: var(--muted);
+  color: var(--bright);
   background: transparent;
   cursor: pointer;
 }
-.invest-view .chirp-trigger:hover { color: var(--ink); }
+.invest-view .chirp-trigger:hover { color: var(--bright); }
 .invest-view .chirp-trigger svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 36px;
+  height: 36px;
 }
 .invest-view .chirp-trigger:focus,
 .invest-view .chirp-trigger:focus-visible {
