@@ -237,24 +237,6 @@
       </div>
     </div>
   </dialog>
-  <dialog class="guide-dialog chirp-dialog" id="chirp-dialog" aria-labelledby="chirp-title">
-    <div class="guide-heading chirp-heading">
-      <div>
-        <h2 id="chirp-title" tabindex="-1" autofocus>The Sandbar</h2>
-      </div>
-      <form method="dialog"><button class="guide-close" type="submit" aria-label="Close group comments">×</button></form>
-    </div>
-    <p class="chirp-status" id="chirp-status" role="status" aria-live="polite" hidden></p>
-    <ol class="chirp-messages" id="chirp-messages" aria-live="polite"></ol>
-    <form class="chirp-composer" id="chirp-composer">
-      <label for="chirp-input">Add a comment</label>
-      <textarea id="chirp-input" maxlength="200" rows="2" placeholder="Say something to the group…" required></textarea>
-      <div class="chirp-composer-bottom">
-        <span id="chirp-count">0 / 200</span>
-        <button class="primary chirp-post" type="submit">Post</button>
-      </div>
-    </form>
-  </dialog>
   <dialog class="guide-dialog" id="guide-dialog" aria-labelledby="guide-title">
     <div class="guide-heading">
       <h2 id="guide-title" tabindex="-1" autofocus>How to play</h2>
@@ -383,10 +365,6 @@
     <section class="statement-summary" id="statement-summary" aria-labelledby="statement-title" tabindex="-1" hidden>
       <div class="statement-totals">
         <h1 id="statement-title">Your balance
-          <button class="chirp-trigger" id="chirp-trigger" type="button" aria-label="Open group comments" aria-haspopup="dialog" aria-controls="chirp-dialog">
-            <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4zM20 4v13.17L18.83 16H4V4zM6 12h12v2H6zm0-3h12v2H6zm0-3h12v2H6z"/></svg>
-            
-          </button>
           <span class="balance-chart-anchor balance-chart-top" aria-hidden="true"></span>
         </h1>
         <p class="statement-value" id="statement-settled"><span id="statement-settled-amount">…</span><span class="balance-chart-anchor" aria-hidden="true"></span></p>
