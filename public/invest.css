@@ -1163,7 +1163,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
+  border: 1.5px solid var(--bright);
   border-radius: 50%;
   color: var(--muted);
   background: transparent;
@@ -1171,6 +1171,10 @@
 }
 .invest-view .chirp-trigger:hover { color: var(--ink); }
 .invest-view .chirp-trigger svg { display: block; }
+.invest-view .chirp-trigger:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: 3px;
+}
 .invest-view .chirp-dialog {
   width: min(460px, calc(100% - 28px));
   height: min(660px, calc(100vh - 28px));
@@ -1271,4 +1275,24 @@
   .invest-view .chirp-messages { padding-inline: 14px; }
   .invest-view .chirp-composer { padding-inline: 14px; }
   .invest-view .chirp-preview-note { padding-inline: 14px; }
+}
+
+.invest-view .chirp-dialog :focus-visible {
+  outline-color: #aab3b4;
+}
+.invest-view .chirp-dialog textarea {
+  caret-color: var(--ink);
+}
+.invest-view .chirp-dialog textarea::selection {
+  background: #536062;
+  color: var(--ink);
+}
+.invest-view .chirp-dialog .chirp-post {
+  background: var(--team-surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.invest-view .chirp-dialog .chirp-post:hover {
+  background: var(--control-active);
+  border-color: var(--border);
 }
