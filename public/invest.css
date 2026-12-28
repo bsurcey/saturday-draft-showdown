@@ -1170,10 +1170,15 @@
   cursor: pointer;
 }
 .invest-view .chirp-trigger:hover { color: var(--ink); }
-.invest-view .chirp-trigger svg { display: block; }
+.invest-view .chirp-trigger svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.invest-view .chirp-trigger:focus,
 .invest-view .chirp-trigger:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: none;
 }
 .invest-view .chirp-dialog {
   width: min(460px, calc(100% - 28px));
@@ -1297,12 +1302,15 @@
   border-color: var(--border);
 }
 
-/* Use neutral keyboard focus rings across the green-charcoal view. */
-.invest-view .player-pin-fields input:focus-visible,
-.invest-view .profile-switch:focus-visible,
-.invest-view .history-load-more:focus-visible {
-  outline-color: var(--muted);
+/* Keep touch and keyboard focus from adding decorative rings to this preview. */
+.invest-view .player-pin-fields input:focus,
+.invest-view .chirp-trigger:focus,
+.invest-view .chirp-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
+.invest-view .profile-switch:focus-visible,
+.invest-view .history-load-more:focus-visible,
 .invest-view .header-icon:focus-visible::before {
   outline-color: var(--muted);
 }
