@@ -2050,7 +2050,6 @@ const chirpTrigger = $('chirp-trigger');
 const chirpDialog = $('chirp-dialog');
 const chirpOpen = bindAnchoredGuide(chirpDialog, chirpTrigger);
 const chirpStorageKey = 'fripp-offshore-chirp-preview-v1';
-const chirpReadKey = 'fripp-offshore-chirp-preview-read-v1';
 const chirpSeed = [
   { name: 'Player 1', time: '12:43 PM', text: 'That spread looks a lot better from your side of the screen.' },
   { name: 'Player 2', time: '12:46 PM', text: 'Talk to me after the fourth quarter.' },
@@ -2080,27 +2079,13 @@ function renderChirps() {
     return row;
   }));
 }
-function markChirpsRead() {
-  chirpTrigger.classList.remove('has-unread');
-  chirpTrigger.setAttribute('aria-label', 'Open group comments');
-  try { localStorage.setItem(chirpReadKey, '1'); } catch {}
-}
-let chirpsUnread = false;
-try { chirpsUnread = localStorage.getItem(chirpReadKey) !== '1'; } catch {}
-if (chirpsUnread) {
-  chirpTrigger.classList.add('has-unread');
-  chirpTrigger.setAttribute('aria-label', 'Open group comments, new comments');
-}
 renderChirps();
 const chirpInput = $('chirp-input');
 const chirpCount = $('chirp-count');
 chirpInput.addEventListener('input', () => {
   chirpCount.textContent = chirpInput.value.length + ' / 200';
 });
-chirpTrigger.addEventListener('click', () => {
-  markChirpsRead();
-  chirpOpen();
-});
+chirpTrigger.addEventListener('click', chirpOpen);
 $('chirp-composer').addEventListener('submit', event => {
   event.preventDefault();
   const text = chirpInput.value.trim();
