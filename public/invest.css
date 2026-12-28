@@ -1171,35 +1171,6 @@
 }
 .invest-view .chirp-trigger:hover { color: var(--ink); }
 .invest-view .chirp-trigger svg { display: block; }
-.invest-view .chirp-unread-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bright);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--bright) 58%, transparent);
-  opacity: 0;
-  transform: scale(.7);
-  transition: opacity 160ms ease, transform 160ms ease;
-}
-.invest-view .chirp-trigger.has-unread .chirp-unread-dot {
-  opacity: 1;
-  transform: scale(1);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .invest-view .chirp-trigger.has-unread {
-    animation: chirp-nudge 820ms ease-in-out 2;
-  }
-  @keyframes chirp-nudge {
-    0%, 100% { transform: translateY(-50%) rotate(0); color: var(--muted); }
-    18% { transform: translateY(-50%) rotate(-7deg); color: var(--bright); }
-    36% { transform: translateY(-50%) rotate(6deg); color: var(--bright); }
-    54% { transform: translateY(-50%) rotate(-4deg); color: var(--bright); }
-    72% { transform: translateY(-50%) rotate(2deg); color: var(--bright); }
-  }
-}
 .invest-view .chirp-dialog {
   width: min(460px, calc(100% - 28px));
   height: min(660px, calc(100vh - 28px));
