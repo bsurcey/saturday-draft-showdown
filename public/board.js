@@ -2046,6 +2046,80 @@ function bindAnchoredGuide(dialog, trigger) {
 const showGuideWithMotion = bindAnchoredGuide(guideDialog, guideLink);
 setAlertsDialogOpener(bindAnchoredGuide($('alerts-dialog'), $('alerts-bell')));
 
+const chirpTrigger = $('chirp-trigger');
+const chirpDialog = $('chirp-dialog');
+const chirpOpen = bindAnchoredGuide(chirpDialog, chirpTrigger);
+const chirpStorageKey = 'fripp-offshore-chirp-preview-v1';
+const chirpReadKey = 'fripp-offshore-chirp-preview-read-v1';
+const chirpSeed = [
+  { name: 'Player 1', time: '12:43 PM', text: 'That spread looks a lot better from your side of the screen.' },
+  { name: 'Player 2', time: '12:46 PM', text: 'Talk to me after the fourth quarter.' },
+];
+let chirpItems;
+try {
+  const saved = JSON.parse(localStorage.getItem(chirpStorageKey) || 'null');
+  chirpItems = Array.isArray(saved) ? saved : chirpSeed;
+} catch {
+  chirpItems = chirpSeed;
+}
+function renderChirps() {
+  const list = $('chirp-messages');
+  list.replaceChildren(...chirpItems.map(item => {
+    const row = document.createElement('li');
+    row.className = 'chirp-message';
+    const meta = document.createElement('div');
+    meta.className = 'chirp-message-meta';
+    const author = document.createElement('strong');
+    author.textContent = item.name;
+    const time = document.createElement('time');
+    time.textContent = item.time;
+    meta.append(author, time);
+    const message = document.createElement('p');
+    message.textContent = item.text;
+    row.append(meta, message);
+    return row;
+  }));
+}
+function markChirpsRead() {
+  chirpTrigger.classList.remove('has-unread');
+  chirpTrigger.setAttribute('aria-label', 'Open group comments');
+  try { localStorage.setItem(chirpReadKey, '1'); } catch {}
+}
+let chirpsUnread = false;
+try { chirpsUnread = localStorage.getItem(chirpReadKey) !== '1'; } catch {}
+if (chirpsUnread) {
+  chirpTrigger.classList.add('has-unread');
+  chirpTrigger.setAttribute('aria-label', 'Open group comments, new comments');
+}
+renderChirps();
+const chirpInput = $('chirp-input');
+const chirpCount = $('chirp-count');
+chirpInput.addEventListener('input', () => {
+  chirpCount.textContent = chirpInput.value.length + ' / 200';
+});
+chirpTrigger.addEventListener('click', () => {
+  markChirpsRead();
+  chirpOpen();
+});
+$('chirp-composer').addEventListener('submit', event => {
+  event.preventDefault();
+  const text = chirpInput.value.trim();
+  if (!text) return;
+  const now = new Date();
+  chirpItems.push({
+    name: player || 'You',
+    time: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    text,
+  });
+  try { localStorage.setItem(chirpStorageKey, JSON.stringify(chirpItems)); } catch {}
+  renderChirps();
+  chirpInput.value = '';
+  chirpCount.textContent = '0 / 200';
+  $('chirp-messages').scrollTop = $('chirp-messages').scrollHeight;
+  chirpInput.focus();
+});
+
+
 function scheduleWelcomeGuide() {
   if (!welcomeGuidePlayer || welcomeGuidePlayer !== player || welcomeGuideTimer !== undefined || document.hidden) return;
   welcomeGuideTimer = setTimeout(() => {
