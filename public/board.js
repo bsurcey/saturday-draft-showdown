@@ -622,7 +622,15 @@ function drawHistoryPoint(context, colors, point, width, height) {
   context.beginPath();
   context.roundRect(boxX, boxY, boxWidth, boxHeight, radius);
   context.fillStyle = colors.getPropertyValue('--menu-surface').trim() || surface;
+  // Canvas shadows use backing-store pixels, so scale them with the chart.
+  const shadowScale = context.getTransform().a;
+  context.shadowColor = 'rgba(0, 0, 0, .4)';
+  context.shadowBlur = 8 * shadowScale;
+  context.shadowOffsetY = 3 * shadowScale;
   context.fill();
+  context.shadowColor = 'transparent';
+  context.shadowBlur = 0;
+  context.shadowOffsetY = 0;
   context.strokeStyle = colors.getPropertyValue('--surface-border').trim() || colors.getPropertyValue('--border').trim();
   context.lineWidth = 1;
   context.stroke();
