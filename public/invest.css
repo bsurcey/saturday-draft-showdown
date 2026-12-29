@@ -562,7 +562,7 @@
 }
 .invest-view .team {
   /* Match the normal two-line team row; longer names may still wrap. */
-  min-height: 45px;
+  min-height: 48px;
   grid-template-columns: 25px minmax(0, 1fr) 3ch minmax(38px, auto);
   background: var(--team-surface);
   border-color: var(--surface-border);
