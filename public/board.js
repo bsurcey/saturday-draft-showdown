@@ -1156,17 +1156,24 @@ function refreshGameLayout() {
   const columns = threeColumnLayout.matches ? 3 : multiColumnLayout.matches ? 2 : 1;
   const gamesRoot = $('games');
   const groups = [...gamesRoot.querySelectorAll(':scope > .game-group')];
-  const byType = type => groups.find(group => group.dataset.gameGroup === type);
-  const liveGroup = byType('live');
-  const upcomingGroup = byType('upcoming');
-  const completedGroup = byType('completed');
-  const liveCount = liveGroup?.querySelectorAll('.game').length ?? 0;
-  const upcomingCount = upcomingGroup?.querySelectorAll('.game').length ?? 0;
-  const completedCount = completedGroup?.querySelectorAll('.game').length ?? 0;
-  // When Upcoming is empty, Completed can occupy the same compact slots.
-  const nextGroup = upcomingCount ? upcomingGroup : completedGroup;
-  const nextCount = upcomingCount || completedCount;
-  const compact = columns > 1 && liveCount === 1 && nextCount > 0 && nextCount < columns;
+  // Pack consecutive status groups only when the whole next group fits.
+  // Larger groups retain a full-width row; never split or reorder a section.
+  const rows = [];
+  let row = [];
+  let used = 0;
+  for (const group of groups) {
+    const count = group.querySelectorAll('.game').length;
+    const span = Math.min(count, columns);
+    if (used + span > columns) {
+      rows.push(row);
+      row = [];
+      used = 0;
+    }
+    row.push({ group, span });
+    used += span;
+  }
+  if (row.length) rows.push(row);
+  const compact = columns > 1 && rows.some(row => row.length > 1);
 
   gamesRoot.classList.toggle('compact-live-upcoming', compact);
   if (compact) gamesRoot.style.setProperty('--compact-columns', columns);
@@ -1177,13 +1184,15 @@ function refreshGameLayout() {
     group.style.removeProperty('--compact-span');
   }
   if (compact) {
-    liveGroup.classList.add('game-group--compact-single');
-    // The existing spanning-grid class works for either group.
-    nextGroup.classList.add('game-group--compact-upcoming');
-    nextGroup.style.setProperty('--compact-span', nextCount);
-    if (upcomingCount && completedCount === 1) completedGroup.classList.add('game-group--compact-single');
-    if (upcomingCount && completedCount > 1 && completedCount > columns - 1 - upcomingCount) {
-      completedGroup.classList.add('game-group--compact-own-row');
+    for (const row of rows) {
+      for (const { group, span } of row) {
+        if (row.length === 1) {
+          group.classList.add('game-group--compact-own-row');
+        } else {
+          group.classList.add('game-group--compact-upcoming');
+          group.style.setProperty('--compact-span', span);
+        }
+      }
     }
   }
 
