@@ -48,33 +48,57 @@ test('stale quote or unavailable spread fails without modifying existing pick', 
   assert.throws(() => save(legacy, 'B', 'away', null, -3), { status: 409 });
   assert.deepEqual(legacy, before);
 });
-test('matched picks may clear or switch, but original spread and timestamp stay fixed', () => {
+test('switching to the same side releases the spread, preserves selections and reprices to market', () => {
   const first = save(legacy, 'B', 'away', -4);
   const switched = save(first, 'B', 'home', -5, -4);
   assert.deepEqual(switched.picks, { A: 'home', B: 'home' });
+  assert.equal(switched.line, -5);
+  assert.equal(switched.lockedAt, null);
+  assert.equal(switched.matchedLock, false);
+  assert.equal(hasRetainedLock(switched), false);
+  assert.equal(unmatchedSpread(switched, game, now), true);
+  const cleared = save(switched, 'A', null, -6);
+  assert.deepEqual(cleared.picks, { B: 'home' });
+  assert.equal(cleared.line, -6);
+});
+test('last opposing player clearing releases the line, and rematching locks the new quote', () => {
+  const first = save(legacy, 'B', 'away', -4);
+  const one = save(first, 'A', null, -6);
+  assert.deepEqual(one.picks, { B: 'away' });
+  assert.equal(one.pickTimes.B, first.pickTimes.B);
+  assert.equal(one.line, -6);
+  assert.equal(one.lockedAt, null);
+  assert.equal(hasRetainedLock(one), false);
+  assert.equal(unmatchedSpread(one, game, now), true);
+  assert.throws(() => save(one, 'C', 'home', -7, -4), {status:409});
+  const rematched = save(one, 'C', 'home', -7, -7, now+100);
+  assert.deepEqual(rematched.picks, { B: 'away', C: 'home' });
+  assert.equal(rematched.line, -7);
+  assert.equal(rematched.lockedAt, new Date(now+100).toISOString());
+  assert.equal(rematched.matchedLock, true);
+  assert.equal(save(one, 'B', null, -6), null);
+});
+test('remaining opposing picks preserve the original lock when someone clears or switches', () => {
+  const first = save(legacy, 'B', 'away', -4);
+  const three = save(first, 'C', 'home', -6, -4);
+  const cleared = save(three, 'A', null, -7);
+  assert.deepEqual(cleared.picks, { B: 'away', C: 'home' });
+  assert.equal(cleared.line, -4);
+  assert.equal(cleared.lockedAt, first.lockedAt);
+  const switched = save(three, 'A', 'away', -7, -4);
   assert.equal(switched.line, -4);
   assert.equal(switched.lockedAt, first.lockedAt);
   assert.equal(hasRetainedLock(switched), true);
-  assert.equal(isMatched(switched.picks), false);
-  assert.equal(unmatchedSpread(switched, game, now), false);
-  const cleared = save(switched, 'A', null, -5);
-  assert.deepEqual(cleared.picks, { B: 'home' });
-  assert.equal(cleared.line, -4);
 });
-test('after everyone clears, the old lock is released and rematching uses the latest market', () => {
-  const first = save(legacy, 'B', 'away', -4);
-  const one = save(first, 'A', null, -6);
-  assert.equal(one.line, -4);
-  assert.equal(one.lockedAt, first.lockedAt);
-  assert.equal(hasRetainedLock(one), true);
-  const empty = save(one, 'B', null, -6);
-  assert.equal(empty, null);
-  assert.throws(() => save(empty, 'C', 'home', -6, -4), {status:409});
-  const joined = save(empty, 'C', 'home', -6);
-  assert.equal(joined.lockedAt, null);
-  assert.equal(joined.matchedLock, false);
-  const rematched = save(joined, 'A', 'away', -7, -7, now+100);
-  assert.deepEqual(rematched.picks, { C: 'home', A: 'away' });
+test('old same-side retained locks are read as unlocked before start, never after start', () => {
+  const old = { ...legacy, matchedLock: true, picks: { A: 'home', B: 'home' } };
+  const before = structuredClone(old);
+  assert.equal(unmatchedSpread(old, game, now), true);
+  assert.deepEqual(old, before);
+  assert.equal(unmatchedSpread(old, {...game, state:'live'}, now), false);
+  assert.equal(unmatchedSpread(old, game, Date.parse(game.start)), false);
+  assert.equal(unmatchedSpread({...old, final:game}, game, now), false);
+  const rematched = save(old, 'C', 'away', -7, -7, now+100);
   assert.equal(rematched.line, -7);
   assert.equal(rematched.lockedAt, new Date(now+100).toISOString());
 });
@@ -107,26 +131,29 @@ test('existing matched Sunday wager from prior deployment retains exact spread a
   assert.equal(save(prior, 'A', 'home', -4), prior);
   const one = save(prior, 'A', null, -4);
   assert.deepEqual(one.picks, { B: 'away' });
-  assert.equal(one.matchedLock, true);
-  assert.equal(one.line, -3);
+  assert.equal(one.matchedLock, false);
+  assert.equal(one.line, -4);
   const empty = save(one, 'B', null, -6);
   assert.equal(empty, null);
 });
-test('compare-and-swap retry preserves a concurrent first match when a pick is cleared', () => {
+test('compare-and-swap retry releases a concurrent match when its last opponent clears', () => {
   const matched = save(legacy, 'B', 'away', -4);
   assert.equal(save(legacy, 'A', null, -4), null);
   const retried = save(matched, 'A', null, -5);
   assert.deepEqual(retried.picks, { B: 'away' });
-  assert.equal(retried.line, -4);
-  assert.equal(retried.matchedLock, true);
+  assert.equal(retried.line, -5);
+  assert.equal(retried.matchedLock, false);
 });
-test('retained lock accepts the saved quote with an unavailable market, but last clear releases it', () => {
+test('missing market does not prevent a clear; remaining unmatched picks cannot match a stale quote', () => {
   const matched = save(legacy, 'B', 'away', -4);
-  const one = save(matched, 'A', null, null);
-  const joined = save(one, 'C', 'away', null, -4);
-  assert.equal(joined.line, -4);
-  assert.equal(joined.lockedAt, matched.lockedAt);
-  const empty = save(save(joined, 'B', null, null), 'C', null, null);
+  const three = save(matched, 'C', 'away', null, -4);
+  assert.equal(three.line, -4);
+  assert.equal(three.lockedAt, matched.lockedAt);
+  const one = save(three, 'A', null, null);
+  assert.equal(one.lockedAt, null);
+  assert.equal(one.matchedLock, false);
+  assert.equal(unmatchedSpread(one, game, now), true);
+  assert.throws(() => save(one, 'D', 'home', null, -4), {status:409});
+  const empty = save(save(one, 'B', null, null), 'C', null, null);
   assert.equal(empty, null);
-  assert.throws(() => save(empty, 'A', 'home', null, -4), {status:409});
 });

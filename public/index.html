@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=251"></script>
+  <script type="module" src="/board.js?v=252"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -200,7 +200,7 @@
         <li>If you pick a team and nobody takes the other side, your spread will continue to move with the market.</li>
         <li>As soon as two players pick opposite sides, the spread locks for everyone.</li>
         <li>You can still change sides, clear your pick or make a new pick before the game starts.</li>
-        <li>Once a spread is locked, it stays locked unless everyone clears their picks. At that point it reverts to market value.</li>
+        <li>The spread stays locked while both sides have picks. If either side clears out, it returns to the current market.</li>
       </ul>
       <p class="notice-effective">These new rules apply to games on Sunday, Dec 27 and beyond.</p>
       <p class="notice-contact">Questions? <a href="sms:+16128899979">Text me.</a></p>
@@ -294,7 +294,7 @@
       <dt>Make a pick</dt>
       <dd>Tap a team to pick it against the spread. You can switch sides or clear your pick before the game starts.</dd>
       <dt>Line locked</dt>
-      <dd>The spread locks when players first pick opposite sides. If everyone clears their picks, it returns to the current market. Tap “Line locked” to see how the line has moved.</dd>
+      <dd>The spread locks when players pick opposite sides. If only one side or neither side has picks, it returns to the current market. Tap “Line locked” to see how the line has moved.</dd>
       <dt>Who you’re betting against</dt>
       <dd>You have a $20 bet with each player who picks the other side.</dd>
     </dl>
@@ -512,7 +512,7 @@
           </details>
           <details>
             <summary>Can I change or clear a pick?</summary>
-            <p>Before the game starts, tap the opposite side to switch or use <strong>Clear pick</strong> to remove your selection. For games from Dec 27, switching or clearing picks after the first match does not change the locked spread. All picks close at game start.</p>
+            <p>Before the game starts, tap the opposite side to switch or use <strong>Clear pick</strong> to remove your selection. For games from Dec 27, the spread stays locked only while both sides have picks. If either side clears out, remaining picks follow the current market. All picks close at game start.</p>
           </details>
           <details>
             <summary>Why can’t I pick a side?</summary>
@@ -532,7 +532,7 @@
           </details>
           <details>
             <summary>What does “Line locked” mean?</summary>
-            <p>For games from Dec 27, <strong>Current line</strong> means the spread can still move, even if players have picked the same side. The first opposing picks lock the spread for everyone as long as at least one pick remains. You can still change or clear your picks before the game starts. The locked spread stays the same until everyone clears their picks, then it returns to the current market. Games on Dec 26 and earlier retain the original first-pick lock. Tap the line label to compare the opening and current spreads.</p>
+            <p>For games from Dec 27, <strong>Current line</strong> means the spread can still move, even if players have picked the same side. Opposing picks lock the spread for everyone while both sides have picks. You can still change or clear your picks before the game starts. If either side no longer has picks, the spread returns to the current market and remaining selections stay in place. The next opposing pick locks the latest market spread. Games on Dec 26 and earlier retain the original first-pick lock. Tap the line label to compare the opening and current spreads.</p>
           </details>
           <details>
             <summary>How do I see where the line moved?</summary>

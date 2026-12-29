@@ -2199,7 +2199,7 @@ function updateLineMovement(gameId) {
   $('line-movement-note').hidden = !pick;
   $('line-movement-note-text').textContent = pick ? game.matchLockRule && !isLocked
     ? 'Your pick follows the current line until someone takes the other side.' : game.matchLockRule
-      ? 'This game stays locked at ' + locked + ' until everyone clears their picks.' : 'Your pick still uses ' + locked + '.' : '';
+      ? 'This game stays locked at ' + locked + ' while both sides have picks.' : 'Your pick still uses ' + locked + '.' : '';
   return true;
 }
 

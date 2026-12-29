@@ -8,12 +8,10 @@ export function isMatched(picks) {
   return sides.includes('home') && sides.includes('away');
 }
 
-// Retain the matched spread as long as any picks remain. Old lock-only entries
-// from the permanent-lock rollout are interpreted as unlocked without rewriting data.
-// Legacy solo entries may have lockedAt but never created an opposing wager.
+// A spread is retained only while actual opposing selections remain.
+// Old matchedLock markers on unmatched entries no longer reserve a quote.
 export function hasRetainedLock(entry) {
-  return !!entry && Object.keys(entry.picks ?? {}).length > 0
-    && (entry.matchedLock === true || isMatched(entry.picks));
+  return !!entry && isMatched(entry.picks);
 }
 
 const conflict = message => Object.assign(new Error(message), { status: 409 });
@@ -40,16 +38,17 @@ export function applyMatchLockedPick(existing, { game, week, player, side, submi
     delete picks[player];
     delete pickTimes[player];
   }
-  const matchedLock = locked || isMatched(picks);
-  // The last player clearing releases the line. The caller deletes the empty entry.
+  const matchedLock = isMatched(picks);
+  // The caller deletes an empty entry. Any remaining same-side picks follow market.
   if (!Object.keys(picks).length) return null;
 
-  const lockedAt = locked ? existing.lockedAt : matchedLock ? new Date(now).toISOString() : null;
+  const lockedAt = matchedLock ? (locked ? existing.lockedAt : new Date(now).toISOString()) : null;
+  const nextLine = matchedLock ? line : game.homeLine;
   return {
     ...(existing ?? { game, week }),
     // Keep a finite snapshot for historical solo-pick stats when the feed has no line.
-    // The board shows the current market before a match and again after all picks clear.
-    line: Number.isFinite(line) ? line : existing?.line ?? null,
+    // Unmatched picks display the current market even when a saved snapshot exists.
+    line: Number.isFinite(nextLine) ? nextLine : existing?.line ?? null,
     lockedAt,
     matchedLock,
     picks,
@@ -57,7 +56,7 @@ export function applyMatchLockedPick(existing, { game, week, player, side, submi
   };
 }
 
-// Read-only interpretation of never-matched and legacy lock-only future entries.
+// Read-only interpretation of unmatched future entries, including old retained locks.
 export function unmatchedSpread(entry, game, now) {
   return matchLockRule(game) && !entry.final && !hasRetainedLock(entry)
     && ((game.state === 'pre' && !game.timeKnown)

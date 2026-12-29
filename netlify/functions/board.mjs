@@ -227,8 +227,8 @@ async function readBoard(request, store, now) {
     if (entry.week !== week && !carriesOver) continue;
     const networks = [game.networks, feedGames.get(entry.game.id)?.networks, entry.game.networks]
       .find(list => list?.length) ?? [];
-    // Never-matched future picks and old empty lock-only entries use the current
-    // market. Existing selections still retain any previously matched spread.
+    // Future picks without opposing selections follow the current market,
+    // including entries with an old retained-lock marker. Active matches retain their line.
     const unlocked = unmatchedSpread(entry, game, now) || (!entry.final && !Object.keys(entry.picks).length
       && ((game.state === 'pre' && !game.timeKnown)
         || (['pre', 'unknown'].includes(game.state) && Date.parse(game.start) > now)));
