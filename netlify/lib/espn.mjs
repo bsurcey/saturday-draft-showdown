@@ -15,10 +15,12 @@ export const leagues = {
 const followedTeams = {
   ncaam: {
     '135': 'Minnesota',
+    '275': 'Wisconsin',
   },
   ncaaf: {
     '2579': 'South Carolina',
     '135': 'Minnesota',
+    '275': 'Wisconsin',
   },
 };
 
