@@ -667,6 +667,7 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-form-result { background: var(--team-surface,var(--paper)); border: 1px solid var(--surface-border,var(--border)); border-radius: 3px; width: 26px; text-align: center; font-size: .75rem; }
 .matchup-stat-list { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0 8px; margin: 0; font-size: .8rem; }
 .matchup-stat-list dt, .matchup-stat-list dd { padding: 5px 0; margin: 0; border-bottom: 1px solid var(--surface-border,var(--border)); }
+.matchup-stat-list > :nth-last-child(-n+2 of :not(.matchup-stat-empty)) { border-bottom-color: transparent; }
 .matchup-stat-list dt { color: var(--muted); }
 .matchup-stat-list .matchup-stat-empty { visibility: hidden; }
 .matchup-stat-list dd { text-align: right; font-variant-numeric: tabular-nums; }
