@@ -23,7 +23,7 @@ function sportMatches(league,headline,description='',link=null){
  return required.test(headline);
 }
 
-const relevant=/\b(injur\w*|questionable|doubtful|ruled out|sits? out|sit(?:ting)?|rest(?:ing)?|scratch|opt[ -]?out|transfer portal|draft|suspend\w*|availability|starter\w*|coach\w*|clinches?|clinched|eliminat\w*|playoff\w*|minutes restriction|return\w*)\b/i;
+const relevant=/\b(injur\w*|questionable|doubtful|ruled out|sits? out|sit(?:ting)?|rest(?:ing)?|scratch|opt[ -]?out|transfer portal|draft|suspend\w*|availability|starter\w*|coach\w*|clinches?|clinched|shut(?:s)? down|eliminat\w*|playoff\w*|minutes restriction|return\w*)\b/i;
 const noise=/\b(predictions?|best bets?|parlays?|picks|promo code|how to watch|live stream|uniforms?|highlights?|fantasy|betting odds|betting splits|mock draft)\b/i;
 const publishers=['apnews.com','reuters.com','espn.com','nba.com','nfl.com','cbssports.com','foxsports.com','theathletic.com','nytimes.com','usatoday.com','on3.com','247sports.com','si.com','sports.yahoo.com','uwbadgers.com','csurams.com','utahutes.com','miamihurricanes.com'];
 export function plain(value,limit=1000){
@@ -42,7 +42,8 @@ export function espnCandidates(articles,teams,now,maxAge,league){
    const matched=tags(a).filter(id=>teams.some(t=>t.id===id));
    const headline=plain(a.headline,220),description=plain(a.description,420);
    const link=url(a.links?.web?.href,['espn.com']);
-   if(!matched.length||!headline||!link||!fresh(a.published,now,maxAge)||noise.test(headline)||!relevant.test(headline+' '+description)||!sportMatches(league,headline,description,link))return [];
+   const nflVideo=league==='nfl'&&link&&new URL(link).pathname.startsWith('/video/clip')&&footballSignal.test(description)&&!basketballSignal.test(headline+' '+description)&&a.categories?.some(c=>matched.includes(String(c.teamId))&&c.type==='team'&&url(c.team?.links?.web?.teams?.href,['espn.com'])&&leaguePath.nfl.test(new URL(c.team.links.web.teams.href).pathname));
+   if(!matched.length||!headline||!link||!fresh(a.published,now,maxAge)||noise.test(headline)||!relevant.test(headline+' '+description)||(!sportMatches(league,headline,description,link)&&!nflVideo))return [];
    // Multiple teams and generic headlines are weak evidence even if ESPN tags our team.
    if(tags(a).length>4)return [];
    return [{publisher:'ESPN',url:link,headline,description,published:a.published,teamIds:matched,strength:'reported-summary'}];

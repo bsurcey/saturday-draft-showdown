@@ -115,3 +115,26 @@ test('Football uses natural sport-specific language, neutral bowls omit home or 
  assert.match(rows[1].text,/make their living on the ground.*220 rushing yards/);
  assert.match(rows[2].text,/third downs.*stay on the field.*handles the run/);
 });
+test('Major market moves report verified directional context and missing opening timing without causal certainty',async()=>{
+ const {marketEditorial}=await import('../netlify/lib/matchup-intelligence.mjs');
+ const cin={id:'4',shortName:'Cincinnati',name:'Cincinnati Bengals',mascot:'Bengals',side:'home',availability:[{name:'Example',status:'Out'}]};
+ const bal={id:'33',shortName:'Baltimore',name:'Baltimore Ravens',mascot:'Ravens',side:'away',availability:[{name:'Kyle Hamilton',position:'S',status:'Out'},{name:'Marlon Humphrey',position:'CB',status:'Out'},{name:'Chidobe Awuzie',position:'CB',status:'Out'}]};
+ const game={league:'nfl',teams:[cin,bal],market:{opening:{home:-1.5,away:1.5},current:{home:-11.5,away:11.5}}};
+ const news={articles:[{id:'news1',headline:'Ravens shut down Lamar Jackson for the season',strength:'reported-summary',teamIds:['33']}],preview:{excerpt:'The only thing remaining is for the Bengals to beat the Baltimore Ravens and clinch their first AFC North title since 2022.'}};
+ const result=marketEditorial(game,news);
+ assert.match(result.text,/10-point move toward Cincinnati.*does not date the opener.*Lamar Jackson.*Kyle Hamilton.*Marlon Humphrey.*Chidobe Awuzie.*absences of its own.*clinch the division.*may help explain/);
+ assert.ok(result.refs.includes('news1'));assert.ok(result.refs.includes('preview'));
+ const dated=marketEditorial({...game,market:{...game.market,openingAt:'2026-12-22T12:00Z'}},news);
+ assert.match(dated.text,/Dec 22, 2026/);assert.doesNotMatch(dated.text,/does not date/);
+ const reverse=marketEditorial({...game,market:{...game.market,current:{home:3,away:-3}}},news);
+ assert.doesNotMatch(reverse.text,/Lamar Jackson|Kyle Hamilton/);
+ const unknown=marketEditorial({...game,teams:[{...cin,availability:null},{...bal,availability:[{name:'Questionable Player',status:'Questionable'}]}]},{articles:[{...news.articles[0],strength:'headline-only'}]});
+ assert.match(unknown.text,/No verified development/);assert.doesNotMatch(unknown.text,/Questionable Player|Lamar Jackson/);
+});
+test('NFL team-tagged video report can establish shutdown, but not cross-sport or ambiguous clips',()=>{
+ const clip={headline:'Ravens shut down Lamar Jackson for the season',description:'Reporter discusses his return to football.',published:'2026-12-30T12:00Z',links:{web:{href:'https://www.espn.com/video/clip/_/id/123'}},categories:[{type:'team',teamId:33,team:{links:{web:{teams:{href:'https://www.espn.com/nfl/team/_/name/bal'}}}}}]};
+ const teams=[{id:'33',name:'Baltimore Ravens'}];
+ assert.equal(espnCandidates([clip],teams,now,86400000,'nfl').length,1);
+ assert.equal(espnCandidates([clip],teams,now,86400000,'ncaam').length,0);
+ assert.equal(espnCandidates([{...clip,categories:[{type:'team',teamId:33}]}],teams,now,86400000,'nfl').length,0);
+});

@@ -52,3 +52,14 @@ test('Pregame season leaders require matching teams, sport metrics and valid val
  assert.deepEqual(result.teams[0].leaders,[{category:'pointsPerGame',name:'Player One',value:18.5}]);
  assert.deepEqual(result.teams[1].leaders,[]);
 });
+test('Opening timestamp requires matched explicit opening metadata and never uses current or event dates',async()=>{
+ const {openingTimestamp}=await import('../netlify/lib/matchup-report.mjs');
+ const row=odds();row.pointSpread.home.close.timestamp='2026-12-29T12:00Z';
+ assert.equal(openingTimestamp(row,now,Date.parse(start)),null);
+ row.pointSpread.home.open.timestamp='2026-12-22T12:00Z';
+ assert.equal(openingTimestamp(row,now,Date.parse(start)),null);
+ row.pointSpread.away.open.timestamp='2026-12-22T12:00Z';
+ assert.equal(openingTimestamp(row,now,Date.parse(start)),'2026-12-22T12:00:00.000Z');
+ row.pointSpread.away.open.timestamp='2026-12-23T12:00Z';
+ assert.equal(openingTimestamp(row,now,Date.parse(start)),null);
+});

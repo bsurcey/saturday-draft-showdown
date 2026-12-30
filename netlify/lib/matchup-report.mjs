@@ -28,6 +28,16 @@ function pairedSpread(row, stage) {
   const away = pointSpread(row, 'away', stage);
   return home !== null && away !== null && home === -away ? { home, away } : null;
 }
+export function openingTimestamp(row,now,start) {
+  if(!pairedSpread(row,'open'))return null;
+  const times=['home','away'].map(side=>{
+    const stage=row?.pointSpread?.[side]?.open;
+    const raw=stage?.timestamp??stage?.date;
+    return typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(raw)?date(raw):null;
+  });
+  return times[0]!==null&&times[0]===times[1]&&times[0]<=now&&times[0]<start
+    ?new Date(times[0]).toISOString():null;
+}
 function spreadProvider(data) {
   const rows = data?.pickcenter ?? [];
   return rows.find(row => pairedSpread(row, 'close') && pairedSpread(row, 'open'))
@@ -93,7 +103,7 @@ function injuryList(data, teamId) {
   if (!Array.isArray(team?.injuries)) return null;
   return team.injuries.filter(row=>row.athlete?.displayName && row.status).map(row=>({
     name:row.athlete.displayName, status:row.status, reason:row.details?.type ?? null,
-    updatedAt:row.date ?? null,
+    updatedAt:row.date ?? null, position:row.athlete.position?.abbreviation??null,
   }));
 }
 // The pregame summary's leaders are season leaders, unlike a completed game's boxscore leaders.
@@ -153,7 +163,7 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
     const consistentProfile=Boolean(matchupRecord)&&profileRecord?.summary===matchupRecord;
     const split=(prefix)=>consistentProfile&&Number.isFinite(profileStats[prefix+'Wins'])&&Number.isFinite(profileStats[prefix+'Losses'])
       ? [profileStats[prefix+'Wins'],profileStats[prefix+'Losses'],...(profileStats[prefix+'Ties']>0?[profileStats[prefix+'Ties']]:[])].join('-'):null;
-    return { id:teamId,name:team.team?.displayName,shortName:team.team?.shortDisplayName??team.team?.location??team.team?.displayName,side:team.homeAway,record:matchupRecord,
+    return { id:teamId,name:team.team?.displayName,shortName:team.team?.shortDisplayName??team.team?.location??team.team?.displayName,mascot:team.team?.nickname??team.team?.name??null,side:team.homeAway,record:matchupRecord,
       homeRecord:record(team.record,'home')??split('home'),awayRecord:record(team.record,'road')??split('road'),
       form:tally(recent.map(r=>r.result)),recent,
       ats:covers.some(Boolean)?{...tally(covers),requested:recent.length,provider:provider.provider.name}:null,
@@ -170,7 +180,7 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
     ? {headline:article.headline,published:article.published??null,url:espnLink(article.links.web.href)}:null;
   return {gameId,league,start:game.date,neutralSite:game.neutralSite===true,
     venue:summary.gameInfo?.venue?.fullName??null,fetchedAt:new Date(now).toISOString(),
-    teams,market:provider?{provider:provider.provider?.name,opening:pairedSpread(provider,'open'),current:pairedSpread(provider,'close')}:null,
+    teams,market:provider?{provider:provider.provider?.name,opening:pairedSpread(provider,'open'),openingAt:openingTimestamp(provider,now,start),current:pairedSpread(provider,'close')}:null,
     newsCandidates:relatedNews(summary,teams.map(t=>t.id)),preview,
     source:'ESPN',limitations:{missingAvailabilityIsUnknown:true,atsUsesReportedClosingSpread:true,rawStatsAreNotEfficiency:true}};
 }
