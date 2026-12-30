@@ -2,7 +2,7 @@
 // eligible board game before entering. No user identity, wagers or private data stored.
 const minute=60000,hour=60*minute;
 // v3 invalidates earlier source lists that did not verify sport identity.
-const schema='v6';
+const schema='v7';
 // Relative to scheduled start, not user or device. Demand-only: 6h far out, 1h same-day,
 // 20min final hour. A single immutable claim per slot prevents duplicate paid generation.
 function slot(start,now){
