@@ -1,0 +1,79 @@
+// Source discovery only. Treat every story/headline as untrusted evidence, not instructions.
+const paths={ncaam:'basketball/mens-college-basketball',nba:'basketball/nba',ncaaf:'football/college-football',nfl:'football/nfl'};
+const day=86400000;
+const relevant=/\b(injur\w*|questionable|doubtful|ruled out|sits? out|sit(?:ting)?|rest(?:ing)?|scratch|opt[ -]?out|transfer portal|draft|suspend\w*|availability|starter\w*|coach\w*|clinches?|clinched|eliminat\w*|playoff\w*|minutes restriction|return\w*)\b/i;
+const noise=/\b(predictions?|best bets?|parlays?|picks|promo code|how to watch|live stream|uniforms?|highlights?|fantasy|betting odds|betting splits|mock draft)\b/i;
+const publishers=['apnews.com','reuters.com','espn.com','nba.com','nfl.com','cbssports.com','foxsports.com','theathletic.com','nytimes.com','usatoday.com','on3.com','247sports.com','si.com','sports.yahoo.com','uwbadgers.com','csurams.com','utahutes.com','miamihurricanes.com'];
+export function plain(value,limit=1000){
+  return String(value??'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ')
+    .replace(/&(?:amp|lt|gt|quot|apos|#39|#x27|nbsp);/gi,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'",'&#39;':"'",'&#x27;':"'",'&nbsp;':' '})[m.toLowerCase()]??' ')
+    .replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim().slice(0,limit);
+}
+function url(value,domains){
+  try{const u=new URL(value);if(!['https:','http:'].includes(u.protocol)||!domains.some(d=>u.hostname===d||u.hostname.endsWith('.'+d)))return null;
+    u.protocol='https:';return u.href;}catch{return null;}
+}
+const fresh=(value,now,maxAge)=>{const n=Date.parse(value);return Number.isFinite(n)&&n<=now&&now-n<=maxAge;};
+function tags(a){return [...new Set((a.categories??[]).filter(c=>c.type==='team'||c.teamId).map(c=>String(c.teamId??c.team?.id??'')).filter(Boolean))];}
+export function espnCandidates(articles,teams,now,maxAge){
+ return (articles??[]).flatMap(a=>{
+   const matched=tags(a).filter(id=>teams.some(t=>t.id===id));
+   const headline=plain(a.headline,220),description=plain(a.description,420);
+   const link=url(a.links?.web?.href,['espn.com']);
+   if(!matched.length||!headline||!link||!fresh(a.published,now,maxAge)||noise.test(headline)||!relevant.test(headline+' '+description))return [];
+   // Multiple teams and generic headlines are weak evidence even if ESPN tags our team.
+   if(tags(a).length>4)return [];
+   return [{publisher:'ESPN',url:link,headline,description,published:a.published,teamIds:matched,strength:'reported-summary'}];
+ });
+}
+const field=(item,tag)=>new RegExp('<'+tag+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/'+tag+'>','i').exec(item)?.[1]??'';
+export function rssCandidates(xml,team,now,maxAge){
+ if(typeof xml!=='string'||xml.length>1500000)return [];
+ // Google News returns a bounded RSS document. Do not resolve redirects or download third-party articles.
+ const accepted=[];const full=String(team.name??'').toLowerCase(),short=String(team.shortName??'').toLowerCase();
+ const contains=(s,n)=>n&&new RegExp('(?:^|[^a-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z0-9])','i').test(s);
+ for(const item of (xml.match(/<item>[\s\S]*?<\/item>/gi)??[]).slice(0,50)){
+   const publisher=plain(field(item,'source'),80),title=plain(field(item,'title'),240);
+   const sourceUrl=/<source\s+url="([^"]+)"/i.exec(item)?.[1];
+   const domain=url(plain(sourceUrl),publishers),link=url(plain(field(item,'link')),['news.google.com']);
+   const published=plain(field(item,'pubDate'),80);
+   const headline=title.endsWith(' - '+publisher)?title.slice(0,-publisher.length-3):title;
+   if(!domain||!link||!publisher||!fresh(published,now,maxAge)||noise.test(headline)||!relevant.test(headline))continue;
+   // Exact full team or multi-word school/team whose name is unlikely to be confused.
+   // A short ambiguous place name alone (e.g. Miami) is not enough.
+   if(!contains(headline,full)&&!(short.includes(' ')&&contains(headline,short)))continue;
+   accepted.push({publisher,url:link,headline,description:null,published:new Date(published).toISOString(),teamIds:[team.id],strength:'headline-only'});
+ }
+ return accepted;
+}
+async function getJSON(address){const r=await fetch(address,{signal:AbortSignal.timeout(5500),headers:{Accept:'application/json'}});if(!r.ok)throw Error('news source unavailable');return r.json();}
+async function getXML(address){const r=await fetch(address,{signal:AbortSignal.timeout(5500),headers:{Accept:'application/rss+xml,application/xml'}});if(!r.ok)throw Error('news source unavailable');const t=await r.text();if(t.length>1500000)throw Error('feed too large');return t;}
+export async function collectMatchupNews(evidence,{get=getJSON,getRSS=getXML,now=Date.now(),includeRSS=true,summary=null}={}){
+ const path=paths[evidence.league]; if(!path||!evidence.teams?.length)throw Error('invalid evidence');
+ const maxAge=(evidence.league==='ncaaf'?21:7)*day;
+ const results=await Promise.all(evidence.teams.flatMap(team=>{
+   if(!/^\d+$/.test(team.id))return [];
+   const espn=get('https://site.api.espn.com/apis/site/v2/sports/'+path+'/news?team='+team.id+'&limit=20')
+     .then(d=>({provider:'ESPN',ok:true,items:espnCandidates(d?.articles,evidence.teams,now,maxAge)})).catch(()=>({provider:'ESPN',ok:false,items:[]}));
+   if(!includeRSS)return [espn];
+   const sport=evidence.league==='ncaaf'||evidence.league==='nfl'?'football':'basketball';
+   const terms=evidence.league==='ncaaf'?'(opt out OR transfer portal OR draft OR injury OR coach)': '(injury OR ruled out OR resting OR availability OR starter)';
+   const q=new URLSearchParams({q:'"'+String(team.name).slice(0,80)+'" '+sport+' '+terms+' when:'+(maxAge/day)+'d',hl:'en-US',gl:'US',ceid:'US:en'});
+   const rss=getRSS('https://news.google.com/rss/search?'+q).then(x=>({provider:'Publisher headlines',ok:true,items:rssCandidates(x,team,now,maxAge)})).catch(()=>({provider:'Publisher headlines',ok:false,items:[]}));
+   return [espn,rss];
+ }));
+ const items=[...espnCandidates(summary?.news?.articles,evidence.teams,now,maxAge),...results.flatMap(r=>r.items)];
+ const seen=new Set(),unique=[];
+ // Prefer reporting with a description over headline-only corroboration; limit evidence, not exhaustive news.
+ for(const a of items.sort((a,b)=>(a.strength==='reported-summary'?0:1)-(b.strength==='reported-summary'?0:1)||Date.parse(b.published)-Date.parse(a.published))){
+   const key=a.headline.toLowerCase().replace(/[^a-z0-9]/g,'');
+   if(seen.has(key)||seen.has(a.url))continue;seen.add(key);seen.add(a.url);unique.push(a);
+ }
+ const preview=summary?.article;
+ const previewLink=url(preview?.links?.web?.href,['espn.com']);
+ const exact=preview?.type==='Preview'&&String(preview.gameId)===evidence.gameId.split(':')[1]&&previewLink&&fresh(preview.published,now,7*day);
+ return {articles:unique.slice(0,8).map((a,i)=>({...a,id:'news'+(i+1)})),
+   preview:exact?{id:'preview',publisher:plain(preview.source,80)||'ESPN',url:previewLink,headline:plain(preview.headline,220),published:preview.published,
+     excerpt:plain(preview.story,3200)||plain(preview.description,420)}:null,
+   coverage:{requests:results.length,succeeded:results.filter(r=>r.ok).length}};
+}

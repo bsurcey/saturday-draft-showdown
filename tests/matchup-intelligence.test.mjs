@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {espnCandidates,rssCandidates,collectMatchupNews} from '../netlify/lib/matchup-news.mjs';
+import {factualEditorial,editorialInput,validateEditorial,buildMatchupReport} from '../netlify/lib/matchup-intelligence.mjs';
+import {gatewayEditor} from '../netlify/lib/matchup-editor.mjs';
+import {sharedMatchupReport} from '../netlify/lib/matchup-cache.mjs';
+const now=Date.parse('2026-12-30T14:00Z'),start='2026-12-30T20:00Z';
+const a={id:'1',name:'Example State Bears',shortName:'Example State',record:'8-5',side:'home',homeRecord:'6-1',stats:{threePointFieldGoalPct:29.9,avgOffensiveRebounds:13.3},recent:[{result:'W',opponent:'Other School',pointsFor:70,pointsAgainst:60}],availability:null};
+const b={id:'2',name:'Other State Lions',shortName:'Other State',record:'9-5',side:'away',awayRecord:'0-1',stats:{threePointFieldGoalPct:38.4,avgOffensiveRebounds:6.4},recent:[],availability:[{name:'Player A',status:'Questionable'}]};
+const e={gameId:'ncaam:123456',league:'ncaam',start,teams:[a,b],market:{opening:{home:-9.5,away:9.5},current:{home:-10.5,away:10.5}}};
+const article=(headline,teamId=1,published='2026-12-30T12:00Z')=>({headline,published,description:'Player announces draft declaration.',categories:[{type:'team',teamId}],links:{web:{href:'https://www.espn.com/story/1'}}});
+test('Targeted news rejects unrelated, stale, betting picks and untrusted publisher domains',()=>{
+ const results=espnCandidates([article('Example State player enters draft'),article('Unrelated coach rests starters',3),article('Best bets and picks for Example State'),article('Old injury',1,'2025-12-30')],[a,b],now,7*86400000);
+ assert.equal(results.length,1);assert.equal(results[0].strength,'reported-summary');
+ const rss=(source,headline)=>'<rss><channel><item><title>'+headline+' - News</title><source url="'+source+'">News</source><link>https://news.google.com/rss/articles/ABC</link><pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>';
+ assert.equal(rssCandidates(rss('https://apnews.com','Example State player ruled out'),a,now,86400000).length,1);
+ assert.equal(rssCandidates(rss('https://apnews.com.evil.test','Example State player ruled out'),a,now,86400000).length,0);
+ assert.equal(rssCandidates(rss('https://apnews.com','Different State player ruled out'),a,now,86400000).length,0);
+});
+test('Unknown availability is not an all-clear and facts use real opposing strengths',()=>{
+ const result=factualEditorial(e);
+ assert.match(result.find(s=>s.kind==='matchup').text,/38.4%/);
+ assert.match(result.find(s=>s.kind==='matchup').text,/13.3/);
+ assert.equal(result.find(s=>s.kind==='availability').text,'Other State: Player A (questionable).');
+ assert.match(result.find(s=>s.kind==='market').text,/−9.5.*−10.5/);
+});
+test('Editorial schema rejects fake citations, invented numeric claims, advice, headline-only confirmation',()=>{
+ const input=editorialInput(e,{articles:[{id:'news1',strength:'headline-only'}]});
+ const valid={sections:[{kind:'matchup',text:'Other State shoots better from three, while Example State collects more offensive rebounds.',refs:['team-1','team-2']}]};
+ assert.ok(validateEditorial(valid,input));
+ for(const patch of [{refs:['made-up']},{text:'The Bears average 99.9 points per game.'},{text:'You should bet the Bears.'},{kind:'availability',text:'The starter will miss this game.',refs:['news1']}]){
+  assert.equal(validateEditorial({sections:[{...valid.sections[0],...patch}]},input),null);
+ }
+});
+test('Gateway adapter is disabled by default and uses bounded model call only when explicitly enabled',async()=>{
+ assert.equal(gatewayEditor({model:'dummy'}),null);
+ let calls=0;
+ const editor=gatewayEditor({enabled:true,model:'dummy',clientFactory:async()=>({chat:{completions:{create:async req=>{calls++;assert.equal(req.max_completion_tokens,1300);return {choices:[{finish_reason:'stop',message:{content:'{"sections":[]}'}}]};}}}})});
+ assert.equal(await editor({system:'test',input:{}}),'{"sections":[]}');assert.equal(calls,1);
+});
+test('Shared immutable claim coalesces players, returns stale report on refresh failure and closes at tipoff',async()=>{
+ const m=new Map();const store={get:async key=>m.get(key)??null,setJSON:async(key,value,opts)=>{if(opts.onlyIfNew&&m.has(key))return{modified:false};m.set(key,value);return{modified:true};}};
+ const game={id:e.gameId,start,status:'pre'};let builds=0;
+ const build=async(id,{now})=>{builds++;await new Promise(r=>setTimeout(r,10));return{gameId:id,start,asOf:new Date(now).toISOString()}};
+ const results=await Promise.all(Array.from({length:5},()=>sharedMatchupReport({game,store,build,now})));
+ assert.equal(builds,1);assert.equal(results.filter(r=>r.status==='ready').length,1);
+ assert.equal((await sharedMatchupReport({game,store,build,now})).status,'ready');
+ const failed=await sharedMatchupReport({game,store,build:async()=>{throw Error('offline')},now:now+3600000});
+ assert.equal(failed.status,'ready');assert.equal(failed.stale,true);
+ assert.equal((await sharedMatchupReport({game,store,build,now:Date.parse(start)})).status,'unavailable');
+});
+test('Feed failure degrades gracefully and article excerpt is only for exact game preview',async()=>{
+ const r=await collectMatchupNews(e,{now,get:async()=>{throw Error('offline')},getRSS:async()=>{throw Error('offline')},summary:{article:{type:'Preview',gameId:'123456',published:'2026-12-30T12:00Z',links:{web:{href:'https://www.espn.com/preview'}},story:'<b>Preview text</b>'}}});
+ assert.equal(r.coverage.succeeded,0);assert.equal(r.preview.excerpt,'Preview text');assert.deepEqual(r.articles,[]);
+});
+test('End-to-end report uses one summary, safe fallback, and strips source bodies',async()=>{
+ const game={header:{season:{year:2027},competitions:[{id:'123456',status:{type:{state:'pre'}},date:start,competitors:[{id:'1',homeAway:'home',team:{id:'1',displayName:a.name},record:[{type:'total',summary:'8-5'}]},{id:'2',homeAway:'away',team:{id:'2',displayName:b.name},record:[{type:'total',summary:'9-5'}]}]}]},article:{gameId:'123456',type:'Preview',published:'2026-12-30T13:00Z',headline:'Game preview',story:'SOURCE BODY NOT FOR DISPLAY',links:{web:{href:'https://www.espn.com/preview'}}}};
+ let summaryCount=0;
+ const get=async u=>{if(u.endsWith('summary?event=123456')){summaryCount++;return game;}return null;};
+ const result=await buildMatchupReport('ncaam:123456',{get,includeRSS:false,now,generate:async({input})=>{assert.equal(input.evidence.preview.excerpt,'SOURCE BODY NOT FOR DISPLAY');return {sections:[{kind:'matchup',text:'You should bet the Bears.',refs:['team-1']}]};}});
+ assert.equal(summaryCount,1);assert.equal(result.mode,'facts');assert.ok(!JSON.stringify(result).includes('SOURCE BODY NOT FOR DISPLAY'));
+ assert.ok(result.sources.some(x=>x.id==='preview'));assert.equal(result.coverage.availability[0].reported,false);
+ const generated=await buildMatchupReport('ncaam:123456',{get,includeRSS:false,now,generate:async()=>({sections:[{kind:'team-1',text:'Example State enters with a winning record.',refs:['team-1']}]})});
+ assert.equal(generated.mode,'editorial');assert.match(generated.editorial.find(x=>x.kind==='team-1').text,/winning record/);
+});

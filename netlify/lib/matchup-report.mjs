@@ -139,7 +139,7 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
     const consistentProfile=Boolean(matchupRecord)&&profileRecord?.summary===matchupRecord;
     const split=(prefix)=>consistentProfile&&Number.isFinite(profileStats[prefix+'Wins'])&&Number.isFinite(profileStats[prefix+'Losses'])
       ? [profileStats[prefix+'Wins'],profileStats[prefix+'Losses'],...(profileStats[prefix+'Ties']>0?[profileStats[prefix+'Ties']]:[])].join('-'):null;
-    return { id:teamId,name:team.team?.displayName,side:team.homeAway,record:matchupRecord,
+    return { id:teamId,name:team.team?.displayName,shortName:team.team?.shortDisplayName??team.team?.location??team.team?.displayName,side:team.homeAway,record:matchupRecord,
       homeRecord:record(team.record,'home')??split('home'),awayRecord:record(team.record,'road')??split('road'),
       form:tally(recent.map(r=>r.result)),recent,
       ats:covers.some(Boolean)?{...tally(covers),requested:recent.length,provider:provider.provider.name}:null,
@@ -158,3 +158,4 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
     newsCandidates:relatedNews(summary,teams.map(t=>t.id)),preview,
     source:'ESPN',limitations:{missingAvailabilityIsUnknown:true,atsUsesReportedClosingSpread:true,rawStatsAreNotEfficiency:true}};
 }
+
