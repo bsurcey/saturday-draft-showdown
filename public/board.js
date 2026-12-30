@@ -2125,6 +2125,21 @@ for (const dialog of document.querySelectorAll('.guide-dialog:not(#settle-poll):
 
 let historyRequest;
 let bettingHistory;
+// Match the History picker's motion to the browser's resolved anchor placement.
+if (CSS.supports('selector(select:open::picker(select))')) {
+  const syncHistoryPickerDirection = () => {
+    if (!historyPlayerInput.matches(':open')) return;
+    const area = getComputedStyle(historyPlayerInput, '::picker(select)').positionArea;
+    const above = /(?:^|\s)(?:top|block-start|start|self-start)(?:\s|$)/.test(area || '');
+    historyPlayerInput.toggleAttribute('data-picker-above', above);
+  };
+  for (const event of ['pointerdown', 'keydown', 'focus', 'click']) {
+    historyPlayerInput.addEventListener(event, () => {
+      syncHistoryPickerDirection();
+      requestAnimationFrame(syncHistoryPickerDirection);
+    });
+  }
+}
 historyPlayerInput.addEventListener('change', () => {
   historyList._visibleCount = undefined;
   if (bettingHistory) renderBettingHistory(bettingHistory, historyPlayerInput.value);
