@@ -83,3 +83,15 @@ test('End-to-end report uses one summary, safe fallback, and strips source bodie
  const generated=await buildMatchupReport('ncaam:123456',{get,includeRSS:false,now,generate:async()=>({sections:[{kind:'team-1',text:'Example State enters with a winning record.',refs:['team-1']}]})});
  assert.equal(generated.mode,'editorial');assert.match(generated.editorial.find(x=>x.kind==='team-1').text,/winning record/);
 });
+test('Three-part scouting story interprets team character, location, and season leaders',()=>{
+ const uconn={id:'1',shortName:'UConn',side:'away',record:'9-4',homeRecord:'8-0',awayRecord:'0-1',form:{sample:5,wins:4,losses:1},stats:{avgPoints:81.8,avgOffensiveRebounds:12.9,avgTurnovers:10.6,threePointFieldGoalPct:33.4},pointsAgainstPerGame:65.2,leaders:[{name:'Verified Player',category:'pointsPerGame',value:18.2}]};
+ const butler={id:'2',shortName:'Butler',side:'home',record:'8-6',homeRecord:'7-2',awayRecord:'0-3',form:{sample:5,wins:2,losses:3},stats:{avgPoints:81.5,avgOffensiveRebounds:13.6,avgTurnovers:13.4,threePointFieldGoalPct:34.4},pointsAgainstPerGame:72.9};
+ const rows=factualEditorial({...e,teams:[uconn,butler]});
+ assert.match(rows[0].text,/won 4 of its last 5.*similar scoring.*65.2.*only 1 true road game.*Verified Player.*18.2 points per game/);
+ assert.match(rows[1].text,/won 2 of its last 5.*Offensive rebounding.*7-2.*0-3/);
+ assert.match(rows.find(x=>x.kind==='matchup').text,/extra possessions.*Butler.*UConn/);
+ assert.deepEqual(rows[0].refs,['team-1','team-2']);
+ assert.doesNotMatch(factualEditorial({...e,neutralSite:true,teams:[uconn,butler]})[0].text,/true road game/);
+ const missing=factualEditorial({...e,teams:[{id:'1'},{id:'2'}],market:null});
+ assert.deepEqual(missing,[]);
+});

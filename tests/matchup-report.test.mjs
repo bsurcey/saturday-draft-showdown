@@ -44,3 +44,11 @@ test('Only event-specific preview and team-tagged news, no unrelated league head
  const result=await matchupEvidence('nfl:123457',{now,get:async url=>url.endsWith('event=123457')?data:null});
  assert.equal(result.preview.headline,'Preview');assert.deepEqual(result.newsCandidates.map(x=>x.headline),['Related']);
 });
+
+test('Pregame season leaders require matching teams, sport metrics and valid values',async()=>{
+ const data=base(), leader=(name,id,label,value,athleteTeam)=>({name,leaders:[{value,mainStat:{label},athlete:{displayName:id,team:{id:athleteTeam}}}]});
+ data.leaders=[{team:{id:'1'},leaders:[leader('pointsPerGame','Player One','PPG',18.5,'1'),leader('assistsPerGame','Wrong team','APG',4,'2'),leader('passingYards','Wrong sport','YDS',3000,'1'),leader('reboundsPerGame','Bad value','RPG',null,'1')]},{team:{id:'3'},leaders:[leader('pointsPerGame','Wrong group','PPG',20,'3')]}];
+ const result=await matchupEvidence('ncaam:123457',{now,get:async url=>url.endsWith('event=123457')?data:null});
+ assert.deepEqual(result.teams[0].leaders,[{category:'pointsPerGame',name:'Player One',value:18.5}]);
+ assert.deepEqual(result.teams[1].leaders,[]);
+});

@@ -17,12 +17,11 @@ function teamCard(t,game,report){
  const statKeys=statsList[['ncaam','nba'].includes(report.league)?'basketball':'football'];
  for(const [k,label,suffix=''] of statKeys)if(num(t.stats?.[k]))statRows.push([label,display(t.stats[k])+suffix]);
  if(num(t.pointsAgainstPerGame))statRows.push(['Points allowed per game',display(t.pointsAgainstPerGame)]);
- const note=report.editorial.find(x=>x.kind==='team-'+t.id);
  const form=(t.recent??[]).slice(0,5).map(r=>'<span class="matchup-form-result" title="'+esc(r.opponent+' '+r.pointsFor+'–'+r.pointsAgainst)+'">'+esc(r.result)+'</span>').join('');
  return '<div class="matchup-team"><div class="matchup-team-heading">'+(logo?'<img src="'+esc(logo)+'" alt="">':'')+'<h3>'+esc(t.shortName||t.name)+'</h3></div>'
  + (form?'<div class="matchup-form" aria-label="Recent results, newest first">'+form+'</div>':'')
  + '<dl class="matchup-stat-list">'+statRows.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>'
- + (note?'<p class="matchup-team-note">'+esc(note.text)+'</p>':'')+'</div>';
+ + '</div>';
 }
 export function renderMatchupReport(report,game,stale=false){
  const teams=[...report.teams].sort((a,b)=>a.side==='away'?-1:b.side==='away'?1:0);
@@ -32,9 +31,10 @@ export function renderMatchupReport(report,game,stale=false){
  const sections={matchup:'The matchup',availability:'Player availability',motivation:'What’s at stake',market:'Line movement'};
  const availability=teams.map(t=>'<div><strong>'+esc(t.shortName||t.name)+'</strong>: '+(t.availability===null?'No verified player-status data available.':t.availability.length?t.availability.map(p=>esc(p.name+' ('+p.status+(p.reason?', '+p.reason:'')+')')).join(', '):'No players listed in the available report.')+'</div>').join('');
  const sources=(report.sources??[]).filter(s=>safeURL(s.url));
+ const story=[...teams.map(t=>({label:t.shortName||t.name,note:report.editorial.find(s=>s.kind==='team-'+t.id)})),{label:'What to watch',note:report.editorial.find(s=>s.kind==='matchup')}].filter(x=>x.note);
  return '<p class="matchup-event">'+esc(teams.map(t=>t.shortName||t.name).join(report.neutralSite?' vs. ':' at '))+'</p><p class="matchup-meta">'+esc(fmtDate(report.start))+(report.venue?' · '+esc(report.venue):'')+(report.neutralSite?' · Neutral site':'')+'</p>'
  + '<section class="matchup-market"><h3>Spread</h3><p class="matchup-market-team">'+esc(home?.shortName||home?.name||'Home team')+'</p><dl class="matchup-market-grid"><div><dt>Opening</dt><dd>'+esc(spread(market?.opening?.home))+'</dd></div><div><dt>Current market</dt><dd>'+esc(spread(market?.current?.home))+'</dd></div><div><dt>'+ (game.lockedAt?'Fripp locked':'Fripp line')+'</dt><dd>'+esc(spread(num(game.homeLine)?gameHomeLine:null))+'</dd></div></dl></section>'
- + report.editorial.filter(s=>s.kind==='matchup').map(s=>'<section><h3>The matchup</h3><p>'+esc(s.text)+'</p></section>').join('')
+ + (story.length?'<section class="matchup-story"><h3>The matchup</h3>'+story.map(x=>'<p><strong>'+esc(x.label)+'.</strong> '+esc(x.note.text)+'</p>').join('')+'</section>':'')
  + '<section><h3>Team snapshot</h3><div class="matchup-teams">'+teams.map(t=>teamCard(t,game,report)).join('')+'</div></section>'
  + report.editorial.filter(s=>sections[s.kind]&&s.kind!=='availability'&&s.kind!=='matchup').map(s=>'<section><h3>'+sections[s.kind]+'</h3><p>'+esc(s.text)+'</p></section>').join('')
  + '<section><h3>Player availability</h3><div class="matchup-availability">'+availability+'</div><p class="matchup-meta">Unlisted or unavailable statuses do not confirm a player is active.</p></section>'

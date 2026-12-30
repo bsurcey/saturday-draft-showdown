@@ -96,6 +96,20 @@ function injuryList(data, teamId) {
     updatedAt:row.date ?? null,
   }));
 }
+// The pregame summary's leaders are season leaders, unlike a completed game's boxscore leaders.
+function seasonLeaders(summary,teamId,league) {
+  const group=summary.leaders?.find(g=>identity(g)===teamId);
+  const categories=['nba','ncaam'].includes(league)
+    ? {pointsPerGame:'PPG',assistsPerGame:'APG',reboundsPerGame:'RPG'}
+    : {passingYards:'YDS',rushingYards:'YDS',receivingYards:'YDS',sacks:'SACKS'};
+  return (group?.leaders??[]).flatMap(g=>{
+    const row=g.leaders?.[0], athlete=row?.athlete, value=numeric(row?.value);
+    if(!Object.hasOwn(categories,g.name)||row?.mainStat?.label!==categories[g.name]||
+       !athlete?.displayName||value===null||value<=0||
+       (athlete.team?.id!=null&&String(athlete.team.id)!==teamId))return [];
+    return [{category:g.name,name:athlete.displayName,value}];
+  });
+}
 const defaultGet = async url => {
   const response = await fetch(url,{signal:AbortSignal.timeout(6500),headers:{Accept:'application/json'}});
   if(!response.ok) throw new Error('ESPN returned '+response.status);
@@ -147,6 +161,8 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
       pointsAgainstPerGame:consistentProfile?profileStats.avgPointsAgainst??null:null,
       daysSinceLastGame:recent.length?Math.max(0,Math.floor((start-date(recent[0].date))/86400000)):null,
       availability:injuryList(summary,teamId),
+      leaders:seasonLeaders(summary,teamId,league),
+      rank:Number.isInteger(team.rank)&&team.rank>=1&&team.rank<=25?team.rank:null,
     };
   }));
   const article=summary.article;

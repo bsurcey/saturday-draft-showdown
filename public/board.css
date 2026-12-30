@@ -668,7 +668,7 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-stat-list dt, .matchup-stat-list dd { padding: 5px 0; margin: 0; border-bottom: 1px solid var(--surface-border,var(--border)); }
 .matchup-stat-list dt { color: var(--muted); }
 .matchup-stat-list dd { text-align: right; font-variant-numeric: tabular-nums; }
-.matchup-dialog .guide-content .matchup-team-note { margin-top: 12px; color: var(--muted); }
+.matchup-dialog .guide-content .matchup-story p + p { margin-top: 12px; }
 .matchup-availability { display: grid; gap: 8px; margin-bottom: 8px; }
 .matchup-availability strong { font-weight: 600; }
 .matchup-sources ul { list-style: none; padding: 0; margin: 10px 0 0; }
