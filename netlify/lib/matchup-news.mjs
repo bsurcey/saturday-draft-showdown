@@ -1,6 +1,28 @@
 // Source discovery only. Treat every story/headline as untrusted evidence, not instructions.
 const paths={ncaam:'basketball/mens-college-basketball',nba:'basketball/nba',ncaaf:'football/college-football',nfl:'football/nfl'};
 const day=86400000;
+// A college's ESPN team ID and nickname can belong to both basketball and football.
+// Search terms are not evidence: RSS must positively identify the sport in its title.
+const basketballSignal=/\b(basketball|hoops|hardwood|nba|wnba|ncaam|ncaaw|march madness|final four|tip[ -]?off|three[ -]point(?:er|ers)?|3[ -]point(?:er|ers)?|free throws?|rebounds?|double[ -]double|triple[ -]double|point guard|shooting guard|power forward)\b/i;
+const footballSignal=/\b(football|nfl|cfb|fbs|fcs|cfp|bowl(?:s| game)?|quarterbacks?|touchdowns?|wide receivers?|running backs?|tight ends?|linebackers?|cornerbacks?|offensive line|defensive line|edge rushers?|defensive backs?|spring game|super bowl)\b/i;
+const leaguePath={ncaam:/^\/(?:mens-college-basketball|college-basketball|ncb)(?:\/|$)/i,nba:/^\/nba(?:\/|$)/i,ncaaf:/^\/(?:college-football|ncf)(?:\/|$)/i,nfl:/^\/nfl(?:\/|$)/i};
+function sportMatches(league,headline,description='',link=null){
+ const basketball=league==='ncaam'||league==='nba';
+ if(!Object.hasOwn(leaguePath,league))return false;
+ const required=basketball?basketballSignal:footballSignal,opposite=basketball?footballSignal:basketballSignal;
+ const copy=headline+' '+description;
+ if(opposite.test(copy))return false;
+ if(basketball&&/\b(?:wnba|ncaaw|women[’']?s (?:college )?basketball|women[’']?s hoops|women[’']?s team)\b/i.test(copy))return false;
+ if(link){
+   const path=new URL(link).pathname;
+   const classified=Object.keys(leaguePath).find(l=>leaguePath[l].test(path));
+   if(classified)return classified===league;
+   // Prevent women's college basketball URLs from being accepted by a men's feed.
+   if(/^\/(?:womens-college-basketball|wnba|soccer|mlb|nhl)(?:\/|$)/i.test(path))return false;
+ }
+ return required.test(headline);
+}
+
 const relevant=/\b(injur\w*|questionable|doubtful|ruled out|sits? out|sit(?:ting)?|rest(?:ing)?|scratch|opt[ -]?out|transfer portal|draft|suspend\w*|availability|starter\w*|coach\w*|clinches?|clinched|eliminat\w*|playoff\w*|minutes restriction|return\w*)\b/i;
 const noise=/\b(predictions?|best bets?|parlays?|picks|promo code|how to watch|live stream|uniforms?|highlights?|fantasy|betting odds|betting splits|mock draft)\b/i;
 const publishers=['apnews.com','reuters.com','espn.com','nba.com','nfl.com','cbssports.com','foxsports.com','theathletic.com','nytimes.com','usatoday.com','on3.com','247sports.com','si.com','sports.yahoo.com','uwbadgers.com','csurams.com','utahutes.com','miamihurricanes.com'];
@@ -15,19 +37,19 @@ function url(value,domains){
 }
 const fresh=(value,now,maxAge)=>{const n=Date.parse(value);return Number.isFinite(n)&&n<=now&&now-n<=maxAge;};
 function tags(a){return [...new Set((a.categories??[]).filter(c=>c.type==='team'||c.teamId).map(c=>String(c.teamId??c.team?.id??'')).filter(Boolean))];}
-export function espnCandidates(articles,teams,now,maxAge){
+export function espnCandidates(articles,teams,now,maxAge,league){
  return (articles??[]).flatMap(a=>{
    const matched=tags(a).filter(id=>teams.some(t=>t.id===id));
    const headline=plain(a.headline,220),description=plain(a.description,420);
    const link=url(a.links?.web?.href,['espn.com']);
-   if(!matched.length||!headline||!link||!fresh(a.published,now,maxAge)||noise.test(headline)||!relevant.test(headline+' '+description))return [];
+   if(!matched.length||!headline||!link||!fresh(a.published,now,maxAge)||noise.test(headline)||!relevant.test(headline+' '+description)||!sportMatches(league,headline,description,link))return [];
    // Multiple teams and generic headlines are weak evidence even if ESPN tags our team.
    if(tags(a).length>4)return [];
    return [{publisher:'ESPN',url:link,headline,description,published:a.published,teamIds:matched,strength:'reported-summary'}];
  });
 }
 const field=(item,tag)=>new RegExp('<'+tag+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/'+tag+'>','i').exec(item)?.[1]??'';
-export function rssCandidates(xml,team,now,maxAge){
+export function rssCandidates(xml,team,now,maxAge,league){
  if(typeof xml!=='string'||xml.length>1500000)return [];
  // Google News returns a bounded RSS document. Do not resolve redirects or download third-party articles.
  const accepted=[];const full=String(team.name??'').toLowerCase(),short=String(team.shortName??'').toLowerCase();
@@ -38,7 +60,7 @@ export function rssCandidates(xml,team,now,maxAge){
    const domain=url(plain(sourceUrl),publishers),link=url(plain(field(item,'link')),['news.google.com']);
    const published=plain(field(item,'pubDate'),80);
    const headline=title.endsWith(' - '+publisher)?title.slice(0,-publisher.length-3):title;
-   if(!domain||!link||!publisher||!fresh(published,now,maxAge)||noise.test(headline)||!relevant.test(headline))continue;
+   if(!domain||!link||!publisher||!fresh(published,now,maxAge)||noise.test(headline)||!relevant.test(headline)||!sportMatches(league,headline))continue;
    // Exact full team or multi-word school/team whose name is unlikely to be confused.
    // A short ambiguous place name alone (e.g. Miami) is not enough.
    if(!contains(headline,full)&&!(short.includes(' ')&&contains(headline,short)))continue;
@@ -54,15 +76,15 @@ export async function collectMatchupNews(evidence,{get=getJSON,getRSS=getXML,now
  const results=await Promise.all(evidence.teams.flatMap(team=>{
    if(!/^\d+$/.test(team.id))return [];
    const espn=get('https://site.api.espn.com/apis/site/v2/sports/'+path+'/news?team='+team.id+'&limit=20')
-     .then(d=>({provider:'ESPN',ok:true,items:espnCandidates(d?.articles,evidence.teams,now,maxAge)})).catch(()=>({provider:'ESPN',ok:false,items:[]}));
+     .then(d=>({provider:'ESPN',ok:true,items:espnCandidates(d?.articles,evidence.teams,now,maxAge,evidence.league)})).catch(()=>({provider:'ESPN',ok:false,items:[]}));
    if(!includeRSS)return [espn];
    const sport=evidence.league==='ncaaf'||evidence.league==='nfl'?'football':'basketball';
    const terms=evidence.league==='ncaaf'?'(opt out OR transfer portal OR draft OR injury OR coach)': '(injury OR ruled out OR resting OR availability OR starter)';
    const q=new URLSearchParams({q:'"'+String(team.name).slice(0,80)+'" '+sport+' '+terms+' when:'+(maxAge/day)+'d',hl:'en-US',gl:'US',ceid:'US:en'});
-   const rss=getRSS('https://news.google.com/rss/search?'+q).then(x=>({provider:'Publisher headlines',ok:true,items:rssCandidates(x,team,now,maxAge)})).catch(()=>({provider:'Publisher headlines',ok:false,items:[]}));
+   const rss=getRSS('https://news.google.com/rss/search?'+q).then(x=>({provider:'Publisher headlines',ok:true,items:rssCandidates(x,team,now,maxAge,evidence.league)})).catch(()=>({provider:'Publisher headlines',ok:false,items:[]}));
    return [espn,rss];
  }));
- const items=[...espnCandidates(summary?.news?.articles,evidence.teams,now,maxAge),...results.flatMap(r=>r.items)];
+ const items=[...espnCandidates(summary?.news?.articles,evidence.teams,now,maxAge,evidence.league),...results.flatMap(r=>r.items)];
  const seen=new Set(),unique=[];
  // Prefer reporting with a description over headline-only corroboration; limit evidence, not exhaustive news.
  for(const a of items.sort((a,b)=>(a.strength==='reported-summary'?0:1)-(b.strength==='reported-summary'?0:1)||Date.parse(b.published)-Date.parse(a.published))){
