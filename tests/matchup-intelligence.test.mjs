@@ -87,11 +87,31 @@ test('Three-part scouting story interprets team character, location, and season 
  const uconn={id:'1',shortName:'UConn',side:'away',record:'9-4',homeRecord:'8-0',awayRecord:'0-1',form:{sample:5,wins:4,losses:1},stats:{avgPoints:81.8,avgOffensiveRebounds:12.9,avgTurnovers:10.6,threePointFieldGoalPct:33.4},pointsAgainstPerGame:65.2,leaders:[{name:'Verified Player',category:'pointsPerGame',value:18.2}]};
  const butler={id:'2',shortName:'Butler',side:'home',record:'8-6',homeRecord:'7-2',awayRecord:'0-3',form:{sample:5,wins:2,losses:3},stats:{avgPoints:81.5,avgOffensiveRebounds:13.6,avgTurnovers:13.4,threePointFieldGoalPct:34.4},pointsAgainstPerGame:72.9};
  const rows=factualEditorial({...e,teams:[uconn,butler]});
- assert.match(rows[0].text,/won 4 of its last 5.*similar scoring.*65.2.*only 1 true road game.*Verified Player.*18.2 points per game/);
- assert.match(rows[1].text,/won 2 of its last 5.*Offensive rebounding.*7-2.*0-3/);
+ assert.match(rows[0].text,/winning four of their last five.*similar numbers.*65.2.*Verified Player.*18.2 points a game.*just one true road game/);
+ assert.match(rows[1].text,/dropped three of their last five.*offensive glass.*7-2.*0-3/);
  assert.match(rows.find(x=>x.kind==='matchup').text,/extra possessions.*Butler.*UConn/);
  assert.deepEqual(rows[0].refs,['team-1','team-2']);
  assert.doesNotMatch(factualEditorial({...e,neutralSite:true,teams:[uconn,butler]})[0].text,/true road game/);
  const missing=factualEditorial({...e,teams:[{id:'1'},{id:'2'}],market:null});
  assert.deepEqual(missing,[]);
+});
+test('Columnist voice connects contrasting strengths without repeating team label or claiming availability',()=>{
+ const john={id:'1',shortName:"St. John's",rank:14,side:'away',form:{sample:5,wins:4,losses:1},awayRecord:'1-0',stats:{threePointFieldGoalPct:33,avgOffensiveRebounds:11.7},leaders:[{name:'Keyshawn Hall',category:'pointsPerGame',value:21},{name:'Keyshawn Hall',category:'reboundsPerGame',value:6.6}]};
+ const prov={id:'2',shortName:'Providence',side:'home',form:{sample:5,wins:2,losses:3},stats:{threePointFieldGoalPct:29.1,avgOffensiveRebounds:14.9},leaders:[{name:'Arrinten Page',category:'pointsPerGame',value:14.3}]};
+ const rows=factualEditorial({...e,teams:[john,prov]});
+ assert.match(rows[0].text,/^Ranked No. 14.*winning four of their last five.*33% from deep.*Keyshawn Hall.*21 points a game.*6.6 boards a game.*one true road game/);
+ assert.match(rows[1].text,/dropped three of their last five.*offensive glass.*14.9 boards.*Arrinten Page.*14.3 points a game/);
+ assert.match(rows[2].text,/Two different ways of getting points.*33% vs. 29.1%.*14.9 vs. 11.7.*could become a big part of the story/);
+ assert.doesNotMatch(rows[0].text,/will play|confirmed active|^St\. John's/);
+ const same=factualEditorial({...e,teams:[{...john,stats:{...john.stats,avgOffensiveRebounds:16}},prov]});
+ assert.match(same[2].text,/Two strengths to keep an eye on/);
+});
+test('Football uses natural sport-specific language, neutral bowls omit home or road story',()=>{
+ const a={id:'1',shortName:'Team A',side:'away',awayRecord:'1-0',form:{sample:5,wins:0,losses:5},stats:{passingYardsPerGame:300,rushingYardsPerGame:100,thirdDownConvPct:45},leaders:[{name:'Quarterback A',category:'passingYards',value:2400}]};
+ const b={id:'2',shortName:'Team B',side:'home',stats:{passingYardsPerGame:145,rushingYardsPerGame:220,thirdDownConvPct:33}};
+ const rows=factualEditorial({...e,league:'ncaaf',neutralSite:true,teams:[a,b]});
+ assert.match(rows[0].text,/dropped their last five games.*through the air.*300 passing yards a game.*Quarterback A.*2,400 yards/);
+ assert.doesNotMatch(rows[0].text,/true road game|boards/);
+ assert.match(rows[1].text,/make their living on the ground.*220 rushing yards/);
+ assert.match(rows[2].text,/third downs.*stay on the field.*handles the run/);
 });
