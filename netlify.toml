@@ -37,3 +37,9 @@
   from = "/api/settle-poll"
   to = "/.netlify/functions/settle-poll"
   status = 200
+
+
+[[redirects]]
+  from = "/api/matchup-report"
+  to = "/.netlify/functions/matchup-report"
+  status = 200

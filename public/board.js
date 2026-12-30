@@ -1,3 +1,4 @@
+import { renderMatchupReport } from './matchup-ui.js?v=1';
 import { setAlertsAvailable, setAlertsDialogOpener } from './alerts.js?v=4';
 import { updateSeason } from './settle-poll.js?v=6';
 
@@ -1116,6 +1117,12 @@ function projectedGameTotal(game) {
   return Math.round(score / elapsedMinutes * projectionMinutes);
 }
 
+function reportAvailable(game) {
+  return !game?.isTotal && ['ncaam','ncaaf','nba','nfl'].includes(game?.league)
+    && game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
+    && board.season !== 'settlement' && board.currentWeek === board.week && !!player;
+}
+
 function renderMarket(game) {
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
@@ -1144,7 +1151,8 @@ function renderMarket(game) {
     + '<div class="game-bottom"><span>' + status + lineDetails + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (canClear ? '<button type="button" class="clear" data-game="' + game.id + '" data-side="clear"'
-      + (saving ? ' disabled' : '') + '>Clear pick</button>' : '') + '</div>';
+      + (saving ? ' disabled' : '') + '>Clear pick</button>' : !picked && reportAvailable(game)
+      ? '<button type="button" class="clear matchup-report-link" aria-haspopup="dialog" data-matchup-report="' + text(game.id) + '">Matchup report</button>' : '') + '</div>';
 }
 
 // Let the grid size each row to its content. A total spans two rows
@@ -1988,7 +1996,9 @@ function bindAnchoredGuide(dialog, trigger) {
   let animation;
 
   function anchorFrame() {
-    const icon = (trigger.querySelector('svg') || trigger).getBoundingClientRect();
+    const target = typeof trigger === 'function' ? trigger() : trigger;
+    if (!target?.isConnected) return null;
+    const icon = (target.querySelector('svg') || target).getBoundingClientRect();
     const card = dialog.getBoundingClientRect();
     if (!icon.width || !card.width || icon.bottom <= 0 || icon.top >= window.innerHeight) return null;
     const x = icon.left + icon.width / 2 - (card.left + card.width / 2);
@@ -2052,6 +2062,59 @@ function bindAnchoredGuide(dialog, trigger) {
   return open;
 }
 
+const reportDialog = $('matchup-report-dialog');
+const reportContent = $('matchup-report-content');
+let reportId, reportController;
+const reportAnchor = () => [...$('games').querySelectorAll('[data-matchup-report], [data-line-details]')]
+  .find(el => el.dataset.matchupReport === reportId)
+  ?? [...$('games').querySelectorAll('[data-line-details]')].find(el => el.dataset.lineDetails === reportId);
+const openReportMotion = bindAnchoredGuide(reportDialog, reportAnchor);
+async function openMatchupReport(gameId) {
+  const game = board?.games.find(item => item.id === gameId);
+  if (!reportAvailable(game) || reportDialog.open) return;
+  reportId = gameId;
+  reportController?.abort();
+  const controller = reportController = new AbortController();
+  $('matchup-report-title').textContent = 'Matchup report';
+  reportContent.innerHTML = '<p class="matchup-meta" role="status">Loading matchup report…</p>';
+  openReportMotion();
+  reportContent.scrollTop = 0;
+  const unavailable = message => {
+    reportContent.innerHTML = '<p class="matchup-meta" role="status">' + text(message) + '</p>';
+  };
+  try {
+    const url = '/api/matchup-report?' + new URLSearchParams({id:gameId,day:game.day});
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await fetch(url,{cache:'no-store',signal:controller.signal});
+      const result = await response.json();
+      if (controller.signal.aborted || !reportDialog.open) return;
+      if (result.status === 'ready' && result.report?.gameId === gameId) {
+        const latest = board?.games.find(item => item.id === gameId) ?? game;
+        if (!reportAvailable(latest)) return unavailable('This game has started. Pregame reports are closed.');
+        reportContent.innerHTML = renderMatchupReport(result.report,latest,result.stale);
+        return;
+      }
+      if (result.status !== 'pending') break;
+      unavailable('Preparing the matchup report…');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      if (controller.signal.aborted || !reportDialog.open) return;
+    }
+    unavailable('The matchup report is not available yet. Check back in a little while.');
+  } catch {
+    if (!controller.signal.aborted) unavailable('The matchup report is temporarily unavailable.');
+  }
+}
+reportDialog.addEventListener('close', () => {
+  reportController?.abort();
+  reportAnchor()?.focus({preventScroll:true});
+  reportId = null;
+});
+$('line-matchup-report').addEventListener('click', () => {
+  const id = lineMovementTrigger?.dataset.lineDetails;
+  if (!id) return;
+  lineMovement.hidePopover();
+  openMatchupReport(id);
+});
 const showGuideWithMotion = bindAnchoredGuide(guideDialog, guideLink);
 setAlertsDialogOpener(bindAnchoredGuide($('alerts-dialog'), $('alerts-bell')));
 
@@ -2183,6 +2246,7 @@ dayInput.addEventListener('change', () => {
 function updateLineMovement(gameId) {
   const game = board?.games.find(item => item.id === gameId);
   if (!lineDetailsLabel(game)) return;
+  $('line-matchup-report').hidden = !reportAvailable(game);
 
   const pick = game.picks?.[player];
   const side = pick ?? 'home';
@@ -2333,6 +2397,13 @@ window.addEventListener('pointerdown', () => {
 $('games').addEventListener('click', async event => {
   const previousTrigger = event.detail > 0 ? lineMovementAtPointerDown : undefined;
   lineMovementAtPointerDown = undefined;
+  const report = event.target.closest('button[data-matchup-report]');
+  if (report) {
+    event.preventDefault();
+    if (lineMovementTrigger) lineMovement.hidePopover();
+    openMatchupReport(report.dataset.matchupReport);
+    return;
+  }
   const details = event.target.closest('button[data-line-details]');
   if (details) {
     event.preventDefault();
@@ -2397,3 +2468,4 @@ $('games').addEventListener('click', async event => {
 checkIdentity();
 setInterval(() => { if (!saving) load(); }, 25000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !saving) load(); });
+

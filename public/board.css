@@ -637,3 +637,49 @@ button.soccer-price-button:disabled { cursor: default; }
   pointer-events: none;
   opacity: .8;
 }
+
+
+/* Matchup reports use the established help-card motion and surface. */
+.matchup-report-link { font-weight: 600; flex-shrink: 0; }
+.line-matchup-report { display: block; width: 100%; margin: 12px 0 0; padding: 9px 0 0; background: none; border: 0; border-top: 1px solid var(--surface-border, var(--border)); text-align: left; font: inherit; color: var(--orange); font-weight: 600; }
+.matchup-dialog { width: min(740px, calc(100% - 32px)); }
+.matchup-dialog .guide-content { font-size: .875rem; line-height: 1.5; font-weight: 400; }
+.matchup-dialog .guide-content h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 10px; }
+.matchup-dialog .guide-content p { margin: 0; }
+.matchup-dialog .guide-content .matchup-meta { color: var(--muted); font-size: .78rem; font-weight: 400; }
+.matchup-dialog .guide-content > section { margin-top: 18px; }
+.matchup-dialog .guide-content > section + section { border-color: var(--surface-border, var(--border)); }
+.matchup-dialog .matchup-market { background: var(--team-surface, var(--paper)); border: 1px solid var(--surface-border, var(--border)); border-radius: var(--control-radius); padding: 12px; }
+.matchup-dialog .matchup-market h3 { margin-bottom: 2px; }
+.matchup-dialog .matchup-market-team { color: var(--muted); }
+.matchup-market-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 10px 0 0; }
+.matchup-market-grid dt { font-size: .75rem; color: var(--muted); }
+.matchup-market-grid dd { margin: 2px 0 0; font-size: 1.125rem; font-weight: 500; }
+.matchup-market-grid > div + div { border-left: 1px solid var(--surface-border,var(--border)); padding-left: 10px; }
+.matchup-teams { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.matchup-team { min-width: 0; }
+.matchup-team + .matchup-team { border-left: 1px solid var(--surface-border,var(--border)); padding-left: 20px; }
+.matchup-team-heading { display: flex; align-items: center; gap: 9px; min-height: 34px; margin-bottom: 10px; }
+.matchup-team-heading img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.matchup-dialog .matchup-team-heading h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.matchup-form { display: flex; gap: 5px; margin: 0 0 9px; }
+.matchup-form-result { background: var(--team-surface,var(--paper)); border: 1px solid var(--surface-border,var(--border)); border-radius: 3px; width: 26px; text-align: center; font-size: .75rem; }
+.matchup-stat-list { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0 8px; margin: 0; font-size: .8rem; }
+.matchup-stat-list dt, .matchup-stat-list dd { padding: 5px 0; margin: 0; border-bottom: 1px solid var(--surface-border,var(--border)); }
+.matchup-stat-list dt { color: var(--muted); }
+.matchup-stat-list dd { text-align: right; font-variant-numeric: tabular-nums; }
+.matchup-dialog .guide-content .matchup-team-note { margin-top: 12px; color: var(--muted); }
+.matchup-availability { display: grid; gap: 8px; margin-bottom: 8px; }
+.matchup-availability strong { font-weight: 600; }
+.matchup-sources ul { list-style: none; padding: 0; margin: 10px 0 0; }
+.matchup-sources li { padding: 7px 0; border-top: 1px solid var(--surface-border,var(--border)); overflow-wrap: anywhere; }
+.matchup-sources a { text-decoration: underline; text-underline-offset: 3px; }
+.matchup-sources small { display: block; color: var(--muted); font-size: .75rem; }
+@media (width <= 760px) {
+  .matchup-dialog .guide-content { padding: 16px; }
+  .matchup-teams { grid-template-columns: 1fr; gap: 16px; }
+  .matchup-team + .matchup-team { border-left: 0; padding-left: 0; border-top: 1px solid var(--surface-border,var(--border)); padding-top: 16px; }
+}
+.matchup-dialog .guide-content .matchup-event { font-size: 1.05rem; font-weight: 500; margin-bottom: 3px; }
+.matchup-dialog .matchup-stat-list { column-gap: 0; }
+.matchup-stat-list dt { padding-right: 8px; }

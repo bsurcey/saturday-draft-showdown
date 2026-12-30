@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-lime-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-lime.png">
   <link rel="manifest" href="/site.webmanifest?v=3">
-  <link rel="stylesheet" href="/board.css?v=147">
+  <link rel="stylesheet" href="/board.css?v=148">
   <link rel="stylesheet" href="/statement.css?v=11">
   <link rel="stylesheet" href="/gameday.css?v=10">
   <script>
@@ -52,7 +52,7 @@
       document.head.append(stylesheet);
     }
   </script>
-  <script type="module" src="/board.js?v=253"></script>
+  <script type="module" src="/board.js?v=254"></script>
   <script src="/type-preview.js?v=2"></script>
   <style>
     @media (width > 600px) {
@@ -249,6 +249,13 @@
       <a class="help-link" id="guide-fallback" href="/how-to-play.html?v=short-guide" hidden>Open the guide</a>
     </div>
   </dialog>
+  <dialog class="guide-dialog matchup-dialog" id="matchup-report-dialog" aria-labelledby="matchup-report-title">
+    <div class="guide-heading">
+      <h2 id="matchup-report-title" tabindex="-1" autofocus>Matchup report</h2>
+      <form method="dialog"><button class="guide-close" type="submit" aria-label="Close matchup report">×</button></form>
+    </div>
+    <div class="guide-content" id="matchup-report-content" aria-live="polite"></div>
+  </dialog>
   <dialog class="guide-dialog soccer-help-dialog" id="soccer-help-dialog" aria-labelledby="soccer-help-title">
     <div class="guide-heading">
       <h2 id="soccer-help-title" tabindex="-1" autofocus>How this soccer bet works</h2>
@@ -282,6 +289,7 @@
     <p id="line-movement-note" hidden>
       <span id="line-movement-indicator" role="img" hidden></span> <span id="line-movement-note-text"></span>
     </p>
+    <button type="button" id="line-matchup-report" class="line-matchup-report" hidden>Matchup report</button>
   </div>
   <dialog class="guide-dialog" id="matchups-help-dialog" aria-labelledby="matchups-help-title">
     <div class="guide-heading">
@@ -655,3 +663,4 @@
   </footer>
 </body>
 </html>
+
