@@ -1,5 +1,6 @@
 import { matchupEvidence } from './matchup-report.mjs';
 import { collectMatchupNews } from './matchup-news.mjs';
+import { collegeAvailabilityWatch } from './matchup-availability.mjs';
 const basketball=e=>['ncaam','nba'].includes(e.league);
 const num=x=>typeof x==='number'&&Number.isFinite(x);
 const f=(x,d=1)=>num(x)?x.toFixed(d).replace(/\.0$/,''):null;
@@ -269,6 +270,6 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
  const marketRefs=new Set(editorial.find(s=>s.kind==='market')?.refs??[]);
  const sources=Object.entries(input.evidence).flatMap(([id,x])=>x.url?[{id,publisher:x.publisher,headline:x.headline,url:x.url,published:x.published,strength:x.strength??'game-preview'}]:[]).sort((a,b)=>Number(marketRefs.has(b.id))-Number(marketRefs.has(a.id)));
  return {gameId:e.gameId,league:e.league,start:e.start,venue:e.venue,neutralSite:e.neutralSite,asOf:new Date(now).toISOString(),mode,
-   teams:e.teams,market:e.market,editorial,sources,coverage:{...news.coverage,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
+   teams:e.teams,market:e.market,editorial,sources,availabilityWatch:collegeAvailabilityWatch(e,news),coverage:{...news.coverage,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
    limitations:e.limitations};
 }

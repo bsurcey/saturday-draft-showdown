@@ -14,3 +14,15 @@ test('Spread omits missing or mismatched logo, never borrows the opponent logo',
  const html=renderMatchupReport(report,{...game,home:{id:'7',logo:'https://example.com/wrong.png'}});
  assert.match(html,/<p class="matchup-market-team">Utah<\/p>/);assert.doesNotMatch(html,/wrong.png/);
 });
+test('Unknown values and empty player section are omitted; zero stays valid and asymmetric rows align',()=>{
+ const r={...report,market:{opening:null,current:{home:-1.5}},teams:[{...report.teams[0],record:'13-0',daysSinceLastGame:0,homeRecord:null,awayRecord:null,stats:{turnOverDifferential:0}},{...report.teams[1],record:'12-2',daysSinceLastGame:4,homeRecord:'7-1',awayRecord:null,stats:{turnOverDifferential:2}}]};
+ const html=renderMatchupReport(r,game);
+ assert.doesNotMatch(html,/Not available|<dt>Away<\/dt>|<dt>Opening<\/dt>|<dt>Recent ATS<\/dt>|<h3>Player availability/);
+ assert.equal((html.match(/<dt>Home<\/dt>/g)||[]).length,1);
+ assert.match(html,/matchup-stat-empty/);assert.match(html,/<dt>Days since last game<\/dt><dd>0<\/dd>/);assert.match(html,/<dt>Turnover differential<\/dt><dd>0<\/dd>/);
+});
+test('College watch notes are attributed, official player statuses preserved, and blank team not listed',()=>{
+ const r={...report,teams:[report.teams[0],{...report.teams[1],availability:[{name:'Player A',status:'Out'}]}],availabilityWatch:[{teamId:'1',name:'Player B',detail:'reported uncertain; status for this game unclear',publisher:'AP',headlineOnly:true}]};
+ const html=renderMatchupReport(r,game);
+ assert.match(html,/Player A \(Out\)/);assert.match(html,/Player B: reported uncertain.*AP · headline only/);assert.doesNotMatch(html,/No verified player-status/);
+});

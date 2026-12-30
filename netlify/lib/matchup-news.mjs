@@ -23,9 +23,9 @@ function sportMatches(league,headline,description='',link=null){
  return required.test(headline);
 }
 
-const relevant=/\b(injur\w*|questionable|doubtful|ruled out|sits? out|sit(?:ting)?|rest(?:ing)?|scratch|opt[ -]?out|transfer portal|draft|suspend\w*|availability|starter\w*|coach\w*|clinches?|clinched|shut(?:s)? down|eliminat\w*|playoff\w*|minutes restriction|return\w*)\b/i;
+const relevant=/\b(injur\w*|questionable|doubtful|ruled out|will miss|to miss|full go|game.time decision|sits? out|sit(?:ting)?|rest(?:ing)?|scratch|opt[ -]?out|transfer portal|draft|suspend\w*|availability|starter\w*|coach\w*|clinches?|clinched|shut(?:s)? down|eliminat\w*|playoff\w*|minutes restriction|return\w*)\b/i;
 const noise=/\b(predictions?|best bets?|parlays?|picks|promo code|how to watch|live stream|uniforms?|highlights?|fantasy|betting odds|betting splits|mock draft)\b/i;
-const publishers=['apnews.com','reuters.com','espn.com','nba.com','nfl.com','cbssports.com','foxsports.com','theathletic.com','nytimes.com','usatoday.com','on3.com','247sports.com','si.com','sports.yahoo.com','uwbadgers.com','csurams.com','utahutes.com','miamihurricanes.com'];
+const publishers=['apnews.com','reuters.com','espn.com','nba.com','nfl.com','cbssports.com','foxsports.com','theathletic.com','nytimes.com','usatoday.com','on3.com','247sports.com','si.com','sports.yahoo.com','uwbadgers.com','csurams.com','utahutes.com','miamihurricanes.com','smumustangs.com','uclabruins.com','dallasnews.com','latimes.com','star-telegram.com','deseret.com','sltrib.com','miamiherald.com'];
 export function plain(value,limit=1000){
   return String(value??'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ')
     .replace(/&(?:amp|lt|gt|quot|apos|#39|#x27|nbsp);/gi,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'",'&#39;':"'",'&#x27;':"'",'&nbsp;':' '})[m.toLowerCase()]??' ')
@@ -54,6 +54,7 @@ export function rssCandidates(xml,team,now,maxAge,league){
  if(typeof xml!=='string'||xml.length>1500000)return [];
  // Google News returns a bounded RSS document. Do not resolve redirects or download third-party articles.
  const accepted=[];const full=String(team.name??'').toLowerCase(),short=String(team.shortName??'').toLowerCase();
+ const uniqueAbbr=['SMU','UCLA','UNLV','BYU','TCU','UCF','UAB'].includes(team.shortName);
  const contains=(s,n)=>n&&new RegExp('(?:^|[^a-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z0-9])','i').test(s);
  for(const item of (xml.match(/<item>[\s\S]*?<\/item>/gi)??[]).slice(0,50)){
    const publisher=plain(field(item,'source'),80),title=plain(field(item,'title'),240);
@@ -64,7 +65,7 @@ export function rssCandidates(xml,team,now,maxAge,league){
    if(!domain||!link||!publisher||!fresh(published,now,maxAge)||noise.test(headline)||!relevant.test(headline)||!sportMatches(league,headline))continue;
    // Exact full team or multi-word school/team whose name is unlikely to be confused.
    // A short ambiguous place name alone (e.g. Miami) is not enough.
-   if(!contains(headline,full)&&!(short.includes(' ')&&contains(headline,short)))continue;
+   if(!contains(headline,full)&&!((short.includes(' ')||uniqueAbbr)&&contains(headline,short)))continue;
    accepted.push({publisher,url:link,headline,description:null,published:new Date(published).toISOString(),teamIds:[team.id],strength:'headline-only'});
  }
  return accepted;
@@ -80,8 +81,8 @@ export async function collectMatchupNews(evidence,{get=getJSON,getRSS=getXML,now
      .then(d=>({provider:'ESPN',ok:true,items:espnCandidates(d?.articles,evidence.teams,now,maxAge,evidence.league)})).catch(()=>({provider:'ESPN',ok:false,items:[]}));
    if(!includeRSS)return [espn];
    const sport=evidence.league==='ncaaf'||evidence.league==='nfl'?'football':'basketball';
-   const terms=evidence.league==='ncaaf'?'(opt out OR transfer portal OR draft OR injury OR coach)': '(injury OR ruled out OR resting OR availability OR starter)';
-   const q=new URLSearchParams({q:'"'+String(team.name).slice(0,80)+'" '+sport+' '+terms+' when:'+(maxAge/day)+'d',hl:'en-US',gl:'US',ceid:'US:en'});
+   const terms=evidence.league==='ncaaf'?'(opt out OR transfer portal OR draft OR injury OR questionable OR ruled out OR availability OR will miss)': '(injury OR ruled out OR questionable OR game time decision OR transfer portal OR availability OR starter)';
+   const q=new URLSearchParams({q:('SMU UCLA UNLV BYU TCU UCF UAB'.split(' ').includes(team.shortName)?'("'+String(team.name).slice(0,80)+'" OR "'+team.shortName+'")':'"'+String(team.name).slice(0,80)+'"')+' '+sport+' '+terms+' when:'+(maxAge/day)+'d',hl:'en-US',gl:'US',ceid:'US:en'});
    const rss=getRSS('https://news.google.com/rss/search?'+q).then(x=>({provider:'Publisher headlines',ok:true,items:rssCandidates(x,team,now,maxAge,evidence.league)})).catch(()=>({provider:'Publisher headlines',ok:false,items:[]}));
    return [espn,rss];
  }));

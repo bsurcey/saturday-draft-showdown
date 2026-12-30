@@ -668,6 +668,7 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-stat-list { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0 8px; margin: 0; font-size: .8rem; }
 .matchup-stat-list dt, .matchup-stat-list dd { padding: 5px 0; margin: 0; border-bottom: 1px solid var(--surface-border,var(--border)); }
 .matchup-stat-list dt { color: var(--muted); }
+.matchup-stat-list .matchup-stat-empty { visibility: hidden; }
 .matchup-stat-list dd { text-align: right; font-variant-numeric: tabular-nums; }
 .matchup-dialog .guide-content .matchup-story p + p { margin-top: 12px; }
 .matchup-dialog .guide-content .matchup-story-label { display: block; }
@@ -676,6 +677,7 @@ button.soccer-price-button:disabled { cursor: default; }
 @media (width <= 760px) {
   .matchup-dialog .guide-content { padding: 16px; }
   .matchup-teams { grid-template-columns: 1fr; gap: 16px; }
+  .matchup-stat-list .matchup-stat-empty { display: none; }
   .matchup-team + .matchup-team { border-left: 0; padding-left: 0; border-top: 1px solid var(--surface-border,var(--border)); padding-top: 16px; }
 }
 .matchup-dialog .guide-content .matchup-event { font-size: 1.05rem; font-weight: 500; margin-bottom: 3px; }
