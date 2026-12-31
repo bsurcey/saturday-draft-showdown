@@ -200,7 +200,7 @@ details[open] > .disclosure-heading::before, .faq-group details[open] > summary:
 .game-meta strong { color: var(--ink); font-size: .75rem; letter-spacing: .01em; }
 .game-league { flex-shrink: 0; white-space: nowrap; }
 .sport-icon { width: 1.25em; height: 1.25em; vertical-align: -.24em; }
-.game-league .sport-icon { width: 1.5em; height: 1.5em; vertical-align: -.365em; margin-inline-end: calc(5px - .25em); }
+.game-league .sport-icon { width: 1.5em; height: 1.5em; vertical-align: -.365em; margin-inline-end: calc(7px - .25em); }
 .game-league .sport-icon:is(.sport-icon--football, .sport-icon--basketball) {
   stroke: var(--white);
   stroke-width: 48;
