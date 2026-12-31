@@ -53,6 +53,14 @@ export function renderMatchupReport(report,game,stale=false){
   return '<div><strong>'+esc(t.shortName||t.name)+'</strong>'+official+notes+'</div>';
  }).join('');
  const rows=teams.map(t=>teamRows(t,report));
+ // A matchup feed may provide only the visitor's away record and host's home record.
+ // Align those complementary splits without discarding any available record.
+ if(teams.length===2&&teams[0].side==='away'&&teams[1].side==='home'
+   &&rows[0].get('away')[1]!=null&&rows[0].get('home')[1]==null
+   &&rows[1].get('home')[1]!=null&&rows[1].get('away')[1]==null){
+  rows[0].set('home',rows[0].get('away'));
+  rows.forEach(r=>r.delete('away'));
+ }
  const visibleKeys=[...new Set(rows.flatMap(r=>[...r.keys()]))].filter(k=>rows.some(r=>r.get(k)?.[1]!=null));
  const marketValues=[['Opening',spread(market?.opening?.home)],['Current market',spread(market?.current?.home)],[game.lockedAt?'Fripp locked':'Fripp line',spread(num(game.homeLine)?gameHomeLine:null)]].filter(([,v])=>v!=null);
  const marketLogo=teamLogo(home,game);

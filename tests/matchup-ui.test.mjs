@@ -26,3 +26,25 @@ test('College watch notes are attributed, official player statuses preserved, an
  const html=renderMatchupReport(r,game);
  assert.match(html,/Player A \(Out\)/);assert.match(html,/Player B: reported uncertain.*AP · headline only/);assert.doesNotMatch(html,/No verified player-status/);
 });
+
+test('Complementary venue records share one aligned row on NFL and NBA reports',()=>{
+ for(const league of ['nfl','nba']){
+  const r={...report,league,teams:[
+   {...report.teams[0],homeRecord:'5-1',awayRecord:null,record:'10-5',daysSinceLastGame:5},
+   {...report.teams[1],awayRecord:'3-4-1',homeRecord:null,record:'5-9-1',daysSinceLastGame:4}
+  ]};
+  const html=renderMatchupReport(r,game);
+  assert.doesNotMatch(html,/matchup-stat-empty/);
+  assert.match(html,/<h3>Miami<\/h3>[\s\S]*?<dt>Record<\/dt><dd>5-9-1<\/dd><dt>Away<\/dt><dd>3-4-1<\/dd><dt>Days since last game<\/dt>/);
+  assert.match(html,/<h3>Utah<\/h3>[\s\S]*?<dt>Record<\/dt><dd>10-5<\/dd><dt>Home<\/dt><dd>5-1<\/dd><dt>Days since last game<\/dt>/);
+ }
+});
+test('Complete home and away records remain in two rows; partial extra records are never discarded',()=>{
+ const teams=[{...report.teams[0],homeRecord:'5-1',awayRecord:'4-3'},{...report.teams[1],homeRecord:'6-2',awayRecord:'3-4'}];
+ const html=renderMatchupReport({...report,teams},game);
+ assert.match(html,/<dt>Home<\/dt><dd>6-2<\/dd><dt>Away<\/dt><dd>3-4<\/dd>/);
+ assert.match(html,/<dt>Home<\/dt><dd>5-1<\/dd><dt>Away<\/dt><dd>4-3<\/dd>/);
+ const partial=renderMatchupReport({...report,teams:[{...teams[0],awayRecord:null},teams[1]]},game);
+ assert.match(partial,/<dt>Home<\/dt><dd>6-2<\/dd><dt>Away<\/dt><dd>3-4<\/dd>/);
+ assert.match(partial,/<dt>Home<\/dt><dd>5-1<\/dd>/);
+});
