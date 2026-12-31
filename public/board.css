@@ -642,6 +642,10 @@ button.soccer-price-button:disabled { cursor: default; }
 /* Matchup reports use the established help-card motion and surface. */
 .matchup-report-icon, .line-lock-icon, .clear-pick-icon { display: block; width: 22px; height: 22px; flex: none; }
 .line-details-lock { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 28px; min-height: 28px; padding: 3px; }
+/* Center the closed lock on the 23px team logo; keep Timeline and the wager in place. */
+.game-bottom .line-details-lock[aria-label="Line locked"] .line-lock-icon {
+  transform: translateX(calc(28.5px - 14px - var(--desktop-card-content-inset, var(--game-card-footer-inset, 12px))));
+}
 .game-bottom > span:has(> .line-details-lock) {
   display: inline-flex; align-items: center;
   /* Team text starts at 9 + 1 + 7 + 25 + 7px from the card content edge. */
