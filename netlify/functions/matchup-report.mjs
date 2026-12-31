@@ -33,10 +33,10 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
 export function makeMatchupHandler({
   authenticate=request=>devicePlayer(openDevices(),request),
   openLedger=()=>getStore({name:'fripp-points',consistency:'strong'}),
-  openCache=()=>process.env.CONTEXT==='production'?getStore({name:'fripp-matchup-reports',consistency:'strong'}):getDeployStore('fripp-matchup-reports'),
-  eligible=eligibleMatchup,build=buildMatchupReport,clock=Date.now,researchRun=process.env.CONTEXT==='production'&&process.env.FRIPP_RESEARCH_DISABLED!=='1'&&process.env.OPENAI_BASE_URL?gatewayResearch():null,
+  openCache=production=>production?getStore({name:'fripp-matchup-reports',consistency:'strong'}):getDeployStore('fripp-matchup-reports'),
+  eligible=eligibleMatchup,build=buildMatchupReport,clock=Date.now,researchRun=process.env.FRIPP_RESEARCH_DISABLED!=='1'&&process.env.OPENAI_BASE_URL?gatewayResearch():null,
 }={}){
-  return async request=>{
+  return async (request,context)=>{
     if(request.method!=='GET')return json({error:'Method not allowed.'},405);
     try{
       if(!await authenticate(request))return json({error:'Sign in to view matchup reports.'},401);
@@ -45,9 +45,10 @@ export function makeMatchupHandler({
       const now=clock(),game=await eligible(id,day,now,openLedger());
       if(!game)return json({status:'unavailable'},404);
       // Public matchup-only research, shared across all players; no billing retries.
-      const store=openCache();
-      console.info("[fripp research] runtime",JSON.stringify({production:process.env.CONTEXT==="production",gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
-      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,research:researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
+      const production=context?.deploy?.context==="production"&&context?.deploy?.published===true;
+      const store=openCache(production);
+      console.info("[fripp research] runtime",JSON.stringify({production,gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
+      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
       return json(result,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
   };
