@@ -3,15 +3,10 @@
 const base='https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/';
 const hour=3600000, day=24*hour;
 export const bpiCutoff=80;
-const nationalBasketballNetworks=new Set([
-  'ABC','CBS','FOX','NBC','ESPN','ESPN2','ESPNU',
-  'FS1','FS2','CBS SPORTS NETWORK','CBSSN','TNT','TBS','TRUTV',
-]);
-
+// All men's college basketball games are candidates, except Tennessee
+// which is included independently of BPI. No spread or broadcast gate.
 export function ordinaryBasketballCandidate(game){
-  return game.league==='ncaam' && !game.home.rank && !game.away.rank
-    && Number.isFinite(game.homeLine) && Math.abs(game.homeLine)<=10
-    && game.networks?.some(network=>nationalBasketballNetworks.has(network.toUpperCase()));
+  return game.league==='ncaam' && ![game.home,game.away].some(team=>String(team.id)==='2633');
 }
 
 function season(game){

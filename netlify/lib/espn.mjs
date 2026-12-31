@@ -1,12 +1,12 @@
 import { dayOf, shiftDay, totalMarket } from './ledger.mjs';
-import { bpiCutoff, bpiRank, ordinaryBasketballCandidate } from './bpi-rankings.mjs';
+import { bpiCutoff, bpiRank } from './bpi-rankings.mjs';
 
 // Keep soccer picks paused until the card is ready for the group.
 export const soccerPicksEnabled = false;
 
 export const leagues = {
   ncaaf: { path: 'football/college-football', group: 80, limit: 10 },
-  ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: 10 },
+  ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: Infinity },
   nfl: { path: 'football/nfl', limit: Infinity },
   nba: { path: 'basketball/nba', limit: 5 },
   ucl: { path: 'soccer/uefa.champions', limit: 1 },
@@ -14,8 +14,7 @@ export const leagues = {
 
 const followedTeams = {
   ncaam: {
-    '135': 'Minnesota',
-    '275': 'Wisconsin',
+    '2633': 'Tennessee',
   },
   ncaaf: {
     '2579': 'South Carolina',
@@ -586,34 +585,17 @@ const nationalNbaNetworks = new Set([
   'ABC', 'ESPN', 'NBC', 'NBCSN', 'PEACOCK', 'PRIME VIDEO', 'AMAZON PRIME VIDEO',
 ]);
 
+// BPI 80 Simple: Tennessee or both teams in the BPI Top 80.
 function isFeaturedBasketball(game, bpiRanks) {
-  const { home, away, homeLine } = game;
-  if (home.rank && away.rank) return true;
-  if (home.rank || away.rank) {
-    const opponent = home.rank ? away : home;
-    return opponent.divisionOne === true && (homeLine === null || Math.abs(homeLine) <= 20);
-  }
-  return ordinaryBasketballCandidate(game)
-    && [home, away].every(team => {
-      const rank = bpiRank(bpiRanks, game, team);
-      return Number.isInteger(rank) && rank >= 1 && rank <= bpiCutoff;
-    });
-}
-
-function shouldAddBasketballGame(game) {
-  if (game.league !== 'ncaam') return false;
-  const { home, away, homeLine } = game;
-  const homeSec = secTeams.has(home.id);
-  const awaySec = secTeams.has(away.id);
-  const spread = Number.isFinite(homeLine) ? Math.abs(homeLine) : Infinity;
-  if ((home.rank && away.rank) || (homeSec && awaySec)) return true;
-  if ((homeSec || awaySec) && spread <= 20) return true;
-  return spread <= 10 && ((home.rank && away.divisionOne === true)
-    || (away.rank && home.divisionOne === true));
+  return hasFollowedTeam(game) || [game.home, game.away].every(team => {
+    const rank = bpiRank(bpiRanks, game, team);
+    return Number.isInteger(rank) && rank >= 1 && rank <= bpiCutoff;
+  });
 }
 
 function featuredGroup(group, pickedNbaByDay, includeStartedNba, bpiRanks) {
   const { league, day } = group[0];
+  if (league === 'ncaam') return group.filter(game => isFeaturedBasketball(game, bpiRanks));
   if (league === 'ucl') return group.filter(game => requestedGames.has(game.id));
   if (league === 'nba') {
     const picked = pickedNbaByDay.get(day) ?? new Set();
@@ -635,8 +617,7 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, bpiRanks) {
     return slate.filter(game => includeStartedNba || game.state === 'pre')
       .slice(0, Math.max(0, leagues.nba.limit - picked.size));
   }
-  const candidates = league === 'ncaam' ? group.filter(game => isFeaturedBasketball(game, bpiRanks))
-    : group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game)
+  const candidates = group.filter(game => !isSecMismatch(game) || hasFollowedTeam(game)
       || requestedGames.has(game.id) || isProtectedRivalry(game));
   const picks = candidates.sort((a, b) => {
     const rank = game => (game.away.rank ? 50 - game.away.rank : 0) + (game.home.rank ? 50 - game.home.rank : 0);
@@ -649,8 +630,7 @@ function featuredGroup(group, pickedNbaByDay, includeStartedNba, bpiRanks) {
   return [...picks, ...group.filter(game => !included.has(game)
     && (hasFollowedTeam(game) || requestedGames.has(game.id)
       || game.offerTotal || isProtectedRivalry(game) || shouldAddSecGame(game) || isCompetitiveRankedFootball(game)
-      || game.isCollegeBowl || game.isCollegeFootballPlayoff
-      || shouldAddBasketballGame(game)))];
+      || game.isCollegeBowl || game.isCollegeFootballPlayoff))];
 }
 
 export function featured(games, pickedNbaByDay = new Map(),
