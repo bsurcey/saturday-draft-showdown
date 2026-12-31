@@ -60,7 +60,9 @@ export function gatewayResearch({clientFactory,model=researchModel}={}){
   if(!clientFactory&&!process.env.OPENAI_BASE_URL)return null;
   const client=clientFactory?await clientFactory():await (async()=>{const {default:OpenAI}=await import('openai');return new OpenAI({timeout:26000,maxRetries:0});})();
   const result=await client.responses.create({model,store:false,tools:[{type:'web_search',search_context_size:'medium'}],tool_choice:'required',max_tool_calls:3,max_output_tokens:1500,reasoning:{effort:'low'},instructions:system,input:JSON.stringify(researchInput(e,baseline))});
-  return parseResearch(result,e);
+  const parsed=parseResearch(result,e);
+  console.info("[fripp research] completion",JSON.stringify({status:result.status,search:result.output?.some(x=>x.type==="web_search_call"),accepted:!!parsed}));
+  return parsed;
  };
 }
 // Research has its own immutable phase cache: once per game until six hours before start,
@@ -83,6 +85,6 @@ export async function sharedResearch({store,e,baseline,run,now=Date.now(),limit=
  try{
   const result=await run(e,baseline);
   if(result?.sections?.length){await store.setJSON(key+'/result',result,{onlyIfNew:true});return result;}
- }catch{/* Paid calls are not retried within a phase. Stats and prior research remain available. */}
+ }catch(error){console.info("[fripp research] unavailable",JSON.stringify({status:error?.status??null,type:error?.name??"Error"})); /* Paid calls are not retried within a phase. Stats and prior research remain available. */}
  return earlier();
 }

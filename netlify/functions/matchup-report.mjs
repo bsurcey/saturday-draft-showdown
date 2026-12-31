@@ -46,6 +46,7 @@ export function makeMatchupHandler({
       if(!game)return json({status:'unavailable'},404);
       // Public matchup-only research, shared across all players; no billing retries.
       const store=openCache();
+      console.info("[fripp research] runtime",JSON.stringify({production:process.env.CONTEXT==="production",gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
       const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,research:researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
       return json(result,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
