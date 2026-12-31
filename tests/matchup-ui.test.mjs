@@ -48,3 +48,13 @@ test('Complete home and away records remain in two rows; partial extra records a
  assert.match(partial,/<dt>Home<\/dt><dd>6-2<\/dd><dt>Away<\/dt><dd>3-4<\/dd>/);
  assert.match(partial,/<dt>Home<\/dt><dd>5-1<\/dd>/);
 });
+
+test('Venue city and state appear beside venue, with no missing placeholders or paragraph source links',()=>{
+ const source={id:'s1',headline:'Preview',publisher:'example.com',url:'https://example.com/story',strength:'web-research'};
+ const r={...report,venue:'Moody Center',venueLocation:'Austin, TX',neutralSite:true,editorial:[{kind:'team-1',text:'An original report.',researchRefs:['s1']}],sources:[source]};
+ const html=renderMatchupReport(r,game);
+ assert.match(html,/Moody Center · Austin, TX · Neutral site/);
+ assert.match(html,/An original report\.<\/p>/);
+ assert.doesNotMatch(html,/example\.com\/story|\(example\.com\)/);
+ assert.match(renderMatchupReport({...r,venueLocation:null},game),/Moody Center · Neutral site/);
+});

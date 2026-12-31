@@ -1,5 +1,6 @@
 import { dayOf, shiftDay, totalMarket } from './ledger.mjs';
 import { bpiCutoff, bpiRank, bpiRating } from './bpi-rankings.mjs';
+import { venueDetails } from './venue.mjs';
 
 // Keep soccer picks paused until the card is ready for the group.
 export const soccerPicksEnabled = false;
@@ -431,8 +432,11 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
   else if (type?.state === 'post' && type.completed) state = 'final';
   else if (type?.state === 'in') state = 'live';
   else if (type?.state === 'pre') state = 'pre';
+  const venue = venueDetails(competition.venue);
   return {
     id: league + ':' + id, league, start, day: dayOf(start),
+    ...(venue.name && { venueName: venue.name }),
+    ...(venue.location && { venueLocation: venue.location }),
     ...(postseason && { postseason }),
     ...(isCollegeFootballPlayoff && { isCollegeFootballPlayoff: true }),
     ...(isCollegeBowl && { isCollegeBowl: true }),

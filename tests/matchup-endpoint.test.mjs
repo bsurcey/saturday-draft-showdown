@@ -46,3 +46,12 @@ test('College basketball eligibility still uses the daily BPI selection',async()
  assert.deepEqual(calls,['ncaam']);
  assert.equal(await eligibleMatchup(cbb.id,day,now,{get:async()=>({})},{...deps,rankings:async()=>new Map()}),null);
 });
+
+test('Already cached report receives current event venue location without regenerating research',async()=>{
+ const store=cache();let calls=0;let current={...game,venueName:'Moody Center',venueLocation:'Austin, TX'};
+ const handler=makeMatchupHandler({authenticate:async()=> 'Example',openLedger:()=>({}),openCache:()=>store,eligible:async()=>current,clock:()=>now,build:async gameId=>{calls++;return {gameId,start,asOf:new Date(now).toISOString(),venue:'Moody Center',sources:[{id:'s1'}]};}});
+ assert.equal((await (await handler(request())).json()).report.venueLocation,'Austin, TX');
+ current={...current,venueName:'Another Arena',venueLocation:'Dallas, TX'};
+ const result=(await (await handler(request())).json()).report;
+ assert.equal(result.venue,'Moody Center');assert.equal(result.venueLocation,undefined);assert.deepEqual(result.sources,[{id:'s1'}]);assert.equal(calls,1);
+});

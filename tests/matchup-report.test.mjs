@@ -63,3 +63,14 @@ test('Opening timestamp requires matched explicit opening metadata and never use
  row.pointSpread.away.open.timestamp='2026-12-23T12:00Z';
  assert.equal(openingTimestamp(row,now,Date.parse(start)),null);
 });
+
+test('Venue location is read from the exact event, with no guess when missing',async()=>{
+ const data=base();data.gameInfo={venue:{fullName:'Moody Center',address:{city:'Austin',state:'TX'}}};
+ const read=()=>matchupEvidence('ncaam:123457',{now,get:async url=>url.endsWith('event=123457')?data:null});
+ const result=await read();assert.equal(result.venue,'Moody Center');assert.equal(result.venueLocation,'Austin, TX');
+ data.gameInfo.venue.address=undefined;
+ data.header.competitions[0].venue={fullName:'Different Arena',address:{city:'Dallas',state:'TX'}};
+ assert.equal((await read()).venueLocation,null);
+ data.header.competitions[0].venue={fullName:'Moody Center',address:{city:'Austin',state:'TX'}};
+ assert.equal((await read()).venueLocation,'Austin, TX');
+});

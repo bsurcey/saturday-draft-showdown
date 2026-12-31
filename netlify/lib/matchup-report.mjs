@@ -1,4 +1,5 @@
 // Phase 1: read-only matchup evidence. No ledger, picks, player, or notification access.
+import { venueDetails } from './venue.mjs';
 const root = 'https://site.api.espn.com/apis/site/v2/sports';
 const paths = {
   ncaam: 'basketball/mens-college-basketball',
@@ -178,8 +179,11 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
   const article=summary.article;
   const preview=article?.type==='Preview'&&String(article.gameId)===id&&espnLink(article.links?.web?.href)
     ? {headline:article.headline,published:article.published??null,url:espnLink(article.links.web.href)}:null;
+  const primaryVenue=venueDetails(summary.gameInfo?.venue), eventVenue=venueDetails(game.venue);
+  const venue=primaryVenue.name?primaryVenue:eventVenue;
+  const location=venue.location??(venue.name&&venue.name===eventVenue.name?eventVenue.location:null);
   return {gameId,league,start:game.date,neutralSite:game.neutralSite===true,
-    venue:summary.gameInfo?.venue?.fullName??null,fetchedAt:new Date(now).toISOString(),
+    venue:venue.name,venueLocation:location,fetchedAt:new Date(now).toISOString(),
     teams,market:provider?{provider:provider.provider?.name,opening:pairedSpread(provider,'open'),openingAt:openingTimestamp(provider,now,start),current:pairedSpread(provider,'close')}:null,
     newsCandidates:relatedNews(summary,teams.map(t=>t.id)),preview,
     source:'ESPN',limitations:{missingAvailabilityIsUnknown:true,atsUsesReportedClosingSpread:true,rawStatsAreNotEfficiency:true}};

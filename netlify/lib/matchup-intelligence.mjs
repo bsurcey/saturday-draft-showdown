@@ -343,7 +343,7 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
  const marketRefs=new Set(editorial.find(s=>s.kind==='market')?.refs??[]);
  const sources=Object.entries(input.evidence).flatMap(([id,x])=>x.url?[{id,publisher:x.publisher,headline:x.headline,url:x.url,published:x.published,strength:x.strength??'game-preview'}]:[]).sort((a,b)=>Number(marketRefs.has(b.id))-Number(marketRefs.has(a.id)));
  if(researched?.sources) sources.push(...researched.sources.filter(x=>editorial.some(s=>s.researchRefs?.includes(x.id))));
- return {gameId:e.gameId,league:e.league,start:e.start,venue:e.venue,neutralSite:e.neutralSite,asOf:new Date(now).toISOString(),mode,
+ return {gameId:e.gameId,league:e.league,start:e.start,venue:e.venue,venueLocation:e.venueLocation,neutralSite:e.neutralSite,asOf:new Date(now).toISOString(),mode,
    teams:e.teams,market:e.market,editorial,sources,availabilityWatch:watch,coverage:{...news.coverage,research:mode==='research',researchSearchedAt:mode==='research'?researched.searchedAt:null,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
    limitations:e.limitations};
 }

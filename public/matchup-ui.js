@@ -64,15 +64,10 @@ export function renderMatchupReport(report,game,stale=false){
  const visibleKeys=[...new Set(rows.flatMap(r=>[...r.keys()]))].filter(k=>rows.some(r=>r.get(k)?.[1]!=null));
  const marketValues=[['Opening',spread(market?.opening?.home)],['Current market',spread(market?.current?.home)],[game.lockedAt?'Fripp locked':'Fripp line',spread(num(game.homeLine)?gameHomeLine:null)]].filter(([,v])=>v!=null);
  const marketLogo=teamLogo(home,game);
- const storyText=note=>{
-  const linked=(note.researchRefs??[]).map(id=>(report.sources??[]).find(s=>s.id===id&&s.strength==='web-research')).filter(Boolean);
-  const links=linked.flatMap(s=>{const href=safeURL(s.url);return href?['<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" title="'+esc(s.headline)+'">'+esc(s.publisher)+'</a>']:[];});
-  return esc(note.text)+(links.length?' <span class="matchup-meta">('+links.join(' · ')+')</span>':'');
- };
  const story=[...teams.map(t=>({label:t.shortName||t.name,note:report.editorial.find(s=>s.kind==='team-'+t.id)})),{label:'What to watch',note:report.editorial.find(s=>s.kind==='matchup')}].filter(x=>x.note);
- return '<p class="matchup-event">'+esc(teams.map(t=>t.shortName||t.name).join(report.neutralSite?' vs. ':' at '))+'</p><p class="matchup-meta">'+esc(fmtDate(report.start))+(report.venue?' · '+esc(report.venue):'')+(report.neutralSite?' · Neutral site':'')+'</p>'
+ return '<p class="matchup-event">'+esc(teams.map(t=>t.shortName||t.name).join(report.neutralSite?' vs. ':' at '))+'</p><p class="matchup-meta">'+esc(fmtDate(report.start))+(report.venue?' · '+esc(report.venue):'')+(report.venueLocation?' · '+esc(report.venueLocation):'')+(report.neutralSite?' · Neutral site':'')+'</p>'
  + (marketValues.length?'<section class="matchup-market"><h3>Spread</h3><p class="matchup-market-team">'+(marketLogo?'<img src="'+esc(marketLogo)+'" alt="">':'')+esc(home?.shortName||home?.name||'Home team')+'</p><dl class="matchup-market-grid" style="grid-template-columns:repeat('+marketValues.length+',minmax(0,1fr))">'+marketValues.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></section>':'')
- + (story.length?'<section class="matchup-story"><h3>The matchup</h3>'+story.map(x=>'<p><strong class="matchup-story-label">'+esc(x.label)+'</strong>'+storyText(x.note)+'</p>').join('')+'</section>':'')
+ + (story.length?'<section class="matchup-story"><h3>The matchup</h3>'+story.map(x=>'<p><strong class="matchup-story-label">'+esc(x.label)+'</strong>'+esc(x.note.text)+'</p>').join('')+'</section>':'')
  + '<section><h3>Team snapshot</h3><div class="matchup-teams">'+teams.map((t,i)=>teamCard(t,game,rows[i],visibleKeys)).join('')+'</div></section>'
  + report.editorial.filter(s=>sections[s.kind]&&s.kind!=='availability'&&s.kind!=='matchup').map(s=>'<section><h3>'+sections[s.kind]+'</h3><p>'+esc(s.text)+'</p></section>').join('')
  + (availability?'<section><h3>Player availability</h3><div class="matchup-availability">'+availability+'</div></section>':'')
