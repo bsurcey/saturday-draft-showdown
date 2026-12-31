@@ -640,8 +640,9 @@ button.soccer-price-button:disabled { cursor: default; }
 
 
 /* Matchup reports use the established help-card motion and surface. */
-.matchup-report-link { font-weight: 600; flex-shrink: 0; }
-.line-matchup-report { display: block; width: 100%; margin: 12px 0 0; padding: 9px 0 0; background: none; border: 0; border-top: 1px solid var(--surface-border, var(--border)); text-align: left; font: inherit; color: var(--orange); font-weight: 600; }
+.matchup-report-icon { display: block; width: 22px; height: 22px; flex: none; }
+.matchup-report-link { display: inline-flex; align-items: center; justify-content: flex-end; flex-shrink: 0; margin-inline-start: auto; min-width: 36px; min-height: 28px; padding: 3px 0 3px 8px; }
+.line-matchup-report { display: flex; align-items: center; gap: 6px; width: 100%; margin: 12px 0 0; padding: 9px 0 0; background: none; border: 0; border-top: 1px solid var(--surface-border, var(--border)); text-align: left; font: inherit; color: var(--orange); font-weight: 600; }
 .matchup-dialog { width: min(740px, calc(100% - 32px)); }
 .matchup-dialog .guide-content { font-size: .875rem; line-height: 1.5; font-weight: 400; }
 .matchup-dialog .guide-content h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 10px; }
