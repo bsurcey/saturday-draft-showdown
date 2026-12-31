@@ -62,7 +62,7 @@ export function renderMatchupReport(report,game,stale=false){
   rows.forEach(r=>r.delete('away'));
  }
  const visibleKeys=[...new Set(rows.flatMap(r=>[...r.keys()]))].filter(k=>rows.some(r=>r.get(k)?.[1]!=null));
- const marketValues=[[market?.tracked?(market?.recent?.hours===1?'1 hour ago':market?.recent?.hours+' hours ago'):'Opening',spread(market?.tracked?market?.recent?.home:market?.opening?.home)],['Current market',spread(market?.current?.home)],[game.lockedAt?'Fripp locked':'Fripp line',spread(num(game.homeLine)?gameHomeLine:null)]].filter(([,v])=>v!=null);
+ const marketValues=[[market?.tracked?(market?.recent?.hours===1?'1 hour ago':market?.recent?.hours+' hours ago'):'Opening',spread(market?.tracked?market?.recent?.home:market?.opening?.home)],['Market',spread(market?.current?.home)],[game.lockedAt?'Fripp locked':'Fripp line',spread(num(game.homeLine)?gameHomeLine:null)]].filter(([,v])=>v!=null);
  const marketLogo=teamLogo(home,game);
  const story=[...teams.map(t=>({label:t.shortName||t.name,note:report.editorial.find(s=>s.kind==='team-'+t.id)})),{label:'What to watch',note:report.editorial.find(s=>s.kind==='matchup')}].filter(x=>x.note);
  return '<p class="matchup-event">'+esc(teams.map(t=>t.shortName||t.name).join(report.neutralSite?' vs. ':' at '))+'</p><p class="matchup-meta">'+esc(fmtDate(report.start))+(report.venue?' · '+esc(report.venue):'')+(report.venueLocation?' · '+esc(report.venueLocation):'')+(report.neutralSite?' · Neutral site':'')+'</p>'
