@@ -70,7 +70,7 @@ test('Production reports use public recent market data and suppress cached opene
  await handler(request(),production);assert.equal(builds,1);
 });
 
-test('NBA fallback report is available only when other sports have no selected games',async()=>{
+test('Slate Assist report is available on thin cross-sport slates but not busy or failed feeds',async()=>{
  const nba={...game,id:'nba:123456789',league:'nba',nbaQuality:{homeRank:21,awayRank:23,score:0},homeLine:9.5};
  const store={get:async()=>({})};
  const calls=[];
@@ -79,9 +79,18 @@ test('NBA fallback report is available only when other sports have no selected g
  assert.equal((await eligibleMatchup(nba.id,day,now,store,{feed,rankings})).id,nba.id);
  assert.deepEqual(calls,['nba','nfl','ncaaf','ncaam']);
  const busy=async league=>league==='nba'?[nba]:league==='nfl'?[game]:[];
- assert.equal(await eligibleMatchup(nba.id,day,now,store,{feed:busy,rankings}),null);
+ assert.equal((await eligibleMatchup(nba.id,day,now,store,{feed:busy,rankings})).id,nba.id);
+ const crowded=async league=>league==='nba'?[nba]:league==='nfl'?[game,{...game,id:'nfl:123456780'},{...game,id:'nfl:123456781'}]:[];
+ assert.equal(await eligibleMatchup(nba.id,day,now,store,{feed:crowded,rankings}),null);
  const fail=async league=>{if(league==='ncaaf')throw Error('unavailable');return feed(league);};
  assert.equal(await eligibleMatchup(nba.id,day,now,store,{feed:fail,rankings}),null);
  const saved={get:async()=>({[id]:{game,picks:{Example:'home'}}})};
- assert.equal(await eligibleMatchup(nba.id,day,now,saved,{feed,rankings}),null);
+ assert.equal((await eligibleMatchup(nba.id,day,now,saved,{feed,rankings})).id,nba.id);
+});
+
+test('Slate Assist grants off-BPI-cutoff college matchup report when selected across leagues',async()=>{
+ const college={...game,id:'ncaam:123456789',league:'ncaam',home:{id:'100',divisionOne:true},away:{id:'101',divisionOne:true}};
+ const rankings=async()=>new Map([['2027/100',81],['2027/101',82]]);
+ const feed=async league=>league==='ncaam'?[college]:[];
+ assert.equal((await eligibleMatchup(college.id,day,now,{get:async()=>({})},{feed,rankings})).id,college.id);
 });

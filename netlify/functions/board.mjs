@@ -2,8 +2,9 @@ import { getStore } from '@netlify/blobs';
 import { captureMarketSlate } from '../lib/market-history.mjs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
-import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
+import { featuredWithAssist, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
 import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
+import { openSlateAssistStore } from '../lib/slate-assist.mjs';
 import { applyMatchLockedPick, matchLockRule, unmatchedSpread } from '../lib/spread-lock.mjs';
 
 import { ledgerKey, inSeason, phase, originalKey, cutoff, pendingCount } from '../lib/season.mjs';
@@ -134,7 +135,7 @@ async function savePick(request, store, deviceStore, now) {
   return json({ saved: true });
 }
 
-async function readBoard(request, store, now, capture = null) {
+async function readBoard(request, store, now, capture = null, assistStore = null) {
   const key = await ledgerKey(store,now);
   const currentWeek = weekOf(now);
   const today = dayOf(now);
@@ -204,14 +205,14 @@ async function readBoard(request, store, now, capture = null) {
   const week = history.includes(requestWeek) ? requestWeek : currentWeek;
   const pickedNbaByDay = new Map();
   // A failed non-NBA feed is not evidence that the day has no other sports.
-  const nbaFallbackBlockedDays = new Set(todayFeeds.filter((item,i) =>
-    item.league !== 'nba' && item.league !== 'ucl' && feeds[i].status === 'rejected').map(item=>item.day));
+  const blockedDays = new Set(todayFeeds.filter((item,i) =>
+    item.league !== 'ucl' && feeds[i].status === 'rejected').map(item=>item.day));
+  const savedGames = [];
   for (const entry of entries) {
     if (!Object.keys(entry.picks).length) continue;
-    if (entry.game.league !== 'nba') {
-      nbaFallbackBlockedDays.add((feedGames.get(entry.game.id) ?? entry.game).day);
-      continue;
-    }
+    const saved=feedGames.get(entry.game.id) ?? entry.final ?? entry.game;
+    savedGames.push({...saved,homeLine:Number.isFinite(saved.homeLine)?saved.homeLine:entry.line});
+    if (entry.game.league !== 'nba') continue;
     const { id, day } = feedGames.get(entry.game.id) ?? entry.game;
     if (!pickedNbaByDay.has(day)) pickedNbaByDay.set(day, new Set());
     pickedNbaByDay.get(day).add(id);
@@ -219,7 +220,7 @@ async function readBoard(request, store, now, capture = null) {
   const candidates = week === currentWeek ? [...feedGames.values()]
     .filter(game => !game.isTotal && inSeason(game,key) && game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
   const bpiRanks = await basketballBpiRankings(candidates);
-  const board = new Map(featured(candidates, pickedNbaByDay, { bpiRanks, nbaFallbackBlockedDays })
+  const board = new Map((await featuredWithAssist(candidates, pickedNbaByDay, { bpiRanks, savedGames, blockedDays, now, assistStore }))
     .map(game => [game.id, game]));
 
   // New total markets are no longer added to the board. Existing saved total
@@ -297,7 +298,8 @@ export function makeBoardHandler(openStore = () => getStore({ name: 'fripp-point
       if (request.method === 'GET') {
         const player = await devicePlayer(openDeviceStore(), request);
         if (!player) return json({ error: 'Sign in to open the Fripp board.' }, 401);
-        return await readBoard(request, openStore(), now, context?.deploy?.context === "production" && context?.deploy?.published === true ? capture : null);
+        return await readBoard(request, openStore(), now, context?.deploy?.context === "production" && context?.deploy?.published === true ? capture : null,
+          context?.deploy?.context === "production" && context?.deploy?.published === true ? openSlateAssistStore() : null);
       }
       if (request.method === 'POST') return await savePick(request, openStore(), openDeviceStore(), now);
       return json({ error: 'Method not allowed.' }, 405);

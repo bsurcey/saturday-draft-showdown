@@ -2,8 +2,9 @@ import { getStore, getDeployStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { dayOf, shiftDay } from '../lib/ledger.mjs';
 import { ledgerKey, inSeason, originalKey, cutoff } from '../lib/season.mjs';
-import { featured, scoreboard } from '../lib/espn.mjs';
+import { featured, featuredWithAssist, scoreboard } from '../lib/espn.mjs';
 import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
+import { assistEligible, assistLeagues, openSlateAssistStore } from '../lib/slate-assist.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
 import { buildMatchupReport, marketEditorial } from '../lib/matchup-intelligence.mjs';
 import { withVenueLocation } from '../lib/venue.mjs';
@@ -13,12 +14,12 @@ import { gatewayResearch, sharedResearch } from '../lib/matchup-research.mjs';
 
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const allowed = /^(ncaam|ncaaf|nba|nfl):\d{5,12}$/;
-export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings=basketballBpiRankings}={}){
+export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings=basketballBpiRankings,assistStore=null}={}){
   const today=dayOf(now);
   if(!allowed.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<today||day>shiftDay(today,2))return null;
   const key=await ledgerKey(store,now);
   if(key===originalKey&&now>=cutoff)return null;
-  // Normal selection is independent by league and day; only the NBA fallback needs other sports.
+  // Normal selection is independent by league and day; only Slate Assist needs other sports.
   const league=id.split(':')[0];
   const feedGames=await Promise.resolve().then(()=>feed(league,day,today)).catch(()=>[]);
   const candidates=feedGames.filter(game=>game.day===day&&inSeason(game,key)&&!game.isTotal);
@@ -31,17 +32,16 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
   if(entry&&Object.keys(entry.picks??{}).length)return game;
   const pickedNba=new Map([[day,new Set(Object.values(data).filter(e=>e.game?.league==='nba'&&e.game.day===day&&Object.keys(e.picks??{}).length).map(e=>e.game.id))]]);
   const bpiRanks=league==='ncaam'?await rankings(candidates):undefined;
-  const selected=opts=>featured(candidates,pickedNba,{bpiRanks,...opts}).some(g=>g.id===id);
-  if (selected({allowNbaFallback:false})) return game;
-  if (league!=='nba'||!selected({})) return null;
-  if (Object.values(data).some(e=>e.game?.league!=='nba'&&e.game?.day===day&&Object.keys(e.picks??{}).length)) return null;
-  // Only a potential fallback loads the other sports. Failed feeds do not
-  // establish an empty board. Use the identical CBB selection and season rules.
-  const other=await Promise.allSettled(['nfl','ncaaf','ncaam'].map(l=>Promise.resolve().then(()=>feed(l,day,today))));
-  if(other.some(r=>r.status!=='fulfilled'))return null;
-  const all=[...candidates,...other.flatMap(r=>r.value).filter(g=>g.day===day&&inSeason(g,key)&&!g.isTotal)];
-  const otherRanks=await rankings(all);
-  return featured(all,pickedNba,{bpiRanks:otherRanks}).some(g=>g.id===id)?game:null;
+  if (featured(candidates,pickedNba,{bpiRanks}).some(g=>g.id===id)) return game;
+  if (!assistEligible(game,bpiRanks)) return null;
+  const other=await Promise.allSettled(assistLeagues.filter(l=>l!==league).map(l=>Promise.resolve().then(()=>feed(l,day,today))));
+  const all=[...candidates,...other.flatMap(r=>r.status==='fulfilled'?r.value:[]).filter(g=>g.day===day&&inSeason(g,key)&&!g.isTotal)];
+  const otherRanks=league==='ncaam'?bpiRanks:await rankings(all);
+  const savedGames=Object.values(data).filter(e=>e.game?.day===day&&Object.keys(e.picks??{}).length)
+    .map(e=>({...all.find(g=>g.id===e.game.id)??e.final??e.game,homeLine:e.line}));
+  const blockedDays=new Set(other.some(r=>r.status!=='fulfilled')?[day]:[]);
+  return (await featuredWithAssist(all,pickedNba,{bpiRanks:otherRanks,savedGames,blockedDays,now,assistStore}))
+    .some(g=>g.id===id)?game:null;
 }
 export function makeMatchupHandler({
   authenticate=request=>devicePlayer(openDevices(),request),
@@ -56,10 +56,11 @@ export function makeMatchupHandler({
       if(!await authenticate(request))return json({error:'Sign in to view matchup reports.'},401);
       const q=new URL(request.url).searchParams,id=q.get('id')??'',day=q.get('day')??'';
       if(!allowed.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day))return json({error:'Choose a matchup.'},400);
-      const now=clock(),game=await eligible(id,day,now,openLedger());
+      const now=clock();
+      const production=context?.deploy?.context==="production"&&context?.deploy?.published===true;
+      const game=await eligible(id,day,now,openLedger(),{assistStore:production?openSlateAssistStore():null});
       if(!game)return json({status:'unavailable'},404);
       // Public matchup-only research, shared across all players; no billing retries.
-      const production=context?.deploy?.context==="production"&&context?.deploy?.published===true;
       const store=openCache(production);
       let recent=null;
       if(production&&game.id.startsWith('nfl:'))try{recent=await readRecentMarket(openHistory(),game,now);}catch{}

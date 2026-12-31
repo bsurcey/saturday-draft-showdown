@@ -28,19 +28,10 @@ test('Special events ignore rank, spread, TV and daily cap',()=>{
   assert.equal(nbaEventFlags({season:{type:2},competitions:[{notes:[{headline:'Emirates NBA Cup - Quarterfinals'}]}]}).isNbaCupKnockout,true);
   assert.equal(nbaEventFlags({season:{type:2},competitions:[{notes:[{headline:'NBA Cup - Group Play'}]}]}).isNbaCupKnockout,false);
 });
-test('Empty board fallback chooses one highest quality available market, never on another occupied day',()=>{
+test('Normal NBA selection no longer has a one-game fallback; Slate Assist handles all sports',()=>{
   const weak=[g(1,17,18,15),g(2,24,27,2),g(3,1,2,null)];
-  assert.deepEqual(ids(featured(weak)),[weak[0].id]);
+  assert.deepEqual(ids(featured(weak)),[]);
   assert.deepEqual(ids(featured([...weak,nfl])),[nfl.id]);
-  const college={...nfl,league:'ncaam',id:'ncaam:99',home:{id:'2633'},away:{id:'2'}};
-  assert.deepEqual(ids(featured([...weak,college])),[college.id]);
-  const excluded={...college,home:{id:'1'}};
-  assert.deepEqual(ids(featured([...weak,excluded])),[weak[0].id]);
-  assert.equal(featured(weak,new Map(),{nbaFallbackBlockedDays:new Set([day])}).length,0);
-  assert.equal(featured(weak,new Map([[day,new Set(['nba:100'])]])).length,0);
-  assert.equal(featured(weak,new Map(),{allowNbaFallback:false}).length,0);
-  assert.deepEqual(ids(featured([g(7,20,21,5,{nbaQuality:null}),g(8,20,21,2,{nbaQuality:null})])),['nba:8']);
-  assert.equal(featured([g(9,20,21,null)]).length,0);
 });
 test('Postponed games never qualify, only scheduled games show on board, alerts can retain started games',()=>{
   const pre=g(1),live=g(2,1,2,4,{state:'live'}),final=g(3,1,2,4,{state:'final'}),voidGame=g(4,1,2,4,{state:'void',isNbaPostseason:true});

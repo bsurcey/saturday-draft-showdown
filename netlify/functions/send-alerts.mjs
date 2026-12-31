@@ -1,9 +1,10 @@
 import { ledgerKey, inSeason, originalKey } from '../lib/season.mjs';
 import webPush from 'web-push';
 import { alertBody, actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
-import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
+import { featuredWithAssist, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { totalMarket, alignGame, dayOf, result } from '../lib/ledger.mjs';
 import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
+import { openSlateAssistStore } from '../lib/slate-assist.mjs';
 import { getPushKeys } from '../lib/push.mjs';
 import { reachedMilestones, milestoneJobs } from '../lib/milestones.mjs';
 
@@ -59,7 +60,7 @@ async function currentGames(entries, subscribers, now, store, liveOnly) {
   return games;
 }
 
-async function reminderGames(entries, day, seasonKey) {
+async function reminderGames(entries, day, seasonKey, now) {
   const feeds = await Promise.all(Object.keys(leagues).map(league => scoreboard(league, day, day)));
   const feed = feeds.flat().filter(game => game.day === day && inSeason(game,seasonKey) && !game.isTotal);
   const feedById = new Map(feed.map(game => [game.id, game]));
@@ -70,11 +71,9 @@ async function reminderGames(entries, day, seasonKey) {
   const picked = entries.filter(entry => (feedById.get(entry.game.id)?.day ?? entry.game.day) === day);
   const pickedNba = new Set(picked.filter(entry => entry.game.league === 'nba').map(entry => entry.game.id));
   const pickedNbaByDay = new Map([[day, pickedNba]]);
-  const nbaFallbackBlockedDays = new Set(picked.some(entry=>entry.game.league!=='nba')?[day]:[]);
+  const savedGames=picked.map(entry=>({...entry.final??feedById.get(entry.game.id)??entry.game,homeLine:entry.line}));
   const bpiRanks = await basketballBpiRankings(feed);
-  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true, bpiRanks, nbaFallbackBlockedDays })
-    .filter(game => game.league === 'nba' && ['live', 'final'].includes(game.state));
-  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { bpiRanks, nbaFallbackBlockedDays })].map(game => [game.id, game]));
+  const slate = new Map((await featuredWithAssist(feed,pickedNbaByDay,{includeStartedNba:true,bpiRanks,savedGames,now,assistStore:openSlateAssistStore()})).map(game=>[game.id,game]));
   for (const entry of picked) {
     // A saved pick still counts if the score feed is missing its game.
     const live = alignGame(feedById.get(entry.game.id), entry.game);
@@ -191,7 +190,7 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
   const seasonKey = await ledgerKey(gamesStore,now);
   const [current, allGames] = await Promise.all([
     currentGames(entries, devices, now, store, liveOnly),
-    reminderDevices.length ? reminderGames(entries, day, seasonKey).catch(error => {
+    reminderDevices.length ? reminderGames(entries, day, seasonKey, now).catch(error => {
       console.warn('Pick reminder slate unavailable:', error.name);
       return [];
     }) : [],

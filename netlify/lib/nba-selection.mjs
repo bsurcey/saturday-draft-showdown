@@ -81,7 +81,7 @@ export function matchupQuality(game,quality) {
 const spread = g => Number.isFinite(g.homeLine) ? Math.abs(g.homeLine) : Infinity;
 const compare = (a,b) => (b.nbaQuality?.score ?? -Infinity)-(a.nbaQuality?.score ?? -Infinity)
   || spread(a)-spread(b) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id);
-export function nbaSlate(group,picked,includeStarted,allowFallback,limit=5) {
+export function nbaSlate(group,picked,includeStarted,limit=5) {
   const eligible=group.filter(g=>!picked.has(g.id)&&!g.isNbaPreseason&&g.timeKnown&&['pre','live','final'].includes(g.state));
   const specials=eligible.filter(nbaSpecial);
   const pickedSpecial=new Set(group.filter(g=>picked.has(g.id)&&nbaSpecial(g)).map(g=>g.id));
@@ -89,13 +89,5 @@ export function nbaSlate(group,picked,includeStarted,allowFallback,limit=5) {
     && Number.isInteger(g.nbaQuality?.homeRank)&&g.nbaQuality.homeRank>=1&&g.nbaQuality.homeRank<=16
     && Number.isInteger(g.nbaQuality?.awayRank)&&g.nbaQuality.awayRank>=1&&g.nbaQuality.awayRank<=16)
     .sort(compare).slice(0,Math.max(0,limit-picked.size+pickedSpecial.size));
-  const selected=[...specials,...ordinary];
-  const visible=selected.filter(g=>includeStarted||g.state==='pre');
-  // Only fill a genuinely empty day's board. Never replace a saved game or
-  // manufacture a spread; if no ranking exists, prefer the tightest market.
-  if (allowFallback && !picked.size && !selected.some(g=>g.state==='pre')) {
-    const fallback=eligible.filter(g=>g.state==='pre'&&Number.isFinite(g.homeLine)).sort(compare)[0];
-    if (fallback) visible.push(fallback);
-  }
-  return visible;
+  return [...specials,...ordinary].filter(g=>includeStarted||g.state==='pre');
 }

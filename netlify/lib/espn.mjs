@@ -2,6 +2,7 @@ import { dayOf, shiftDay, totalMarket } from './ledger.mjs';
 import { bpiCutoff, bpiRank, bpiRating } from './bpi-rankings.mjs';
 import { venueDetails } from './venue.mjs';
 import { nbaQuality, nbaEventFlags, matchupQuality, nbaSlate } from './nba-selection.mjs';
+import { dayAssist, assistLeagues } from './slate-assist.mjs';
 
 // Keep soccer picks paused until the card is ready for the group.
 export const soccerPicksEnabled = false;
@@ -419,6 +420,9 @@ function normalize(league, id, competition, status, divisionOneTeams, seasonType
     ...(venue.name && { venueName: venue.name }),
     ...(venue.location && { venueLocation: venue.location }),
     ...(postseason && { postseason }),
+    slateConference: competition.conferenceCompetition === true,
+    slateDivision: competition.divisionCompetition === true,
+    slatePostseason: Number(seasonType) === 3,
     ...(isCollegeFootballPlayoff && { isCollegeFootballPlayoff: true }),
     ...(isCollegeBowl && { isCollegeBowl: true }),
     state, detail: type?.shortDetail ?? type?.detail ?? '',
@@ -494,6 +498,7 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
           game.timeouts = await liveTimeouts(league, event.id, competition);
         }
         if (league === 'nba') Object.assign(game, nbaEventFlags(event), { nbaQuality: matchupQuality(game, quality) });
+        game.slateRivalry = isProtectedRivalry(game);
         return game;
       }));
       return selectTotals(games.filter(Boolean));
@@ -565,14 +570,26 @@ function featuredGroup(group, bpiRanks) {
 }
 
 export function featured(games, pickedNbaByDay = new Map(),
-  { includeStartedNba = false, bpiRanks, nbaFallbackBlockedDays = new Set(), allowNbaFallback = true } = {}) {
+  { includeStartedNba = false, bpiRanks } = {}) {
   const groups = [...Map.groupBy(games, game => game.league + '/' + game.day).values()];
   const other = groups.filter(group=>group[0].league!=='nba').flatMap(group=>featuredGroup(group,bpiRanks));
-  const occupied = new Set([...nbaFallbackBlockedDays,...other.filter(g=>!['void','postponed'].includes(g.state)).map(g=>g.day)]);
   const nba = groups.filter(group=>group[0].league==='nba').flatMap(group=>{
     const day=group[0].day;
-    return nbaSlate(group,pickedNbaByDay.get(day)??new Set(),includeStartedNba,
-      allowNbaFallback&&!occupied.has(day),leagues.nba.limit);
+    return nbaSlate(group,pickedNbaByDay.get(day)??new Set(),includeStartedNba,leagues.nba.limit);
   });
   return [...other,...nba];
+}
+
+// All surfaces use this one daily selection. Normal qualification stays pure;
+// started normal games count toward the daily minimum, not a rolling quota.
+export async function featuredWithAssist(games,pickedNbaByDay=new Map(),
+  {includeStartedNba=false,bpiRanks,savedGames=[],blockedDays=new Set(),now=Date.now(),assistStore=null}={}){
+  const ordinary=featured(games,pickedNbaByDay,{includeStartedNba:true,bpiRanks});
+  const visible=ordinary.filter(g=>g.league!=='nba'||includeStartedNba||g.state==='pre');
+  const days=[...Map.groupBy(games.filter(g=>assistLeagues.includes(g.league)),g=>g.day)];
+  const extra=await Promise.all(days.map(([day,group])=>dayAssist({
+    day,games:group,ordinary:ordinary.filter(g=>g.day===day),saved:savedGames.filter(g=>g.day===day),
+    ranks:bpiRanks,now,blocked:blockedDays.has(day),store:assistStore,includeStarted:includeStartedNba,
+  })));
+  return [...new Map([...visible,...extra.flat()].map(g=>[g.id,g])).values()];
 }
