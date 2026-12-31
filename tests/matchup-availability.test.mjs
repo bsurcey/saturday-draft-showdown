@@ -26,3 +26,15 @@ test('Exact game preview may supply a named uncertainty; most recent report wins
  assert.equal(result.find(x=>x.name==='Player One').status,'A question mark');
  assert.equal(result.find(x=>x.name==='Player Two').status,'Expected to play');
 });
+
+test('Known leaders are caught in game-specific news even without a team-name prefix',()=>{
+ const a={...utah,leaders:[{name:'Example Quarterback',category:'passingYards'}]};
+ const e={...game,teams:[a,miami]};
+ const news={articles:[article('Example Quarterback will not play in Fiesta Bowl'),article('Example Quarterback will not play vs. Oregon','1','reported-summary','2026-12-30T13:00Z')]};
+ const items=collegeAvailabilityWatch(e,news);
+ assert.equal(items.length,1);
+ assert.equal(items[0].status,'Reported possible absence');
+ assert.equal(items[0].sourceId,'Example Quarterback will not play in Fiesta Bowl');
+ const preview={publisher:'AP',published:'2026-12-30T20:00Z',excerpt:'Utah will be without starting quarterback Example Quarterback.'};
+ assert.equal(collegeAvailabilityWatch(e,{preview})[0].name,'Example Quarterback');
+});

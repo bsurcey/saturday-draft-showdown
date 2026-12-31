@@ -155,3 +155,56 @@ test('Bowl favorite flip gives a specific hypothesis grounded in unbeaten record
  const small=marketEditorial({...game,market:{opening:{home:-1,away:1},current:{home:-1.5,away:1.5}}},{});
  assert.doesNotMatch(small.text,/best guess|early money/);
 });
+
+test('Baylor-Missouri regression: both missing starting quarterbacks lead the narrative and the market discussion',async()=>{
+ const {reviewedGameNews}=await import('../netlify/lib/matchup-reviewed.mjs');
+ const game={league:'ncaaf',start:'2027-01-01T00:30Z',fetchedAt:'2026-12-30T23:30Z',neutralSite:true,
+  teams:[{id:'239',shortName:'Baylor',side:'away',leaders:[{name:'DJ Lagway',category:'passingYards',value:2561}],stats:{passingYardsPerGame:263.4,rushingYardsPerGame:142.6}},
+  {id:'142',shortName:'Missouri',side:'home',leaders:[{name:'Austin Simmons',category:'passingYards',value:3078}],stats:{passingYardsPerGame:266,rushingYardsPerGame:135}}],
+  market:{opening:{home:-7},current:{home:-2.5}}};
+ const watch=reviewedGameNews(game);
+ assert.equal(watch.length,2);
+ const rows=factualEditorial(game,{},watch);
+ assert.match(rows[0].text,/^DJ Lagway is sitting this one out.*Nate Bennett is expected to start/);
+ assert.match(rows[1].text,/^Austin Simmons is sitting this one out.*Matt Zollers is expected to start/);
+ assert.doesNotMatch(rows[0].text,/Lagway leads the team/);
+ assert.doesNotMatch(rows[1].text,/Simmons leads the team/);
+ assert.match(rows.find(r=>r.kind==='matchup').text,/Both offenses.*backup quarterbacks/);
+ const movement=rows.find(r=>r.kind==='market');
+ assert.match(movement.text,/Austin Simmons.*Matt Zollers.*DJ Lagway.*Nate Bennett.*could account/);
+ assert.ok(movement.refs.includes('review-baylor-qb'));
+ assert.equal(reviewedGameNews({...game,start:'2027-02-01T00:30Z'}).length,0);
+ assert.equal(reviewedGameNews({...game,teams:[game.teams[0],{...game.teams[1],shortName:'Other'}]}).length,0);
+ assert.equal(reviewedGameNews(game,Date.parse(game.start)).length,0);
+});
+test('Key player availability leads general reports, and uncertain headlines do not establish a confirmed absence',()=>{
+ const t={...a,leaders:[{name:'Player One',category:'pointsPerGame',value:18}],availability:[{name:'Player One',status:'Out'}]};
+ const rows=factualEditorial({...e,teams:[t,b]});
+ assert.match(rows[0].text,/^Player One is listed out/);
+ assert.doesNotMatch(rows[0].text,/Player One leads/);
+ const unknown={...t,availability:null};
+ const watch=[{teamId:t.id,name:'Player One',status:'Reported possible absence',detail:'reported as missing or sitting out; check game status',publisher:'AP',headlineOnly:true,sourceId:'news1'}];
+ const lead=factualEditorial({...e,teams:[unknown,b]},null,watch)[0];
+ assert.match(lead.text,/^AP has flagged Player One/);
+ assert.ok(lead.refs.includes('news1'));
+});
+test('Focused discovery searches known players and the matchup, accepting sport-matched named leads only',async()=>{
+ const t={...a,name:'Baylor Bears',shortName:'Baylor',leaders:[{name:'DJ Lagway'}]};
+ const other={...b,name:'Missouri Tigers',shortName:'Missouri'};
+ const q=[];
+ const rss='<rss><channel><item><title>DJ Lagway will not play in Texas Bowl - SicEm365</title><source url="https://sicem365.com">SicEm365</source><link>https://news.google.com/rss/articles/ABC</link><pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>';
+ const result=await collectMatchupNews({...e,league:'ncaaf',teams:[t,other]},{now,get:async()=>({articles:[]}),getRSS:async url=>{q.push(new URL(url).searchParams.get('q'));return rss;}});
+ assert.ok(q.some(s=>s.includes('"DJ Lagway"')&&s.includes('"Baylor" "Missouri"')));
+ assert.equal(result.articles.length,1);
+ assert.deepEqual(result.articles[0].teamIds,[t.id]);
+ assert.equal(rssCandidates(rss,t,now,86400000,'ncaam',other).length,0);
+});
+test('Bowl coaching reports are scoped to both teams and never convert a question into fact',()=>{
+ const home={...a,shortName:'Baylor',name:'Baylor Bears'};
+ const away={...b,shortName:'Missouri',name:'Missouri Tigers'};
+ const g={...e,league:'ncaaf',teams:[home,away]};
+ const story={id:'news1',publisher:'ESPN',teamIds:[home.id],strength:'reported-summary',headline:'Baylor interim head coach will lead team against Missouri'};
+ assert.match(factualEditorial(g,{articles:[story]})[0].text,/ESPN reports an interim head coach/);
+ assert.doesNotMatch(factualEditorial(g,{articles:[{...story,headline:'Baylor interim head coach will lead team against Texas'}]})[0].text,/interim head coach/);
+ assert.doesNotMatch(factualEditorial(g,{articles:[{...story,headline:'Baylor interim head coach against Missouri?'}]})[0].text,/interim head coach/);
+});
