@@ -184,7 +184,7 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
   const location=venue.location??(venue.name&&venue.name===eventVenue.name?eventVenue.location:null);
   return {gameId,league,start:game.date,neutralSite:game.neutralSite===true,
     venue:venue.name,venueLocation:location,fetchedAt:new Date(now).toISOString(),
-    teams,market:provider?{provider:provider.provider?.name,opening:pairedSpread(provider,'open'),openingAt:openingTimestamp(provider,now,start),current:pairedSpread(provider,'close')}:null,
+    teams,market:provider?{provider:provider.provider?.name,providerKey:provider.provider?.id!=null?"id:"+String(provider.provider.id):provider.provider?.name?"name:"+String(provider.provider.name):null,opening:pairedSpread(provider,'open'),openingAt:openingTimestamp(provider,now,start),current:pairedSpread(provider,'close')}:null,
     newsCandidates:relatedNews(summary,teams.map(t=>t.id)),preview,
     source:'ESPN',limitations:{missingAvailabilityIsUnknown:true,atsUsesReportedClosingSpread:true,rawStatsAreNotEfficiency:true}};
 }

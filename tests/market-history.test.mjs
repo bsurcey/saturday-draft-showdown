@@ -88,3 +88,12 @@ test('Reports cached during the broad tracking experiment regain normal opening 
  assert.equal(result.editorial[0].text,'Keep this story');
  assert.match(result.editorial.find(r=>r.kind==='market').text,/Cincinnati opened −1.5 and is now −11.5/);
 });
+test('Normal report uses current raw board spread with same-provider board opener when available',()=>{
+ const g={...game,id:'ncaaf:123456789',openingHomeLine:-4.5,homeLine:-10.5};
+ const original={opening:{home:-4.5},current:{home:-10},providerKey:'id:100'};
+ const updated=trackedMarket(original,teams,g,null,now);
+ assert.equal(updated.current.home,-10.5);
+ assert.equal(updated.opening.home,-4.5);
+ const report={teams,market:original,editorial:[{kind:'market',text:'Cached old line'}]};
+ assert.match(refreshTrackedEditorial(report,updated,e=>marketEditorial(e,{})).editorial[0].text,/−4.5 and is now −10.5/);
+});

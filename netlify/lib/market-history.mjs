@@ -49,12 +49,17 @@ export function trackedMarket(market,teams,game,recent,now){
  const current=direction&&num(game.homeLine)?{home:direction*game.homeLine,away:-direction*game.homeLine}:null;
  const baseline=direction&&current&&recent?{...recent,home:direction*recent.home,away:-direction*recent.home}:null;
  const nfl=game.id?.startsWith('nfl:');
- const opening=market?.opening?.home, latest=market?.current?.home??current?.home;
- const openingAt=Date.parse(market?.openingAt), known=Number.isFinite(openingAt)&&openingAt<=now;
+ // Prefer the raw scoreboard pair together when both are available, so a
+ // refreshed current value is never compared with another provider's opener.
+ const boardOpening=direction&&num(game.openingHomeLine)?{home:direction*game.openingHomeLine,away:-direction*game.openingHomeLine}:null;
+ const marketPair=boardOpening&&current?{...market,opening:boardOpening,current,providerKey:game.marketProvider??null,
+  openingAt:market?.opening?.home===boardOpening.home&&market?.providerKey===game.marketProvider?market.openingAt:null}:market;
+ const opening=marketPair?.opening?.home, latest=marketPair?.current?.home??current?.home;
+ const openingAt=Date.parse(marketPair?.openingAt), known=Number.isFinite(openingAt)&&openingAt<=now;
  const distance=num(opening)&&num(latest)?Math.abs(latest-opening):null;
  // Magnitude is a screening rule, not proof of an old opener.
  const exceptional=nfl&&(distance===null?!!baseline:known?now-openingAt>=14*day&&distance>=2:distance>=6);
- if(!exceptional)return {...market,tracked:false,recent:null,uncertainOpening:false,current:market?.current??current};
- if(!baseline)return {...market,tracked:false,recent:null,uncertainOpening:true,observedAt:new Date(now).toISOString(),current:market?.current??current};
- return {...market,tracked:true,current,recent:baseline,uncertainOpening:false,observedAt:new Date(now).toISOString(),trackingProvider:game.marketProvider??null};
+ if(!exceptional)return {...marketPair,tracked:false,recent:null,uncertainOpening:false,current:marketPair?.current??current};
+ if(!baseline)return {...marketPair,tracked:false,recent:null,uncertainOpening:true,observedAt:new Date(now).toISOString(),current:marketPair?.current??current};
+ return {...marketPair,tracked:true,current,recent:baseline,uncertainOpening:false,observedAt:new Date(now).toISOString(),trackingProvider:game.marketProvider??null};
 }
