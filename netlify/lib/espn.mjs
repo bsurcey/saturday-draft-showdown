@@ -1,12 +1,12 @@
 import { dayOf, shiftDay, totalMarket } from './ledger.mjs';
-import { bpiCutoff, bpiRank } from './bpi-rankings.mjs';
+import { bpiCutoff, bpiRank, bpiRating } from './bpi-rankings.mjs';
 
 // Keep soccer picks paused until the card is ready for the group.
 export const soccerPicksEnabled = false;
 
 export const leagues = {
   ncaaf: { path: 'football/college-football', group: 80, limit: 10 },
-  ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: Infinity },
+  ncaam: { path: 'basketball/mens-college-basketball', group: 50, limit: 10 },
   nfl: { path: 'football/nfl', limit: Infinity },
   nba: { path: 'basketball/nba', limit: 5 },
   ucl: { path: 'soccer/uefa.champions', limit: 1 },
@@ -585,17 +585,27 @@ const nationalNbaNetworks = new Set([
   'ABC', 'ESPN', 'NBC', 'NBCSN', 'PEACOCK', 'PRIME VIDEO', 'AMAZON PRIME VIDEO',
 ]);
 
-// BPI 80 Simple: Tennessee or both teams in the BPI Top 80.
-function isFeaturedBasketball(game, bpiRanks) {
-  return hasFollowedTeam(game) || [game.home, game.away].every(team => {
-    const rank = bpiRank(bpiRanks, game, team);
+// BPI 80 Select: rank-qualified games, ordered by combined BPI rating.
+function basketballSlate(group, ranks) {
+  const qualified = group.filter(game => [game.home, game.away].every(team => {
+    const rank = bpiRank(ranks, game, team);
     return Number.isInteger(rank) && rank >= 1 && rank <= bpiCutoff;
-  });
+  }));
+  const teams = game => [game.home, game.away];
+  // If a rating is unavailable, compare the entire day's slate on rank
+  // instead of mixing incomparable units or silently dropping qualified games.
+  const useRatings = qualified.every(game => teams(game).every(team => Number.isFinite(bpiRating(ranks, game, team))));
+  const score = game => teams(game).reduce((sum, team) => sum + (useRatings
+    ? bpiRating(ranks, game, team) : -bpiRank(ranks, game, team)), 0);
+  const picks = qualified.sort((a,b) => score(b)-score(a)
+    || a.start.localeCompare(b.start) || a.id.localeCompare(b.id)).slice(0, leagues.ncaam.limit);
+  const included = new Set(picks.map(game => game.id));
+  return [...picks, ...group.filter(game => hasFollowedTeam(game) && !included.has(game.id))];
 }
 
 function featuredGroup(group, pickedNbaByDay, includeStartedNba, bpiRanks) {
   const { league, day } = group[0];
-  if (league === 'ncaam') return group.filter(game => isFeaturedBasketball(game, bpiRanks));
+  if (league === 'ncaam') return basketballSlate(group, bpiRanks);
   if (league === 'ucl') return group.filter(game => requestedGames.has(game.id));
   if (league === 'nba') {
     const picked = pickedNbaByDay.get(day) ?? new Set();

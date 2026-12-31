@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { featured } from '../netlify/lib/espn.mjs';
-import { createBpiLoader,parseBpiRank } from '../netlify/lib/bpi-rankings.mjs';
+import { createBpiLoader,parseBpiRank,parseBpiRating } from '../netlify/lib/bpi-rankings.mjs';
 
 const start='2026-12-31T02:00:00Z', day='2026-12-30', now=Date.parse('2026-12-30T18:00:00Z');
 const team=(id,rank)=>({id:String(id),rank,divisionOne:true});
@@ -39,11 +39,24 @@ test('Only Tennessee bypasses BPI; legacy exceptions do not',()=>{
   for(const [home,away] of [[team(2633),team(12)],[team(12),team(2633)]])
     assert.equal(featured([game('ncaam:18',home,away,{homeLine:null,networks:[]})]).length,1);
 });
-test('No daily cap for qualified games',()=>{
-  const games=Array.from({length:15},(_,i)=>({...g,id:'ncaam:'+i}));
-  assert.equal(featured(games,new Map(),{bpiRanks:map(80,79)}).length,15);
+test('Top ten by combined rating, Tennessee extra only when outside top ten',()=>{
+  const ranks=new Map();
+  const games=Array.from({length:12},(_,i)=>{
+    const a=String(1000+i), b=String(2000+i);
+    ranks.set('2027/'+a,1+i); ranks.set('2027/'+b,30+i);
+    ranks.set('2027/'+a+'/rating',10+i); ranks.set('2027/'+b+'/rating',10);
+    return game('ncaam:'+i,team(a),team(b));
+  });
+  const tn=game('ncaam:tn',team(2633),team(9999));
+  const selected=featured([...games,tn],new Map(),{bpiRanks:ranks});
+  assert.deepEqual(selected.map(g=>g.id),[...games.slice(2).reverse().map(g=>g.id),tn.id]);
+  ranks.set('2027/2633',1);ranks.set('2027/9999',2);
+  ranks.set('2027/2633/rating',30);ranks.set('2027/9999/rating',30);
+  assert.equal(featured([...games,tn],new Map(),{bpiRanks:ranks}).length,10);
+  ranks.delete('2027/1000/rating');
+  assert.deepEqual(featured(games,new Map(),{bpiRanks:ranks}).map(g=>g.id),games.slice(0,10).map(g=>g.id));
 });
-const payload=(id,rank,overrides={})=>({season:2027,lastUpdated:'2026-12-30T09:08Z',team:{$ref:'http://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/teams/'+id+'?lang=en'},stats:[{name:'bpirank',value:rank}],...overrides});
+const payload=(id,rank,overrides={})=>({season:2027,lastUpdated:'2026-12-30T09:08Z',team:{$ref:'http://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/teams/'+id+'?lang=en'},stats:[{name:'bpirank',value:rank},{name:'bpi',value:12.5}],...overrides});
 test('BPI validates exact ESPN team/season, numeric rank and current data',()=>{
   assert.equal(parseBpiRank(payload(2565,80),2027,'2565',now),80);
   assert.equal(parseBpiRank(payload(2815,80),2027,'2565',now),null);
@@ -58,9 +71,12 @@ test('fetch only candidate teams, cache, deduplicate and safely omit failed rank
     if(id==='2815') throw Error('unavailable');
     return payload(id,79);
   }});
-  const noncandidate={...g,id:'ncaam:2',home:team(2633),away:team(34)};
+  const noncandidate={...g,id:'nba:2',league:'nba',home:team(2633),away:team(34)};
   const results=await loader([g,g,noncandidate,bowl]);
   assert.equal(results.get('2027/2565'),79);
+  assert.equal(results.get('2027/2565/rating'),12.5);
+  assert.equal(parseBpiRating({stats:[{name:'bpi',value:0}]}),0);
+  assert.equal(parseBpiRating({stats:[{name:'bpi',value:'12'}]}),null);
   assert.equal(results.has('2027/2815'),false);
   assert.equal(included([g],results),false);
   await loader([g]);
