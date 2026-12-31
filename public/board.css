@@ -642,9 +642,13 @@ button.soccer-price-button:disabled { cursor: default; }
 /* Matchup reports use the established help-card motion and surface. */
 .matchup-report-icon, .line-lock-icon, .clear-pick-icon { display: block; width: 22px; height: 22px; flex: none; }
 .line-details-lock { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 28px; min-height: 28px; padding: 3px; }
-.game-bottom > span:has(> .line-details-lock) { display: inline-flex; align-items: center; gap: .25em; }
+.game-bottom > span:has(> .line-details-lock) {
+  display: inline-flex; align-items: center;
+  /* Team text starts at 9 + 1 + 7 + 25 + 7px from the card content edge. */
+  gap: calc(49px - 28px - var(--desktop-card-content-inset, var(--game-card-footer-inset, 12px)));
+}
+.game-footer-actions { display: flex; align-items: center; margin-inline-start: auto; flex-shrink: 0; }
 .matchup-report-link, .clear-pick-link { display: inline-flex; align-items: center; justify-content: flex-end; flex-shrink: 0; margin-inline-start: auto; min-width: 36px; min-height: 28px; padding: 3px 0 3px 8px; }
-.line-matchup-report { display: flex; align-items: center; gap: 6px; width: 100%; margin: 12px 0 0; padding: 9px 0 0; background: none; border: 0; border-top: 1px solid var(--surface-border, var(--border)); text-align: left; font: inherit; color: var(--orange); font-weight: 600; }
 .matchup-dialog { width: min(740px, calc(100% - 32px)); }
 .matchup-dialog .guide-content { font-size: .875rem; line-height: 1.5; font-weight: 400; }
 .matchup-dialog .guide-content h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 10px; }

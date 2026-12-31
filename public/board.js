@@ -1161,11 +1161,12 @@ function renderMarket(game) {
     + '<div class="teams">'
     + renderTeam(game, game.isTotal ? 'home' : 'away', editable, picked, picked === (game.isTotal ? 'home' : 'away') ? liveResult : null, finalOutcome)
     + renderTeam(game, game.isTotal ? 'away' : 'home', editable, picked, picked === (game.isTotal ? 'away' : 'home') ? liveResult : null, finalOutcome) + '</div>'
-    + '<div class="game-bottom"><span>' + (lineIcon ? lineDetails + statusHtml : statusHtml + lineDetails) + '</span>'
+    + '<div class="game-bottom"><span>' + (lineIcon ? lineDetails + (statusHtml ? '<span class="line-wager">' + statusHtml + '</span>' : '') : statusHtml + lineDetails) + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
-    + (canClear ? '<button type="button" class="clear clear-pick-link" aria-label="Clear pick" title="Clear pick" data-game="' + game.id + '" data-side="clear"'
-      + (saving ? ' disabled' : '') + '>' + clearPickIcon + '</button>' : !picked && reportAvailable(game)
-      ? '<button type="button" class="clear matchup-report-link" aria-label="Matchup report" title="Matchup report" aria-haspopup="dialog" data-matchup-report="' + text(game.id) + '">' + matchupReportIcon + '</button>' : '') + '</div>';
+    + (canClear || reportAvailable(game) ? '<span class="game-footer-actions">'
+      + (reportAvailable(game) ? '<button type="button" class="clear matchup-report-link" aria-label="Matchup report" title="Matchup report" aria-haspopup="dialog" data-matchup-report="' + text(game.id) + '">' + matchupReportIcon + '</button>' : '')
+      + (canClear ? '<button type="button" class="clear clear-pick-link" aria-label="Clear pick" title="Clear pick" data-game="' + game.id + '" data-side="clear"'
+        + (saving ? ' disabled' : '') + '>' + clearPickIcon + '</button>' : '') + '</span>' : '') + '</div>';
 }
 
 // Let the grid size each row to its content. A total spans two rows
@@ -2127,13 +2128,6 @@ reportDialog.addEventListener('close', () => {
   reportAnchor()?.focus({preventScroll:true});
   reportId = null;
 });
-$('line-matchup-report').insertAdjacentHTML('afterbegin', matchupReportIcon);
-$('line-matchup-report').addEventListener('click', () => {
-  const id = lineMovementTrigger?.dataset.lineDetails;
-  if (!id) return;
-  lineMovement.hidePopover();
-  openMatchupReport(id);
-});
 const showGuideWithMotion = bindAnchoredGuide(guideDialog, guideLink);
 setAlertsDialogOpener(bindAnchoredGuide($('alerts-dialog'), $('alerts-bell')));
 
@@ -2265,7 +2259,6 @@ dayInput.addEventListener('change', () => {
 function updateLineMovement(gameId) {
   const game = board?.games.find(item => item.id === gameId);
   if (!lineDetailsLabel(game)) return;
-  $('line-matchup-report').hidden = !reportAvailable(game);
 
   const pick = game.picks?.[player];
   const side = pick ?? 'home';
