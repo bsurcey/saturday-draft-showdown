@@ -70,5 +70,5 @@ export function renderMatchupReport(report,game,stale=false){
  + '<section><h3>Team snapshot</h3><div class="matchup-teams">'+teams.map((t,i)=>teamCard(t,game,rows[i],visibleKeys)).join('')+'</div></section>'
  + report.editorial.filter(s=>sections[s.kind]&&s.kind!=='availability'&&s.kind!=='matchup').map(s=>'<section><h3>'+sections[s.kind]+'</h3><p>'+esc(s.text)+'</p></section>').join('')
  + (availability?'<section><h3>Player availability</h3><div class="matchup-availability">'+availability+'</div></section>':'')
- + '<section class="matchup-updated"><p class="matchup-meta">Updated '+esc(fmtDate(report.asOf))+(stale?' · Earlier cached report':'')+'</p></section>';
+ + '<section class="matchup-updated"><p class="matchup-meta"><svg class="matchup-updated-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.5 3.5"></path></svg><span>Updated '+esc(fmtDate(report.asOf))+(stale?' · Earlier cached report':'')+'</span></p></section>';
 }
