@@ -945,6 +945,20 @@ function finalGameStatus(detail) {
   return (detail || 'Final').replace(/^Final\s*\/\s*(?=(?:\d+)?OT\b)/i, 'Final · ');
 }
 
+// Keep card headers useful and compact without changing the underlying broadcast data.
+function preferredBroadcasts(networks) {
+  const options = [...new Set(networks.flatMap(network => String(network ?? '').split(/\s+\/\s+/)).map(network => network.trim()).filter(Boolean))];
+  const national = /^(?:ABC|CBS|NBC|FOX|ESPN(?:\s*(?:2|3|U|NEWS|\+|Deportes))?|ESPNU|FS[12]|FOX Sports [12]|CBS Sports Network|CBSSN|TNT|TBS|truTV|USA(?: Network)?|The CW|CW|Peacock|Prime Video|Amazon Prime Video|Netflix|SEC Network(?:\+)?|ACC Network(?: Extra)?|Big Ten Network|BTN|B1G\+|NFL Network|NBA TV|MLB Network|NHL Network|Univision|TUDN|Telemundo|Paramount\+|Apple TV(?:\+)?)(?:\s*\(.*\))?$/i;
+  const leagueWide = /^(?:NBA League Pass|League Pass|NFL Sunday Ticket|NFL\+|MLB\.?TV|NHL Center Ice|MLS Season Pass|WNBA League Pass)(?:\s*\(.*\))?$/i;
+  const local = /\b(?:app|local)\b|^[KW][A-Z]{2,4}(?:[- ](?:TV|DT))?$/i;
+  const nationalOptions = options.filter(network => national.test(network));
+  if (nationalOptions.length) return nationalOptions.slice(0, 2);
+  const leagueOption = options.find(network => leagueWide.test(network));
+  if (leagueOption) return [leagueOption];
+  const regionalOption = options.find(network => !local.test(network));
+  return regionalOption ? [regionalOption] : options.slice(0, 1);
+}
+
 function renderSoccerGame(game) {
   const picked = game.picks?.[player];
   const risks = game.outcomeMarket?.risks;
@@ -961,7 +975,7 @@ function renderSoccerGame(game) {
     : game.state === 'live' ? game.detail || 'Live'
       : game.state === 'final' ? finalGameStatus(game.detail)
         : game.state === 'void' ? game.detail || 'Canceled' : game.detail || 'Upcoming';
-  const networks = game.state === 'pre' ? (game.networks ?? []).map((network, index) =>
+  const networks = game.state === 'pre' ? preferredBroadcasts(game.networks ?? []).map((network, index) =>
     '<span>' + ((status || index) ? ' · ' : '') + text(network) + '</span>').join('') : '';
   const timing = '<span class="game-status">' + text(status) + '</span>' + networks;
   const outcomeNames = {
@@ -1079,7 +1093,7 @@ function renderGame(game) {
   if (game.state === 'final') state = finalGameStatus(state);
   if (game.state === 'void') state = state || 'Canceled';
   if (game.state === 'postponed') state = state || 'Postponed';
-  const networks = (game.state === 'final' ? [] : game.networks ?? []).map((network, index) => {
+  const networks = preferredBroadcasts(game.state === 'final' ? [] : game.networks ?? []).map((network, index) => {
     const separator = index ? ' / ' : state ? ' · ' : '';
     return '<span>' + separator + text(network) + '</span>';
   }).join('');
