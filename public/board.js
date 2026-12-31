@@ -1,4 +1,5 @@
 import { renderMatchupReport } from './matchup-ui.js?v=10';
+import { revealMatchupReport } from './matchup-motion.js?v=1';
 import { setAlertsAvailable, setAlertsDialogOpener } from './alerts.js?v=4';
 import { updateSeason } from './settle-poll.js?v=6';
 
@@ -2064,7 +2065,7 @@ function bindAnchoredGuide(dialog, trigger) {
 
 const reportDialog = $('matchup-report-dialog');
 const reportContent = $('matchup-report-content');
-let reportId, reportController;
+let reportId, reportController, cancelReportReveal;
 const reportAnchor = () => [...$('games').querySelectorAll('[data-matchup-report], [data-line-details]')]
   .find(el => el.dataset.matchupReport === reportId)
   ?? [...$('games').querySelectorAll('[data-line-details]')].find(el => el.dataset.lineDetails === reportId);
@@ -2094,7 +2095,8 @@ async function openMatchupReport(gameId) {
       if (result.status === 'ready' && result.report?.gameId === gameId) {
         const latest = board?.games.find(item => item.id === gameId) ?? game;
         if (!reportAvailable(latest)) return unavailable('This game has started. Pregame reports are closed.');
-        reportContent.innerHTML = renderMatchupReport(result.report,latest,result.stale);
+        cancelReportReveal?.();
+        cancelReportReveal = revealMatchupReport(reportDialog,reportContent,renderMatchupReport(result.report,latest,result.stale),reducedMotion.matches);
         return;
       }
       if (result.status !== 'pending') break;
@@ -2107,6 +2109,8 @@ async function openMatchupReport(gameId) {
   }
 }
 reportDialog.addEventListener('close', () => {
+  cancelReportReveal?.();
+  cancelReportReveal = undefined;
   reportController?.abort();
   reportAnchor()?.focus({preventScroll:true});
   reportId = null;
