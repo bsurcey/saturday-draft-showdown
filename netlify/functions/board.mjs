@@ -2,7 +2,7 @@ import { getStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
-import { basketballNetRankings } from '../lib/net-rankings.mjs';
+import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { applyMatchLockedPick, matchLockRule, unmatchedSpread } from '../lib/spread-lock.mjs';
 
 import { ledgerKey, inSeason, phase, originalKey, cutoff, pendingCount } from '../lib/season.mjs';
@@ -208,11 +208,8 @@ async function readBoard(request, store, now) {
   }
   const candidates = week === currentWeek ? [...feedGames.values()]
     .filter(game => !game.isTotal && inSeason(game,key) && game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
-  const netRanks = await basketballNetRankings(candidates);
-  // Keep the stricter slate until every other-sport feed has confirmed a quiet day.
-  const incompleteSportsDays = todayFeeds.filter(({ league }, index) =>
-    league !== 'ncaam' && feeds[index].status === 'rejected').map(({ day }) => day);
-  const board = new Map(featured(candidates, pickedNbaByDay, { netRanks, incompleteSportsDays })
+  const bpiRanks = await basketballBpiRankings(candidates);
+  const board = new Map(featured(candidates, pickedNbaByDay, { bpiRanks })
     .map(game => [game.id, game]));
 
   // New total markets are no longer added to the board. Existing saved total

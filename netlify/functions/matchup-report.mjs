@@ -3,14 +3,14 @@ import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { dayOf, shiftDay } from '../lib/ledger.mjs';
 import { ledgerKey, inSeason, originalKey, cutoff } from '../lib/season.mjs';
 import { featured, leagues, scoreboard } from '../lib/espn.mjs';
-import { basketballNetRankings } from '../lib/net-rankings.mjs';
+import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
 import { buildMatchupReport } from '../lib/matchup-intelligence.mjs';
 import { gatewayResearch, sharedResearch } from '../lib/matchup-research.mjs';
 
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const allowed = /^(ncaam|ncaaf|nba|nfl):\d{5,12}$/;
-export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings=basketballNetRankings}={}){
+export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings=basketballBpiRankings}={}){
   const today=dayOf(now);
   if(!allowed.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<today||day>shiftDay(today,2))return null;
   const key=await ledgerKey(store,now);
@@ -26,9 +26,8 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
   if(entry?.final)return null;
   if(entry&&Object.keys(entry.picks??{}).length)return game;
   const pickedNba=new Map([[day,new Set(Object.values(data).filter(e=>e.game?.league==='nba'&&e.game.day===day&&Object.keys(e.picks??{}).length).map(e=>e.game.id))]]);
-  const incompleteSportsDays=sports.some((league,i)=>league!=='ncaam'&&feeds[i].status==='rejected')?[day]:[];
-  const netRanks=await rankings(candidates);
-  return featured(candidates,pickedNba,{netRanks,incompleteSportsDays}).some(g=>g.id===id)?game:null;
+  const bpiRanks=await rankings(candidates);
+  return featured(candidates,pickedNba,{bpiRanks}).some(g=>g.id===id)?game:null;
 }
 export function makeMatchupHandler({
   authenticate=request=>devicePlayer(openDevices(),request),

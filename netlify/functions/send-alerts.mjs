@@ -3,7 +3,7 @@ import webPush from 'web-push';
 import { alertBody, actionReportAlert, actionReportSlate, finalWindow, fiveMinutes, gameAlerts, inGameAlerts, matchedPickAlert, matchedPicks, openAlerts, openGames, opposingCount, pickReminderAlert, pickReminderWindow, readGames } from '../lib/alerts.mjs';
 import { featured, leagues, scoreboard, summary } from '../lib/espn.mjs';
 import { totalMarket, alignGame, dayOf, result } from '../lib/ledger.mjs';
-import { basketballNetRankings } from '../lib/net-rankings.mjs';
+import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { getPushKeys } from '../lib/push.mjs';
 import { reachedMilestones, milestoneJobs } from '../lib/milestones.mjs';
 
@@ -70,10 +70,10 @@ async function reminderGames(entries, day) {
   const picked = entries.filter(entry => (feedById.get(entry.game.id)?.day ?? entry.game.day) === day);
   const pickedNba = new Set(picked.filter(entry => entry.game.league === 'nba').map(entry => entry.game.id));
   const pickedNbaByDay = new Map([[day, pickedNba]]);
-  const netRanks = await basketballNetRankings(feed);
-  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true, netRanks })
+  const bpiRanks = await basketballBpiRankings(feed);
+  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true, bpiRanks })
     .filter(game => game.league === 'nba' && ['live', 'final'].includes(game.state));
-  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { netRanks })].map(game => [game.id, game]));
+  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { bpiRanks })].map(game => [game.id, game]));
   for (const entry of picked) {
     // A saved pick still counts if the score feed is missing its game.
     const live = alignGame(feedById.get(entry.game.id), entry.game);
