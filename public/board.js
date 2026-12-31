@@ -2076,7 +2076,10 @@ async function openMatchupReport(gameId) {
   reportController?.abort();
   const controller = reportController = new AbortController();
   $('matchup-report-title').textContent = 'Matchup report';
-  reportContent.innerHTML = '<p class="matchup-meta matchup-loading" role="status">Preparing matchup report…</p>';
+  reportContent.innerHTML = '<p class="matchup-meta matchup-loading" role="status">'
+    + '<span class="sr-only">Preparing matchup report…</span>'
+    + '<svg class="matchup-orbit" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5" class="matchup-orbit-track"/><circle cx="6" cy="6" r="5" class="matchup-orbit-arc"/></svg>'
+    + '<span class="matchup-loading-messages" aria-hidden="true"><span>Breaking down the matchup…</span><span>Digging into the numbers…</span><span>Looking for the bigger story…</span><span>Putting it all together…</span></span></p>';
   openReportMotion();
   reportContent.scrollTop = 0;
   const unavailable = message => {

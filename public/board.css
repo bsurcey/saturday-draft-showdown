@@ -648,15 +648,36 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-dialog .guide-content p { margin: 0; }
 .matchup-dialog .guide-content .matchup-meta { color: var(--muted); font-size: .78rem; font-weight: 400; }
 .matchup-dialog .matchup-loading { display: flex; align-items: center; gap: 8px; }
-.matchup-loading::before {
-  content: ""; flex: 0 0 12px; width: 12px; height: 12px;
-  box-sizing: border-box; border: 1.5px solid var(--surface-border, var(--border));
-  border-top-color: var(--orange); border-radius: 50%;
+.matchup-orbit {
+  display: block; flex: 0 0 12px; width: 12px; height: 12px;
+  fill: none; stroke-width: 1.5;
 }
+.matchup-orbit-track { stroke: var(--surface-border, var(--border)); }
+.matchup-orbit-arc { stroke: var(--orange); stroke-linecap: round; stroke-dasharray: 9 32; }
+.matchup-loading-messages { display: grid; min-width: 0; }
+.matchup-loading-messages > span { grid-area: 1 / 1; opacity: 0; }
+.matchup-loading-messages > span:first-child { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .matchup-loading::before { animation: matchup-spin .8s linear infinite; }
+  .matchup-orbit { animation: matchup-orbit-spin 1.25s linear infinite; }
+  .matchup-orbit-arc { animation: matchup-orbit-arc 1.75s ease-in-out infinite; }
+  .matchup-loading-messages > span { animation: matchup-loading-message 12s linear infinite; }
+  .matchup-loading-messages > span:first-child { opacity: 0; }
+  .matchup-loading-messages > span:nth-child(2) { animation-delay: 3s; }
+  .matchup-loading-messages > span:nth-child(3) { animation-delay: 6s; }
+  .matchup-loading-messages > span:nth-child(4) { animation-delay: 9s; }
 }
-@keyframes matchup-spin { to { transform: rotate(360deg); } }
+@keyframes matchup-orbit-spin { to { transform: rotate(360deg); } }
+@keyframes matchup-orbit-arc {
+  0%, 100% { stroke-dasharray: 6 32; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 23 32; stroke-dashoffset: -8; }
+}
+@keyframes matchup-loading-message {
+  0% { opacity: 0; transform: translateY(3px); }
+  2% { opacity: 1; transform: translateY(0); }
+  25% { opacity: 1; transform: translateY(0); }
+  27% { opacity: 0; transform: translateY(-3px); }
+  100% { opacity: 0; transform: translateY(-3px); }
+}
 .matchup-dialog .guide-content > section { margin-top: 18px; }
 .matchup-dialog .guide-content > section + section { border-color: var(--surface-border, var(--border)); }
 .matchup-dialog .matchup-market { background: var(--team-surface, var(--paper)); border: 1px solid var(--surface-border, var(--border)); border-radius: var(--control-radius); padding: 12px; }
