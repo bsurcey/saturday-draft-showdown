@@ -300,7 +300,7 @@ export function validateEditorial(raw,input){
  return out;
 }
 const getJSON=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(6500),headers:{Accept:'application/json'}});if(!r.ok)throw Error('source unavailable');return r.json();};
-export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now(),includeRSS=true,generate=null}={}){
+export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now(),includeRSS=true,generate=null,research=null}={}){
  // Keep one summary within this request, avoid another fetch for the preview.
  const requests=new Map();
  const cached=url=>{if(!requests.has(url))requests.set(url,Promise.resolve().then(()=>get(url)));return requests.get(url);};
@@ -317,10 +317,33 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
    if(candidate){const byKind=new Map(fallback.map(s=>[s.kind,s]));for(const s of candidate){const team=e.teams.find(t=>teamRef(t)===s.kind);if((team&&keyAvailability(team,watch).length)||(s.kind==='matchup'&&reviewed.length))continue;byKind.set(s.kind,s.kind==='market'&&fallback.some(x=>x.kind==='market')?fallback.find(x=>x.kind==='market'):s);}editorial=[...byKind.values()];mode='editorial';}
   }catch{/* Failure never prevents an evidence-only report. No automatic model retry. */}
  }
+ // Research is a separate, optional editorial layer. Never overwrite a verified key-player absence.
+ let researched=null;
+ if(research){
+  try{
+   researched=await research(e,fallback);
+   if(researched?.sections?.length){
+    const byKind=new Map(editorial.map(s=>[s.kind,s]));
+    for(const s of researched.sections){
+     const team=e.teams.find(t=>teamRef(t)===s.kind), existing=byKind.get(s.kind);
+     const crucial=team?keyAvailability(team,watch):s.kind==='matchup'?reviewed:[];
+     // Keep the verified baseline if a generated paragraph discusses the same player.
+     if(crucial.some(p=>s.text.toLowerCase().includes(p.name.toLowerCase())))continue;
+     if(!team&&s.kind!=='matchup')continue;
+     // Put the discovered story first, rather than making another stats paragraph.
+     const base=crucial.length&&existing?existing.text:'';
+     const text=base?(team?base+' '+s.text:s.text+' '+base):s.text;
+     byKind.set(s.kind,{kind:s.kind,text,refs:[...new Set([...s.refs,...(existing?.refs??[])])],researchRefs:s.refs});
+    }
+    editorial=[...byKind.values()];if(editorial.some(s=>s.researchRefs?.length))mode='research';
+   }
+  }catch{/* Keep the report available if search or the gateway is unavailable. */}
+ }
  // Keep source links and metadata, never store/return article text or prompt inputs.
  const marketRefs=new Set(editorial.find(s=>s.kind==='market')?.refs??[]);
  const sources=Object.entries(input.evidence).flatMap(([id,x])=>x.url?[{id,publisher:x.publisher,headline:x.headline,url:x.url,published:x.published,strength:x.strength??'game-preview'}]:[]).sort((a,b)=>Number(marketRefs.has(b.id))-Number(marketRefs.has(a.id)));
+ if(researched?.sources) sources.push(...researched.sources.filter(x=>editorial.some(s=>s.researchRefs?.includes(x.id))));
  return {gameId:e.gameId,league:e.league,start:e.start,venue:e.venue,neutralSite:e.neutralSite,asOf:new Date(now).toISOString(),mode,
-   teams:e.teams,market:e.market,editorial,sources,availabilityWatch:watch,coverage:{...news.coverage,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
+   teams:e.teams,market:e.market,editorial,sources,availabilityWatch:watch,coverage:{...news.coverage,research:mode==='research',researchSearchedAt:mode==='research'?researched.searchedAt:null,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
    limitations:e.limitations};
 }

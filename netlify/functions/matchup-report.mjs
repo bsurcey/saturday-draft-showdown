@@ -6,6 +6,7 @@ import { featured, leagues, scoreboard } from '../lib/espn.mjs';
 import { basketballNetRankings } from '../lib/net-rankings.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
 import { buildMatchupReport } from '../lib/matchup-intelligence.mjs';
+import { gatewayResearch, sharedResearch } from '../lib/matchup-research.mjs';
 
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const allowed = /^(ncaam|ncaaf|nba|nfl):\d{5,12}$/;
@@ -33,7 +34,7 @@ export function makeMatchupHandler({
   authenticate=request=>devicePlayer(openDevices(),request),
   openLedger=()=>getStore({name:'fripp-points',consistency:'strong'}),
   openCache=()=>process.env.CONTEXT==='production'?getStore({name:'fripp-matchup-reports',consistency:'strong'}):getDeployStore('fripp-matchup-reports'),
-  eligible=eligibleMatchup,build=buildMatchupReport,clock=Date.now,
+  eligible=eligibleMatchup,build=buildMatchupReport,clock=Date.now,researchRun=process.env.CONTEXT==='production'&&process.env.FRIPP_RESEARCH_DISABLED!=='1'&&process.env.OPENAI_BASE_URL?gatewayResearch():null,
 }={}){
   return async request=>{
     if(request.method!=='GET')return json({error:'Method not allowed.'},405);
@@ -43,8 +44,9 @@ export function makeMatchupHandler({
       if(!allowed.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day))return json({error:'Choose a matchup.'},400);
       const now=clock(),game=await eligible(id,day,now,openLedger());
       if(!game)return json({status:'unavailable'},404);
-      // Evidence and factual interpretation only. No model or paid gateway calls.
-      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store:openCache(),build,now});
+      // Public matchup-only research, shared across all players; no billing retries.
+      const store=openCache();
+      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,research:researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
       return json(result,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
   };
