@@ -697,8 +697,8 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-dialog .matchup-market h3 { margin-bottom: 2px; }
 .matchup-dialog .matchup-market-team { color: var(--muted); display: flex; align-items: center; gap: 7px; }
 .matchup-market-team img { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
-.matchup-market-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; margin: 10px 0 0; text-align: center; }
-.matchup-market-grid > div { position: relative; min-width: 0; padding: 0 4px; }
+.matchup-market-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; margin: 10px -8px 0; text-align: left; }
+.matchup-market-grid > div { position: relative; min-width: 0; padding: 0 8px; }
 .matchup-market-grid dt { font-size: .75rem; color: var(--muted); }
 .matchup-market-grid dd { margin: 2px 0 0; font-size: 1.125rem; font-weight: 500; }
 .matchup-market-grid > div + div::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 1px; background: var(--surface-border,var(--border)); }
