@@ -1145,7 +1145,7 @@ function renderMarket(game) {
     + '$' + opponents * board.stake : detailsLabel ? ''
       : game.isTotal ? 'Total locked' : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
   const lineIcon = detailsLabel === 'Line locked' ? lineLockIcon : detailsLabel === 'Current line' ? lineTimelineIcon : '';
-  const lineDetails = detailsLabel ? (status ? (lineIcon ? ' ' : ' · ') : '')
+  const lineDetails = detailsLabel ? (status && !lineIcon ? ' · ' : '')
     + '<button class="line-details' + (lineIcon ? ' line-details-lock' : '') + '" type="button" aria-haspopup="dialog" aria-expanded="false"'
     + (lineIcon ? ' aria-label="' + detailsLabel + '" title="' + detailsLabel + '"' : '')
     + ' aria-controls="line-movement-popover" popovertarget="line-movement-popover" data-line-details="' + text(game.id) + '">' + (lineIcon || detailsLabel) + '</button>' : '';
@@ -1161,7 +1161,7 @@ function renderMarket(game) {
     + '<div class="teams">'
     + renderTeam(game, game.isTotal ? 'home' : 'away', editable, picked, picked === (game.isTotal ? 'home' : 'away') ? liveResult : null, finalOutcome)
     + renderTeam(game, game.isTotal ? 'away' : 'home', editable, picked, picked === (game.isTotal ? 'away' : 'home') ? liveResult : null, finalOutcome) + '</div>'
-    + '<div class="game-bottom"><span>' + statusHtml + lineDetails + '</span>'
+    + '<div class="game-bottom"><span>' + (lineIcon ? lineDetails + statusHtml : statusHtml + lineDetails) + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (canClear ? '<button type="button" class="clear clear-pick-link" aria-label="Clear pick" title="Clear pick" data-game="' + game.id + '" data-side="clear"'
       + (saving ? ' disabled' : '') + '>' + clearPickIcon + '</button>' : !picked && reportAvailable(game)
