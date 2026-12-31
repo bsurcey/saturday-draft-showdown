@@ -654,8 +654,12 @@ button.soccer-price-button:disabled { cursor: default; }
 }
 .game-footer-actions { display: flex; align-items: center; margin-inline-start: auto; flex-shrink: 0; }
 .matchup-report-link, .clear-pick-link { display: inline-flex; align-items: center; justify-content: flex-end; flex-shrink: 0; margin-inline-start: auto; min-width: 36px; min-height: 28px; padding: 3px 0 3px 8px; }
-/* Match the optical gap between Article and Cancel to the card's right inset. */
-.game-footer-actions:has(> .matchup-report-link) > .clear-pick-link { min-width: 32px; }
+/* Mirror the lock's painted-edge inset (28.5px center minus 6.42px half-width).
+   Account for the different painted widths of the report and cancel glyphs. */
+.game-bottom .game-footer-actions { margin-inline-end: calc(18.42px - var(--game-card-footer-inset, 12px)); }
+.game-bottom .game-footer-actions:has(> .clear-pick-link) { margin-inline-end: calc(19.33px - var(--game-card-footer-inset, 12px)); }
+/* Match the painted gap between report and cancel to the same outer inset. */
+.game-footer-actions:has(> .matchup-report-link) > .clear-pick-link { min-width: 37.67px; }
 .matchup-dialog { width: min(740px, calc(100% - 32px)); }
 .matchup-dialog .guide-content { font-size: .875rem; line-height: 1.5; font-weight: 400; }
 .matchup-dialog .guide-content h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 10px; }
