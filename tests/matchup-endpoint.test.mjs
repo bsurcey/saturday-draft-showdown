@@ -69,3 +69,19 @@ test('Production reports use public recent market data and suppress cached opene
  assert.doesNotMatch(result.report.editorial[0].text,/10 point move/);
  await handler(request(),production);assert.equal(builds,1);
 });
+
+test('NBA fallback report is available only when other sports have no selected games',async()=>{
+ const nba={...game,id:'nba:123456789',league:'nba',nbaQuality:{homeRank:21,awayRank:23,score:0},homeLine:9.5};
+ const store={get:async()=>({})};
+ const calls=[];
+ const feed=async league=>{calls.push(league);return league==='nba'?[nba]:[];};
+ const rankings=async()=>new Map();
+ assert.equal((await eligibleMatchup(nba.id,day,now,store,{feed,rankings})).id,nba.id);
+ assert.deepEqual(calls,['nba','nfl','ncaaf','ncaam']);
+ const busy=async league=>league==='nba'?[nba]:league==='nfl'?[game]:[];
+ assert.equal(await eligibleMatchup(nba.id,day,now,store,{feed:busy,rankings}),null);
+ const fail=async league=>{if(league==='ncaaf')throw Error('unavailable');return feed(league);};
+ assert.equal(await eligibleMatchup(nba.id,day,now,store,{feed:fail,rankings}),null);
+ const saved={get:async()=>({[id]:{game,picks:{Example:'home'}}})};
+ assert.equal(await eligibleMatchup(nba.id,day,now,saved,{feed,rankings}),null);
+});

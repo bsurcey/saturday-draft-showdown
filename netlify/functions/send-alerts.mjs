@@ -59,9 +59,9 @@ async function currentGames(entries, subscribers, now, store, liveOnly) {
   return games;
 }
 
-async function reminderGames(entries, day) {
+async function reminderGames(entries, day, seasonKey) {
   const feeds = await Promise.all(Object.keys(leagues).map(league => scoreboard(league, day, day)));
-  const feed = feeds.flat().filter(game => game.day === day);
+  const feed = feeds.flat().filter(game => game.day === day && inSeason(game,seasonKey) && !game.isTotal);
   const feedById = new Map(feed.map(game => [game.id, game]));
   for (const { game } of entries) {
     const event = feedById.get(game.eventId);
@@ -70,10 +70,11 @@ async function reminderGames(entries, day) {
   const picked = entries.filter(entry => (feedById.get(entry.game.id)?.day ?? entry.game.day) === day);
   const pickedNba = new Set(picked.filter(entry => entry.game.league === 'nba').map(entry => entry.game.id));
   const pickedNbaByDay = new Map([[day, pickedNba]]);
+  const nbaFallbackBlockedDays = new Set(picked.some(entry=>entry.game.league!=='nba')?[day]:[]);
   const bpiRanks = await basketballBpiRankings(feed);
-  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true, bpiRanks })
+  const scheduled = featured(feed, pickedNbaByDay, { includeStartedNba: true, bpiRanks, nbaFallbackBlockedDays })
     .filter(game => game.league === 'nba' && ['live', 'final'].includes(game.state));
-  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { bpiRanks })].map(game => [game.id, game]));
+  const slate = new Map([...scheduled, ...featured(feed, pickedNbaByDay, { bpiRanks, nbaFallbackBlockedDays })].map(game => [game.id, game]));
   for (const entry of picked) {
     // A saved pick still counts if the score feed is missing its game.
     const live = alignGame(feedById.get(entry.game.id), entry.game);
@@ -187,14 +188,14 @@ export async function runAlerts(store, gamesStore, now = Date.now(), send = (...
   const day = dayOf(now);
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
   const reminderDevices = liveOnly ? [] : devices.filter(device => device.preferences.lastChance);
+  const seasonKey = await ledgerKey(gamesStore,now);
   const [current, allGames] = await Promise.all([
     currentGames(entries, devices, now, store, liveOnly),
-    reminderDevices.length ? reminderGames(entries, day).catch(error => {
+    reminderDevices.length ? reminderGames(entries, day, seasonKey).catch(error => {
       console.warn('Pick reminder slate unavailable:', error.name);
       return [];
     }) : [],
   ]);
-  const seasonKey = await ledgerKey(gamesStore,now);
   const slate = allGames.filter(game => inSeason(game,seasonKey));
   const windows = Map.groupBy(slate, game => pickReminderWindow(game, weekday));
   const jobs = [];

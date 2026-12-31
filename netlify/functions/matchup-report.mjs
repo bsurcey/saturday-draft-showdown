@@ -18,7 +18,7 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
   if(!allowed.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<today||day>shiftDay(today,2))return null;
   const key=await ledgerKey(store,now);
   if(key===originalKey&&now>=cutoff)return null;
-  // Featured selection is independent by league and day. Avoid loading unrelated sports.
+  // Normal selection is independent by league and day; only the NBA fallback needs other sports.
   const league=id.split(':')[0];
   const feedGames=await Promise.resolve().then(()=>feed(league,day,today)).catch(()=>[]);
   const candidates=feedGames.filter(game=>game.day===day&&inSeason(game,key)&&!game.isTotal);
@@ -31,7 +31,17 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
   if(entry&&Object.keys(entry.picks??{}).length)return game;
   const pickedNba=new Map([[day,new Set(Object.values(data).filter(e=>e.game?.league==='nba'&&e.game.day===day&&Object.keys(e.picks??{}).length).map(e=>e.game.id))]]);
   const bpiRanks=league==='ncaam'?await rankings(candidates):undefined;
-  return featured(candidates,pickedNba,{bpiRanks}).some(g=>g.id===id)?game:null;
+  const selected=opts=>featured(candidates,pickedNba,{bpiRanks,...opts}).some(g=>g.id===id);
+  if (selected({allowNbaFallback:false})) return game;
+  if (league!=='nba'||!selected({})) return null;
+  if (Object.values(data).some(e=>e.game?.league!=='nba'&&e.game?.day===day&&Object.keys(e.picks??{}).length)) return null;
+  // Only a potential fallback loads the other sports. Failed feeds do not
+  // establish an empty board. Use the identical CBB selection and season rules.
+  const other=await Promise.allSettled(['nfl','ncaaf','ncaam'].map(l=>Promise.resolve().then(()=>feed(l,day,today))));
+  if(other.some(r=>r.status!=='fulfilled'))return null;
+  const all=[...candidates,...other.flatMap(r=>r.value).filter(g=>g.day===day&&inSeason(g,key)&&!g.isTotal)];
+  const otherRanks=await rankings(all);
+  return featured(all,pickedNba,{bpiRanks:otherRanks}).some(g=>g.id===id)?game:null;
 }
 export function makeMatchupHandler({
   authenticate=request=>devicePlayer(openDevices(),request),

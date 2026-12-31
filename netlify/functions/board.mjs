@@ -203,8 +203,15 @@ async function readBoard(request, store, now, capture = null) {
   const history = [...new Set(entries.map(entry => entry.week).concat(currentWeek))].sort().reverse();
   const week = history.includes(requestWeek) ? requestWeek : currentWeek;
   const pickedNbaByDay = new Map();
+  // A failed non-NBA feed is not evidence that the day has no other sports.
+  const nbaFallbackBlockedDays = new Set(todayFeeds.filter((item,i) =>
+    item.league !== 'nba' && item.league !== 'ucl' && feeds[i].status === 'rejected').map(item=>item.day));
   for (const entry of entries) {
-    if (entry.game.league !== 'nba' || !Object.keys(entry.picks).length) continue;
+    if (!Object.keys(entry.picks).length) continue;
+    if (entry.game.league !== 'nba') {
+      nbaFallbackBlockedDays.add((feedGames.get(entry.game.id) ?? entry.game).day);
+      continue;
+    }
     const { id, day } = feedGames.get(entry.game.id) ?? entry.game;
     if (!pickedNbaByDay.has(day)) pickedNbaByDay.set(day, new Set());
     pickedNbaByDay.get(day).add(id);
@@ -212,7 +219,7 @@ async function readBoard(request, store, now, capture = null) {
   const candidates = week === currentWeek ? [...feedGames.values()]
     .filter(game => !game.isTotal && inSeason(game,key) && game.day >= firstFeedDay && game.day <= lastFeedDay) : [];
   const bpiRanks = await basketballBpiRankings(candidates);
-  const board = new Map(featured(candidates, pickedNbaByDay, { bpiRanks })
+  const board = new Map(featured(candidates, pickedNbaByDay, { bpiRanks, nbaFallbackBlockedDays })
     .map(game => [game.id, game]));
 
   // New total markets are no longer added to the board. Existing saved total
