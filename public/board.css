@@ -665,6 +665,8 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-dialog .guide-content h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 10px; }
 .matchup-dialog .guide-content p { margin: 0; }
 .matchup-dialog .guide-content .matchup-meta { color: var(--muted); font-size: .78rem; font-weight: 400; }
+.matchup-updated .matchup-meta { display: inline-flex; align-items: center; gap: 6px; }
+.matchup-updated-icon { display: block; width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .matchup-dialog .matchup-loading { display: flex; align-items: center; gap: 8px; }
 .matchup-orbit {
   display: block; flex: 0 0 12px; width: 12px; height: 12px;
