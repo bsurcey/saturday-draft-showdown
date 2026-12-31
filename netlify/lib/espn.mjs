@@ -185,7 +185,7 @@ function homeSpreads(competition) {
     if (!entry) continue;
     const openingHomeLine = pointSpreadForHome(entry, 'open');
     const homeLine = marketSpreadForHome(entry);
-    if (homeLine !== null) return { homeLine, openingHomeLine };
+    if (homeLine !== null) return { homeLine, openingHomeLine, marketProvider: entry.provider?.id != null ? "id:"+String(entry.provider.id) : entry.provider?.name ? "name:"+String(entry.provider.name) : null };
     availableOpening ??= openingHomeLine;
   }
   return { homeLine: null, openingHomeLine: availableOpening };

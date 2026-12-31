@@ -7,7 +7,8 @@ import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
 import { buildMatchupReport } from '../lib/matchup-intelligence.mjs';
 import { withVenueLocation } from '../lib/venue.mjs';
-import { cleanCachedMarket } from '../lib/market-movement.mjs';
+import { refreshTrackedEditorial } from '../lib/market-movement.mjs';
+import { readRecentMarket, trackedMarket } from '../lib/market-history.mjs';
 import { gatewayResearch, sharedResearch } from '../lib/matchup-research.mjs';
 
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -36,6 +37,7 @@ export function makeMatchupHandler({
   authenticate=request=>devicePlayer(openDevices(),request),
   openLedger=()=>getStore({name:'fripp-points',consistency:'strong'}),
   openCache=production=>production?getStore({name:'fripp-matchup-reports',consistency:'strong'}):getDeployStore('fripp-matchup-reports'),
+  openHistory=()=>getStore({name:'fripp-market-history',consistency:'strong'}),
   eligible=eligibleMatchup,build=buildMatchupReport,clock=Date.now,researchRun=process.env.FRIPP_RESEARCH_DISABLED!=='1'&&process.env.OPENAI_BASE_URL?gatewayResearch():null,
 }={}){
   return async (request,context)=>{
@@ -49,9 +51,12 @@ export function makeMatchupHandler({
       // Public matchup-only research, shared across all players; no billing retries.
       const production=context?.deploy?.context==="production"&&context?.deploy?.published===true;
       const store=openCache(production);
+      let recent=null;
+      if(production)try{recent=await readRecentMarket(openHistory(),game,now);}catch{}
+      const trackMarket=(market,teams)=>trackedMarket(market,teams,game,recent,now);
       console.info("[fripp research] runtime",JSON.stringify({production,gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
-      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
-      const enriched=result.status==='ready'?{...result,report:cleanCachedMarket(withVenueLocation(result.report,game))}:result;
+      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,trackMarket,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
+      const enriched=result.status==='ready'?{...result,report:refreshTrackedEditorial(withVenueLocation(result.report,game),trackMarket(result.report.market,result.report.teams))}:result;
       return json(enriched,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
   };

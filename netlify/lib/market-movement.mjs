@@ -4,18 +4,23 @@ const name=t=>t?.shortName||t?.name||'the other team';
 const sign=x=>x===0?'PK':(x>0?'+':'−')+Math.abs(x);
 export const noClearMarketCause='Nothing in the available information clearly explains the move.';
 export function marketMove(e){
- const opening=e.market?.opening?.home,current=e.market?.current?.home;
+ const tracked=e.market?.tracked===true, recent=e.market?.recent;
+ const opening=tracked?recent?.home:e.market?.opening?.home,current=e.market?.current?.home;
  const home=e.teams?.find(t=>t.side==='home'),away=e.teams?.find(t=>t.side==='away');
  if(!home||!num(opening)||!num(current))return null;
  const delta=current-opening, toward=delta<0?home:delta>0?away:null;
  const other=delta<0?away:delta>0?home:null;
  const initial=delta<0?opening:-opening,latest=delta<0?current:-current;
  const flip=Boolean(toward&&initial>0&&latest<0);
- const lead=!delta?'The market is holding steady at '+name(home)+' '+sign(current)+'.':
+ const age=recent?.hours, duration=age===1?'1 hour':age+' hours';
+ const lead=tracked?(!delta?name(home)+' is unchanged from '+duration+' ago at '+sign(current)+'.':
+  flip?name(toward)+' was a '+initial+'-point underdog '+duration+' ago and is now a '+(-latest)+'-point favorite.':
+  name(home)+' has moved from '+sign(opening)+' to '+sign(current)+' over the last '+duration+'.'):
+  !delta?'The market is holding steady at '+name(home)+' '+sign(current)+'.':
   flip?name(toward)+' opened as a '+initial+'-point underdog and is now a '+(-latest)+'-point favorite.':
   name(home)+' opened '+sign(opening)+' and is now '+sign(current)+'.';
  return {opening,current,toward,other,initial,latest,lead,meaningful:!!toward&&!!other&&(Math.abs(delta)>=2||flip),
-  key:[home.id,opening,current].join('/')};
+  key:(tracked?[home.id,e.market.trackingProvider,recent.at,opening,current]:[home.id,opening,current]).join('/')};
 }
 // Remove the exact legacy boilerplate from already cached reports on read.
 // No cache invalidation or paid research replay is needed.
@@ -28,4 +33,17 @@ export function cleanCachedMarket(report){
    .replace(/ That may have made the opening number more appealing to early bettors\./g,'')
    .replace(/ Early action may have helped push the spread in that direction\./g,'')
    .replace(/(?:One possible explanation is the matchup on the glass\.|I wonder if the market is putting more emphasis on possessions here\.|The shooting matchup might be part of it\.|One possible factor is how well |I wonder if the ground game is part of the story\.).*?(?= Worth noting:|$)/g,noClearMarketCause)}:row)};
+}
+
+// Cached reports can contain old opener-based copy or a different recent window.
+export function refreshTrackedEditorial(report,market){
+ const e={...report,market},move=marketMove(e);
+ if(!Array.isArray(report.editorial))return e;
+ const prior=report.editorial.find(r=>r.kind==='market');
+ const editorial=report.editorial.filter(r=>r.kind!=='market');
+ if(move){
+  const context=prior?.marketKey===move.key&&prior.marketContext?prior.marketContext:null;
+  editorial.push({kind:'market',text:move.lead+(context?' '+context:move.meaningful?' '+noClearMarketCause:''),refs:context?prior.refs:['market'],...(context?{researchRefs:prior.researchRefs,marketContext:context}:{}),marketKey:move.key});
+ }
+ return {...e,editorial};
 }

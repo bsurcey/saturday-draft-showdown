@@ -1,0 +1,52 @@
+// Public scoreboard observations, separate from the ledger and research cache.
+// One shared aggregate per UTC day, at most one sample per hour.
+// No extra ESPN requests or scheduled invocations.
+const hour=3600000,day=24*hour;
+const validId=/^(ncaam|ncaaf|nba|nfl):\d{5,12}$/;
+const num=x=>typeof x==='number'&&Number.isFinite(x);
+const dayKey=at=>'samples/'+new Date(at).toISOString().slice(0,10);
+const validGame=(g,now)=>validId.test(g?.id??'')&&g.state==='pre'&&g.timeKnown&&Date.parse(g.start)>now
+ &&num(g.homeLine)&&g.home?.id!=null&&g.away?.id!=null&&typeof g.marketProvider==='string'&&g.marketProvider.length>0;
+let lastHour=-1, inFlight=null;
+export async function captureMarketSlate(openStore,games,now=Date.now()){
+ const slot=Math.floor(now/hour);
+ if(lastHour===slot)return;
+ if(inFlight){await inFlight;return;}
+ const rows=Object.fromEntries(games.filter(g=>validGame(g,now)).map(g=>[g.id,{homeId:String(g.home.id),awayId:String(g.away.id),start:g.start,provider:g.marketProvider,line:g.homeLine}]));
+ if(!Object.keys(rows).length)return;
+ inFlight=(async()=>{
+  const store=openStore(),key=dayKey(now);
+  for(let i=0;i<3;i++){
+   const previous=await store.getWithMetadata(key,{type:'json',consistency:'strong'});
+   const samples=previous?.data??{};
+   if(Object.hasOwn(samples,slot)){lastHour=slot;return;}
+   const saved=await store.setJSON(key,{...samples,[slot]:{at:now,games:rows}},previous?{onlyIfMatch:previous.etag}:{onlyIfNew:true});
+   if(saved?.modified){lastHour=slot;return;}
+  }
+ })();
+ try{await inFlight;}finally{inFlight=null;}
+}
+// Only compare actual observations in the last 72 hours for the same event,
+// same teams, same scheduled start and same provider. No backfill from the opener.
+export async function readRecentMarket(store,game,now=Date.now()){
+ if(!validGame(game,now))return null;
+ const days=[...new Set([0,1,2,3].map(i=>dayKey(now-i*day)))];
+ const docs=await Promise.all(days.map(k=>store.get(k,{type:'json',consistency:'strong'}).catch(()=>null)));
+ const matches=docs.flatMap(doc=>Object.values(doc??{})).filter(s=>num(s.at)&&s.at>=now-72*hour&&s.at<=now-hour)
+  .map(s=>({at:s.at,row:s.games?.[game.id]}))
+  .filter(({row:r})=>r&&r.start===game.start&&r.homeId===String(game.home.id)&&r.awayId===String(game.away.id)&&r.provider===game.marketProvider&&num(r.line))
+  .sort((a,b)=>a.at-b.at);
+ const first=matches[0];
+ return first?{at:new Date(first.at).toISOString(),hours:Math.round((now-first.at)/hour),home:first.row.line,away:-first.row.line}:null;
+}
+// Use the same public feed as the board for the current market, never the locked line.
+// Opening values are retained as internal evidence, not recent comparisons.
+export function trackedMarket(market,teams,game,recent,now){
+ const home=teams?.find(t=>t.side==='home'),away=teams?.find(t=>t.side==='away');
+ const straight=String(home?.id)===String(game.home?.id)&&String(away?.id)===String(game.away?.id);
+ const reverse=String(home?.id)===String(game.away?.id)&&String(away?.id)===String(game.home?.id);
+ const direction=straight?1:reverse?-1:0;
+ const current=direction&&num(game.homeLine)?{home:direction*game.homeLine,away:-direction*game.homeLine}:null;
+ const baseline=direction&&current&&recent?{...recent,home:direction*recent.home,away:-direction*recent.home}:null;
+ return {...market,tracked:true,current,recent:baseline,observedAt:new Date(now).toISOString(),trackingProvider:game.marketProvider??null};
+}

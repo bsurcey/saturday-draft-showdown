@@ -1,4 +1,5 @@
 import { getStore } from '@netlify/blobs';
+import { captureMarketSlate } from '../lib/market-history.mjs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { totalMarket, alignGame, dayOf, gameView, groupStats, offshoreNotes, players, result, shiftDay, slateDay, stake, summarize, transactionHistory, weekOf } from '../lib/ledger.mjs';
 import { featured, hasFollowedTeam, leagues, scoreboard, soccerPicksEnabled, summary } from '../lib/espn.mjs';
@@ -133,7 +134,7 @@ async function savePick(request, store, deviceStore, now) {
   return json({ saved: true });
 }
 
-async function readBoard(request, store, now) {
+async function readBoard(request, store, now, capture = null) {
   const key = await ledgerKey(store,now);
   const currentWeek = weekOf(now);
   const today = dayOf(now);
@@ -165,6 +166,8 @@ async function readBoard(request, store, now) {
 
   const feedGames = new Map(feeds.flatMap(feed => feed.status === 'fulfilled'
     ? feed.value.map(game => [game.id, game]) : []));
+  // Store public pregame market observations only, before any ledger alignment/locking.
+  if (capture) await capture([...feedGames.values()], now).catch(() => {});
   for (const event of [...feedGames.values()]) {
     if (event.offerTotal || previous.data[event.id + ':total']) {
       const total = totalMarket(event);
@@ -280,14 +283,14 @@ async function readBoard(request, store, now) {
 }
 
 export function makeBoardHandler(openStore = () => getStore({ name: 'fripp-points', consistency: 'strong' }),
-  openDeviceStore = openDevices) {
-  return async request => {
+  openDeviceStore = openDevices, capture = (games, now) => captureMarketSlate(() => getStore({ name: "fripp-market-history", consistency: "strong" }), games, now)) {
+  return async (request, context) => {
     const now = Date.now();
     try {
       if (request.method === 'GET') {
         const player = await devicePlayer(openDeviceStore(), request);
         if (!player) return json({ error: 'Sign in to open the Fripp board.' }, 401);
-        return await readBoard(request, openStore(), now);
+        return await readBoard(request, openStore(), now, context?.deploy?.context === "production" && context?.deploy?.published === true ? capture : null);
       }
       if (request.method === 'POST') return await savePick(request, openStore(), openDeviceStore(), now);
       return json({ error: 'Method not allowed.' }, 405);

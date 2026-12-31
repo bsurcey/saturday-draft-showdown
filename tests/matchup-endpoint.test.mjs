@@ -55,3 +55,17 @@ test('Already cached report receives current event venue location without regene
  const result=(await (await handler(request())).json()).report;
  assert.equal(result.venue,'Moody Center');assert.equal(result.venueLocation,undefined);assert.deepEqual(result.sources,[{id:'s1'}]);assert.equal(calls,1);
 });
+
+test('Production reports use public recent market data and suppress cached opener claims without research regeneration',async()=>{
+ const current={...game,marketProvider:'id:100',homeLine:-11.5};
+ const store=cache();let builds=0;
+ const sampleTime=now-26*3600000;
+ const history={get:async key=>key.endsWith(new Date(sampleTime).toISOString().slice(0,10))?{sample:{at:sampleTime,games:{[id]:{start,homeId:'1',awayId:'2',provider:'id:100',line:-9.5}}}}:null};
+ const handler=makeMatchupHandler({authenticate:async()=> 'Example',openLedger:()=>({}),openCache:()=>store,openHistory:()=>history,eligible:async()=>current,clock:()=>now,build:async gameId=>{builds++;return {gameId,start,asOf:new Date(now).toISOString(),teams:[{id:'1',side:'home',shortName:'Cincinnati'},{id:'2',side:'away',shortName:'Baltimore'}],market:{opening:{home:-1.5},current:{home:-11.5}},editorial:[{kind:'market',text:'Old 10 point move'}]};}});
+ const production={deploy:{context:'production',published:true}};
+ const result=await (await handler(request(),production)).json();
+ assert.equal(result.report.market.recent.hours,26);
+ assert.match(result.report.editorial[0].text,/−9.5 to −11.5 over the last 26 hours/);
+ assert.doesNotMatch(result.report.editorial[0].text,/10 point move/);
+ await handler(request(),production);assert.equal(builds,1);
+});

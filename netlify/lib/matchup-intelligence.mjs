@@ -176,6 +176,8 @@ export function marketEditorial(e,news,watch=[]){
  const move=marketMove(e);
  if(!move)return null;
  const refs=['market'];let text=move.lead;
+ // The recent interval is not evidence that previously known absences or form caused a move.
+ if(e.market.tracked)return {...section('market',text+(move.meaningful?' '+noClearMarketCause:''),refs),marketKey:move.key};
  if(move.meaningful){
   const {toward,other,initial}=move;
   const context=marketContext(e,news,toward,other,watch);
@@ -280,11 +282,12 @@ export function validateEditorial(raw,input){
  return out;
 }
 const getJSON=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(6500),headers:{Accept:'application/json'}});if(!r.ok)throw Error('source unavailable');return r.json();};
-export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now(),includeRSS=true,generate=null,research=null}={}){
+export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now(),includeRSS=true,generate=null,research=null,trackMarket=null}={}){
  // Keep one summary within this request, avoid another fetch for the preview.
  const requests=new Map();
  const cached=url=>{if(!requests.has(url))requests.set(url,Promise.resolve().then(()=>get(url)));return requests.get(url);};
  const e=await matchupEvidence(gameId,{get:cached,now});
+ if(trackMarket)e.market=trackMarket(e.market,e.teams);
  const summaryUrl=[...requests.keys()].find(url=>url.endsWith('/summary?event='+gameId.split(':')[1]));
  const news=await collectMatchupNews(e,{get:cached,getRSS,now,includeRSS,summary:summaryUrl?await requests.get(summaryUrl):null});
  const reviewed=reviewedGameNews(e,now);
@@ -313,8 +316,8 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
       const move=marketMove(e);
       // Never reuse an explanation for a different opening/current line.
       // Specific verified availability context takes precedence over model interpretation.
-      if(!move?.meaningful||s.marketKey!==move.key||marketContext(e,news,move.toward,move.other,watch).bits.length)continue;
-      byKind.set('market',{kind:'market',text:move.lead+' '+s.text,refs:['market',...s.refs],researchRefs:s.refs});continue;
+      if(!move?.meaningful||s.marketKey!==move.key||(!e.market.tracked&&marketContext(e,news,move.toward,move.other,watch).bits.length))continue;
+      byKind.set('market',{kind:'market',text:move.lead+' '+s.text,refs:['market',...s.refs],researchRefs:s.refs,marketKey:move.key,marketContext:s.text});continue;
      }
      if(!team&&s.kind!=='matchup')continue;
      // Put the discovered story first, rather than making another stats paragraph.
