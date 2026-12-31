@@ -2,6 +2,11 @@
 const num=x=>typeof x==='number'&&Number.isFinite(x);
 const name=t=>t?.shortName||t?.name||'the other team';
 const sign=x=>x===0?'PK':(x>0?'+':'−')+Math.abs(x);
+export const uncertainOpeningNote='The timing of that move is unknown, so it should not be read as a recent shift.';
+export function openingTimingNote(market){
+ const at=Date.parse(market?.openingAt), observed=Date.parse(market?.observedAt);
+ return Number.isFinite(at)&&Number.isFinite(observed)&&at<=observed?'That opening number dates back to '+new Date(at).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'})+', so this is not necessarily a recent shift.':uncertainOpeningNote;
+}
 export const noClearMarketCause='Nothing in the available information clearly explains the move.';
 export function marketMove(e){
  const tracked=e.market?.tracked===true, recent=e.market?.recent;
@@ -19,8 +24,8 @@ export function marketMove(e){
   !delta?'The market is holding steady at '+name(home)+' '+sign(current)+'.':
   flip?name(toward)+' opened as a '+initial+'-point underdog and is now a '+(-latest)+'-point favorite.':
   name(home)+' opened '+sign(opening)+' and is now '+sign(current)+'.';
- return {opening,current,toward,other,initial,latest,lead,meaningful:!!toward&&!!other&&(Math.abs(delta)>=2||flip),
-  key:(tracked?[home.id,e.market.trackingProvider,recent.at,opening,current]:[home.id,opening,current]).join('/')};
+ return {opening,current,toward,other,initial,latest,lead,meaningful:!e.market?.uncertainOpening&&!!toward&&!!other&&(Math.abs(delta)>=2||flip),
+  key:(tracked?[home.id,e.market.trackingProvider,recent.at,opening,current]:[home.id,opening,current,...(e.market?.uncertainOpening?['unknown-timing']:[])]).join('/')};
 }
 // Remove the exact legacy boilerplate from already cached reports on read.
 // No cache invalidation or paid research replay is needed.
@@ -36,14 +41,24 @@ export function cleanCachedMarket(report){
 }
 
 // Cached reports can contain old opener-based copy or a different recent window.
-export function refreshTrackedEditorial(report,market){
+export function refreshTrackedEditorial(report,market,fallback=null){
  const e={...report,market},move=marketMove(e);
  if(!Array.isArray(report.editorial))return e;
  const prior=report.editorial.find(r=>r.kind==='market');
  const editorial=report.editorial.filter(r=>r.kind!=='market');
  if(move){
+  // Keep intact, cleaned opener-based prose for ordinary games, including old cache rows.
+  if(!market.tracked&&!market.uncertainOpening&&!report.market?.tracked&&!report.market?.uncertainOpening&&prior&&marketMove(report)?.key===move.key){
+   editorial.push(cleanCachedMarket({editorial:[prior]}).editorial[0]);
+   return {...e,editorial};
+  }
+  if(!market.tracked&&!market.uncertainOpening&&fallback){
+   const row=fallback(e);
+   if(row)editorial.push(row);
+   return {...e,editorial};
+  }
   const context=prior?.marketKey===move.key&&prior.marketContext?prior.marketContext:null;
-  editorial.push({kind:'market',text:move.lead+(context?' '+context:move.meaningful?' '+noClearMarketCause:''),refs:context?prior.refs:['market'],...(context?{researchRefs:prior.researchRefs,marketContext:context}:{}),marketKey:move.key});
+  editorial.push({kind:'market',text:move.lead+(market.uncertainOpening?' '+openingTimingNote(market):context?' '+context:move.meaningful?' '+noClearMarketCause:''),refs:context?prior.refs:['market'],...(context?{researchRefs:prior.researchRefs,marketContext:context}:{}),marketKey:move.key});
  }
  return {...e,editorial};
 }

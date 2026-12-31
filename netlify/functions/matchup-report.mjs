@@ -5,7 +5,7 @@ import { ledgerKey, inSeason, originalKey, cutoff } from '../lib/season.mjs';
 import { featured, scoreboard } from '../lib/espn.mjs';
 import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
-import { buildMatchupReport } from '../lib/matchup-intelligence.mjs';
+import { buildMatchupReport, marketEditorial } from '../lib/matchup-intelligence.mjs';
 import { withVenueLocation } from '../lib/venue.mjs';
 import { refreshTrackedEditorial } from '../lib/market-movement.mjs';
 import { readRecentMarket, trackedMarket } from '../lib/market-history.mjs';
@@ -52,11 +52,11 @@ export function makeMatchupHandler({
       const production=context?.deploy?.context==="production"&&context?.deploy?.published===true;
       const store=openCache(production);
       let recent=null;
-      if(production)try{recent=await readRecentMarket(openHistory(),game,now);}catch{}
+      if(production&&game.id.startsWith('nfl:'))try{recent=await readRecentMarket(openHistory(),game,now);}catch{}
       const trackMarket=(market,teams)=>trackedMarket(market,teams,game,recent,now);
       console.info("[fripp research] runtime",JSON.stringify({production,gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
       const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,trackMarket,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
-      const enriched=result.status==='ready'?{...result,report:refreshTrackedEditorial(withVenueLocation(result.report,game),trackMarket(result.report.market,result.report.teams))}:result;
+      const enriched=result.status==='ready'?{...result,report:refreshTrackedEditorial(withVenueLocation(result.report,game),trackMarket(result.report.market,result.report.teams),e=>marketEditorial(e,{},e.availabilityWatch??[]))}:result;
       return json(enriched,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
   };

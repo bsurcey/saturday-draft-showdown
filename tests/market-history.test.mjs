@@ -26,13 +26,15 @@ test('Capture public pregame market only, hourly, and select the actual oldest v
  assert.equal(await readRecentMarket(s,{...game,home:{id:'wrong'}},now),null);
  assert.equal(await readRecentMarket(s,{...game,state:'live'},now),null);
 });
-test('No history means no opener column or old market explanation, but current and locked values remain',()=>{
+test('Large undated NFL move without history retains opener but no unsupported explanation',()=>{
  const report={gameId:game.id,start:game.start,asOf:new Date(now).toISOString(),teams,market,editorial:[{kind:'market',text:'Cincinnati opened −1.5 and moved ten points.'},{kind:'matchup',text:'Keep story'}]};
  const updated=refreshTrackedEditorial(report,trackedMarket(market,teams,game,null,now));
  assert.equal(updated.market.opening.home,-1.5);assert.equal(updated.market.current.home,-11.5);
- assert.equal(updated.editorial.some(r=>r.kind==='market'),false);
+ assert.match(updated.editorial.find(r=>r.kind==='market').text,/timing of that move is unknown/);
+ assert.doesNotMatch(updated.editorial.find(r=>r.kind==='market').text,/moved ten points/);
  const html=renderMatchupReport(updated,{...game,homeLine:-9.5,lockedAt:'locked'});
- assert.doesNotMatch(html,/<dt>Opening|hours ago|<h3>Line movement/);
+ assert.match(html,/<dt>Opening<\/dt><dd>−1.5<\/dd>/);
+ assert.doesNotMatch(html,/hours ago/);
  assert.match(html,/<dt>Current market<\/dt><dd>−11.5<\/dd>/);
  assert.match(html,/<dt>Fripp locked<\/dt><dd>−9.5<\/dd>/);
 });
@@ -52,4 +54,37 @@ test('Partial history displays actual age and recent move, and invalidates obsol
  assert.match(renderMatchupReport(refreshed,game),/<dt>26 hours ago<\/dt><dd>−9.5<\/dd>/);
  const reversed=trackedMarket(market,[{...teams[0],side:'away'},{...teams[1],side:'home'}],game,recent,now);
  assert.equal(reversed.recent.home,9.5);assert.equal(reversed.current.home,11.5);
+});
+
+test('Ordinary NFL lines and all non-NFL sports keep actual opener and existing editorial',()=>{
+ const recent={at:new Date(now-26*hour).toISOString(),hours:26,home:-9.5,away:9.5};
+ for(const id of ['ncaaf:123456789','ncaam:123456789','nba:123456789','nfl:123456789']){
+  const original={opening:{home:id.startsWith('nfl')?-9.5:-1.5},current:{home:-11.5}};
+  const g={...game,id};
+  const report={teams,market:original,start:g.start,asOf:new Date(now).toISOString(),editorial:[{kind:'market',text:'Specific original matchup news',refs:['market','article']}]};
+  const m=trackedMarket(original,teams,g,recent,now);
+  assert.equal(m.tracked,false,id);assert.equal(m.uncertainOpening,false,id);
+  const enriched=refreshTrackedEditorial(report,m);
+  assert.equal(enriched.editorial[0].text,'Specific original matchup news',id);
+  assert.match(renderMatchupReport(enriched,g),/<dt>Opening<\/dt>/);
+  assert.doesNotMatch(renderMatchupReport(enriched,g),/26 hours ago/);
+ }
+});
+test('Confirmed recent NFL opener remains useful even on large change; old verified opener gets recent comparison or caveat',()=>{
+ const recent={at:new Date(now-26*hour).toISOString(),hours:26,home:-9.5,away:9.5};
+ const fresh=trackedMarket({...market,openingAt:new Date(now-2*hour).toISOString()},teams,game,recent,now);
+ assert.equal(fresh.tracked,false);assert.equal(fresh.uncertainOpening,false);
+ const old={...market,openingAt:new Date(now-30*24*hour).toISOString()};
+ assert.equal(trackedMarket(old,teams,game,recent,now).tracked,true);
+ const m=trackedMarket(old,teams,game,null,now);
+ assert.equal(m.uncertainOpening,true);assert.match(marketEditorial({teams,market:m},{}).text,/opening number dates back/);
+});
+test('Reports cached during the broad tracking experiment regain normal opening narrative without regeneration',()=>{
+ const recent={at:new Date(now-26*hour).toISOString(),hours:26,home:-9.5,away:9.5};
+ const g={...game,id:'ncaaf:123456789'};
+ const cached={teams,market:{...market,tracked:true,recent:null},editorial:[{kind:'matchup',text:'Keep this story'}]};
+ const m=trackedMarket(cached.market,teams,g,recent,now);
+ const result=refreshTrackedEditorial(cached,m,e=>marketEditorial(e,{}));
+ assert.equal(result.editorial[0].text,'Keep this story');
+ assert.match(result.editorial.find(r=>r.kind==='market').text,/Cincinnati opened −1.5 and is now −11.5/);
 });

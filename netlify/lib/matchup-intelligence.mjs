@@ -2,7 +2,7 @@ import { matchupEvidence } from './matchup-report.mjs';
 import { collectMatchupNews } from './matchup-news.mjs';
 import { playerAvailabilityWatch } from './matchup-availability.mjs';
 import { reviewedGameNews } from './matchup-reviewed.mjs';
-import { marketMove, noClearMarketCause } from './market-movement.mjs';
+import { marketMove, noClearMarketCause, openingTimingNote } from './market-movement.mjs';
 const basketball=e=>['ncaam','nba'].includes(e.league);
 const num=x=>typeof x==='number'&&Number.isFinite(x);
 const f=(x,d=1)=>num(x)?x.toFixed(d).replace(/\.0$/,''):null;
@@ -177,6 +177,7 @@ export function marketEditorial(e,news,watch=[]){
  if(!move)return null;
  const refs=['market'];let text=move.lead;
  // The recent interval is not evidence that previously known absences or form caused a move.
+ if(e.market.uncertainOpening)return {...section('market',text+' '+openingTimingNote(e.market),refs),marketKey:move.key};
  if(e.market.tracked)return {...section('market',text+(move.meaningful?' '+noClearMarketCause:''),refs),marketKey:move.key};
  if(move.meaningful){
   const {toward,other,initial}=move;

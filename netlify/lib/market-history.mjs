@@ -12,7 +12,7 @@ export async function captureMarketSlate(openStore,games,now=Date.now()){
  const slot=Math.floor(now/hour);
  if(lastHour===slot)return;
  if(inFlight){await inFlight;return;}
- const rows=Object.fromEntries(games.filter(g=>validGame(g,now)).map(g=>[g.id,{homeId:String(g.home.id),awayId:String(g.away.id),start:g.start,provider:g.marketProvider,line:g.homeLine}]));
+ const rows=Object.fromEntries(games.filter(g=>g.id?.startsWith("nfl:")&&validGame(g,now)).map(g=>[g.id,{homeId:String(g.home.id),awayId:String(g.away.id),start:g.start,provider:g.marketProvider,line:g.homeLine}]));
  if(!Object.keys(rows).length)return;
  inFlight=(async()=>{
   const store=openStore(),key=dayKey(now);
@@ -40,7 +40,7 @@ export async function readRecentMarket(store,game,now=Date.now()){
  return first?{at:new Date(first.at).toISOString(),hours:Math.round((now-first.at)/hour),home:first.row.line,away:-first.row.line}:null;
 }
 // Use the same public feed as the board for the current market, never the locked line.
-// Opening values are retained as internal evidence, not recent comparisons.
+// Preserve normal opener comparisons; only substitute recent history for exceptional NFL cases.
 export function trackedMarket(market,teams,game,recent,now){
  const home=teams?.find(t=>t.side==='home'),away=teams?.find(t=>t.side==='away');
  const straight=String(home?.id)===String(game.home?.id)&&String(away?.id)===String(game.away?.id);
@@ -48,5 +48,13 @@ export function trackedMarket(market,teams,game,recent,now){
  const direction=straight?1:reverse?-1:0;
  const current=direction&&num(game.homeLine)?{home:direction*game.homeLine,away:-direction*game.homeLine}:null;
  const baseline=direction&&current&&recent?{...recent,home:direction*recent.home,away:-direction*recent.home}:null;
- return {...market,tracked:true,current,recent:baseline,observedAt:new Date(now).toISOString(),trackingProvider:game.marketProvider??null};
+ const nfl=game.id?.startsWith('nfl:');
+ const opening=market?.opening?.home, latest=market?.current?.home??current?.home;
+ const openingAt=Date.parse(market?.openingAt), known=Number.isFinite(openingAt)&&openingAt<=now;
+ const distance=num(opening)&&num(latest)?Math.abs(latest-opening):null;
+ // Magnitude is a screening rule, not proof of an old opener.
+ const exceptional=nfl&&(distance===null?!!baseline:known?now-openingAt>=14*day&&distance>=2:distance>=6);
+ if(!exceptional)return {...market,tracked:false,recent:null,uncertainOpening:false,current:market?.current??current};
+ if(!baseline)return {...market,tracked:false,recent:null,uncertainOpening:true,observedAt:new Date(now).toISOString(),current:market?.current??current};
+ return {...market,tracked:true,current,recent:baseline,uncertainOpening:false,observedAt:new Date(now).toISOString(),trackingProvider:game.marketProvider??null};
 }
