@@ -2,6 +2,7 @@ import { matchupEvidence } from './matchup-report.mjs';
 import { collectMatchupNews } from './matchup-news.mjs';
 import { playerAvailabilityWatch } from './matchup-availability.mjs';
 import { reviewedGameNews } from './matchup-reviewed.mjs';
+import { marketMove, noClearMarketCause } from './market-movement.mjs';
 const basketball=e=>['ncaam','nba'].includes(e.league);
 const num=x=>typeof x==='number'&&Number.isFinite(x);
 const f=(x,d=1)=>num(x)?x.toFixed(d).replace(/\.0$/,''):null;
@@ -160,53 +161,32 @@ function marketContext(e,news,favored,other,watch=[]){
  }
  return {bits,refs:[...new Set(refs)]};
 }
-// A plausible interpretation of the matchup, not a claim about actual betting flows.
+// When no new reporting explains a move, only offer a substantive, clearly
+// qualified form comparison; a generic explanation is less useful than brevity.
 function marketTheory(e,favored,other,opening){
- const record=splitCount(favored.record), opponent=splitCount(other.record);
- const who=name(favored);
- if(record&&record[0]>=5&&record[1]===0&&(record[2]??0)===0&&(!opponent||opponent[1]>0)){
-  const theory=opening>0?'My best guess is that early money liked the idea of getting points with unbeaten '+who+'.':'My best guess is that the market may have been too conservative on unbeaten '+who+'.';
-  return theory+' '+(e.league==='ncaaf'&&e.neutralSite?'The market may have underestimated that unbeaten team when the bowl matchup was first priced.':'The market may simply be giving that unbeaten record more credit.');
- }
- const recent=favored.form, opposing=other.form;
+ const record=splitCount(favored.record),opponent=splitCount(other.record),who=name(favored);
+ if(record&&record[0]>=5&&record[1]===0&&(record[2]??0)===0&&opponent&&opponent[1]>0)
+  return {text:who+' is unbeaten'+(opening>0?', so the original underdog price may have underestimated them':', which may help explain the shift')+'. The reason for the move is not confirmed.',refs:[teamRef(favored),teamRef(other)]};
+ const recent=favored.form,opposing=other.form;
  if(recent?.sample>=4&&opposing?.sample>=4&&recent.wins/recent.sample-opposing.wins/opposing.sample>=.4)
-  return 'I suspect recent form could be part of it: '+who+' has won '+count(recent.wins)+' of its last '+count(recent.sample)+', compared with '+count(opposing.wins)+' of '+count(opposing.sample)+' for '+name(other)+'. That may have made the opening number more appealing to early bettors.';
- if(record&&opponent&&games(record)>=5&&games(opponent)>=5&&record[0]/games(record)-opponent[0]/games(opponent)>=.25)
-  return 'My best guess is that the market is putting more weight on '+who+'’s '+favored.record+' record against '+name(other)+'’s '+other.record+'. Early action may have helped push the spread in that direction.';
- if(basketball(e)){
-  const boards=compare(favored,other,'avgOffensiveRebounds'), turnovers=compare(favored,other,'avgTurnovers'), shooting=compare(favored,other,'threePointFieldGoalPct');
-  if(boards!==null&&boards>=2)return 'One possible explanation is the matchup on the glass. '+who+' has been getting more second chances ('+f(stats(favored,'avgOffensiveRebounds'))+' offensive boards a game versus '+f(stats(other,'avgOffensiveRebounds'))+'), and the market may be giving that an extra bit of weight.';
-  if(turnovers!==null&&turnovers<=-2)return 'I wonder if the market is putting more emphasis on possessions here. '+who+' has been taking better care of the ball, and that could make a difference in how the matchup is priced.';
-  if(shooting!==null&&shooting>=3)return 'The shooting matchup might be part of it. '+who+' has been more efficient from deep ('+f(stats(favored,'threePointFieldGoalPct'))+'% vs. '+f(stats(other,'threePointFieldGoalPct'))+'%), which could be attracting attention at the original number.';
- }else{
-  const third=compare(favored,other,'thirdDownConvPct'), rush=compare(favored,other,'rushingYardsPerGame');
-  if(third!==null&&third>=7)return 'One possible factor is how well '+who+' sustains drives. They’ve converted '+f(stats(favored,'thirdDownConvPct'))+'% of third downs versus '+f(stats(other,'thirdDownConvPct'))+'% for '+name(other)+'. The market may be putting more weight on that difference.';
-  if(rush!==null&&rush>=35)return 'I wonder if the ground game is part of the story. '+who+' has been averaging '+f(stats(favored,'rushingYardsPerGame'))+' rushing yards a game versus '+f(stats(other,'rushingYardsPerGame'))+' for '+name(other)+'. That may be a factor in the market’s reassessment.';
- }
- return 'My best guess is that the original price attracted money toward '+who+', or that bookmakers adjusted their assessment of the matchup. The spread alone can’t tell us which.';
+  return {text:'Recent form may be part of it: '+who+' has won '+count(recent.wins)+' of its last '+count(recent.sample)+', compared with '+count(opposing.wins)+' of '+count(opposing.sample)+' for '+name(other)+'.',refs:[teamRef(favored),teamRef(other)]};
+ return {text:noClearMarketCause,refs:[]};
 }
 export function marketEditorial(e,news,watch=[]){
- const o=e.market?.opening,c=e.market?.current,home=e.teams.find(t=>t.side==='home');
- if(!home||!num(o?.home)||!num(c?.home))return null;
- const change=c.home-o.home, magnitude=Math.abs(change),refs=['market'];
- if(!change)return section('market','The market is holding steady at '+name(home)+' '+sign(c.home)+'.',refs);
- const away=e.teams.find(t=>t.side==='away'),favored=change<0?home:away,other=change<0?away:home;
- const initial=change<0?o.home:-o.home,latest=change<0?c.home:-c.home;
- let text=initial>0&&latest<0&&favored
-  ?name(favored)+' opened as a '+f(initial)+'-point underdog and is now a '+f(-latest)+'-point favorite.'
-  :name(home)+' opened '+sign(o.home)+' and is now '+sign(c.home)+'.';
- if(magnitude>=2&&favored&&other){
-  const context=marketContext(e,news,favored,other,watch);
+ const move=marketMove(e);
+ if(!move)return null;
+ const refs=['market'];let text=move.lead;
+ if(move.meaningful){
+  const {toward,other,initial}=move;
+  const context=marketContext(e,news,toward,other,watch);
   if(context.bits.length){
-   text+=' '+(context.bits.length>1?'I’d start with what’s changed around this matchup. ':'My best guess is that the circumstances around this game are part of it. ')+context.bits.join(' ')+' That could account for some of the move.';
+   text+=' '+context.bits.join(' ')+' That could account for some of the move.';
    refs.push(...context.refs);
   }else{
-   text+=' '+marketTheory(e,favored,other,initial);
-   refs.push(teamRef(favored),teamRef(other));
+   const theory=marketTheory(e,toward,other,initial);
+   text+=' '+theory.text;refs.push(...theory.refs);
   }
-  // A genuinely old opening quote may matter, especially for NFL futures/lookahead lines.
-  // Never mention missing dates or imply timing from the news or game schedule.
-  const opened=Date.parse(e.market.openingAt), observed=Date.parse(e.fetchedAt);
+  const opened=Date.parse(e.market.openingAt),observed=Date.parse(e.fetchedAt);
   if(e.league==='nfl'&&Number.isFinite(opened)&&Number.isFinite(observed)&&observed-opened>=30*86400000)
    text+=' Worth noting: that original number dates back to '+new Date(opened).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'})+', so some of the shift may predate the latest news.';
  }
@@ -329,6 +309,13 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
      const crucial=team?keyAvailability(team,watch):s.kind==='matchup'?reviewed:[];
      // Keep the verified baseline if a generated paragraph discusses the same player.
      if(crucial.some(p=>s.text.toLowerCase().includes(p.name.toLowerCase())))continue;
+     if(s.kind==='market'){
+      const move=marketMove(e);
+      // Never reuse an explanation for a different opening/current line.
+      // Specific verified availability context takes precedence over model interpretation.
+      if(!move?.meaningful||s.marketKey!==move.key||marketContext(e,news,move.toward,move.other,watch).bits.length)continue;
+      byKind.set('market',{kind:'market',text:move.lead+' '+s.text,refs:['market',...s.refs],researchRefs:s.refs});continue;
+     }
      if(!team&&s.kind!=='matchup')continue;
      // Put the discovered story first, rather than making another stats paragraph.
      const base=crucial.length&&existing?existing.text:'';

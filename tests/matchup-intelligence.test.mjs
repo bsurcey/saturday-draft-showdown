@@ -131,7 +131,7 @@ test('Major market moves use conversational directional context and omit unhelpf
  const reverse=marketEditorial({...game,market:{...game.market,current:{home:3,away:-3}}},news);
  assert.doesNotMatch(reverse.text,/Lamar Jackson|Kyle Hamilton/);
  const unknown=marketEditorial({...game,teams:[{...cin,availability:null},{...bal,availability:[{name:'Questionable Player',status:'Questionable'}]}]},{articles:[{...news.articles[0],strength:'headline-only'}]});
- assert.match(unknown.text,/My best guess.*original price attracted money toward Cincinnati.*can’t tell us which/);assert.doesNotMatch(unknown.text,/Questionable Player|Lamar Jackson|does not date|No verified development/);
+ assert.match(unknown.text,/Nothing in the available information clearly explains the move/);assert.doesNotMatch(unknown.text,/Questionable Player|Lamar Jackson|does not date|No verified development/);
 });
 test('NFL team-tagged video report can establish shutdown, but not cross-sport or ambiguous clips',()=>{
  const clip={headline:'Ravens shut down Lamar Jackson for the season',description:'Reporter discusses his return to football.',published:'2026-12-30T12:00Z',links:{web:{href:'https://www.espn.com/video/clip/_/id/123'}},categories:[{type:'team',teamId:33,team:{links:{web:{teams:{href:'https://www.espn.com/nfl/team/_/name/bal'}}}}}]};
@@ -147,8 +147,8 @@ test('Bowl favorite flip gives a specific hypothesis grounded in unbeaten record
  const miami={id:'2',shortName:'Miami',side:'away',record:'12-2'};
  const game={league:'ncaaf',neutralSite:true,teams:[utah,miami],market:{opening:{home:2.5,away:-2.5},current:{home:-1.5,away:1.5}}};
  const r=marketEditorial(game,{});
- assert.match(r.text,/Utah opened as a 2.5-point underdog and is now a 1.5-point favorite.*My best guess.*early money.*unbeaten Utah/);
- assert.doesNotMatch(r.text,/does not date|No verified development|sharp money|confirmed|opt.out/);
+ assert.match(r.text,/Utah opened as a 2.5-point underdog and is now a 1.5-point favorite.*Utah is unbeaten/);
+ assert.doesNotMatch(r.text,/does not date|No verified development|sharp money|confirmed betting|opt.out/);
  assert.deepEqual(r.refs,['market','team-1','team-2']);
  const flipped=marketEditorial({...game,teams:[{...miami,side:'home'},{...utah,side:'away'}],market:{opening:{home:-2.5,away:2.5},current:{home:1.5,away:-1.5}}},{});
  assert.equal(flipped.text,r.text);
@@ -207,4 +207,28 @@ test('Bowl coaching reports are scoped to both teams and never convert a questio
  assert.match(factualEditorial(g,{articles:[story]})[0].text,/ESPN reports an interim head coach/);
  assert.doesNotMatch(factualEditorial(g,{articles:[{...story,headline:'Baylor interim head coach will lead team against Texas'}]})[0].text,/interim head coach/);
  assert.doesNotMatch(factualEditorial(g,{articles:[{...story,headline:'Baylor interim head coach against Missouri?'}]})[0].text,/interim head coach/);
+});
+
+test('Market research merges only for the exact move, retaining feed spread and source evidence',async()=>{
+ const game={header:{season:{year:2027},competitions:[{id:'123456',status:{type:{state:'pre'}},date:start,competitors:[{id:'1',homeAway:'home',team:{id:'1',displayName:'Creighton'}},{id:'2',homeAway:'away',team:{id:'2',displayName:'Marquette'}}]}]},pickcenter:[{provider:{id:'100',name:'Example'},pointSpread:{home:{open:{line:'+1.5'},close:{line:'-1.5'}},away:{open:{line:'-1.5'},close:{line:'+1.5'}}}}]};
+ const get=async u=>u.endsWith('summary?event=123456')?game:null;
+ const source={id:'research-1',url:'https://example.com/sports/roster',publisher:'example.com',strength:'web-research'};
+ const options={get,now,includeRSS:false};
+ const research=async key=>({sections:[{kind:'market',text:'A reported ankle injury for Marquette’s starting guard could help explain the move.',refs:['research-1'],marketKey:key}],sources:[source],searchedAt:new Date(now).toISOString()});
+ const result=await buildMatchupReport('ncaam:123456',{...options,research:()=>research('1/1.5/-1.5')});
+ const market=result.editorial.find(x=>x.kind==='market');
+ assert.match(market.text,/Creighton opened as a 1.5-point underdog and is now a 1.5-point favorite.*ankle injury/);
+ assert.deepEqual(market.researchRefs,['research-1']);assert.ok(result.sources.some(x=>x.id==='research-1'));
+ const stale=await buildMatchupReport('ncaam:123456',{...options,research:()=>research('1/1.5/-2.5')});
+ assert.match(stale.editorial.find(x=>x.kind==='market').text,/Nothing in the available information clearly explains/);
+ assert.ok(!stale.sources.some(x=>x.id==='research-1'));
+});
+test('Existing cached generic market copy is cleaned without rewriting the evidence',async()=>{
+ const {cleanCachedMarket}=await import('../netlify/lib/market-movement.mjs');
+ const report={editorial:[{kind:'market',text:'St. John’s opened +1.5 and is now −1.5. My best guess is that the original price attracted money toward St. John’s, or that bookmakers adjusted their assessment of the matchup. The spread alone can’t tell us which.',refs:['market']},{kind:'matchup',text:'A specific story.'}],sources:[{id:'source'}]};
+ const r=cleanCachedMarket(report);
+ assert.match(r.editorial[0].text,/Nothing in the available information clearly explains the move/);
+ assert.doesNotMatch(r.editorial[0].text,/bookmakers|money toward/);
+ assert.deepEqual(r.sources,report.sources);assert.deepEqual(r.editorial[1],report.editorial[1]);
+ assert.match(report.editorial[0].text,/bookmakers/);
 });

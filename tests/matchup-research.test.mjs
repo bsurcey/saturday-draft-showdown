@@ -34,3 +34,17 @@ test('Research is coalesced per phase and capped across games, with previous res
  assert.equal(await sharedResearch({store,e:{...e,gameId:'ncaaf:123457'},run,now,limit:1}),null);assert.equal(calls,2);
  assert.equal(await sharedResearch({store,e,run,now:Date.parse(e.start)}),null);
 });
+
+test('Research market context is directional, cited, qualified, and scoped to a meaningful move',()=>{
+ const game={...e,teams:[{...e.teams[0],side:'home'},{...e.teams[1],side:'away'}],market:{opening:{home:1.5},current:{home:-1.5}}};
+ const source='https://example.com/sports/roster';
+ const line='market | Team B’s starting guard is out after an ankle injury, which could explain part of the swing toward Team A.';
+ const x=parseResearch(response([line],[source]),game);
+ assert.equal(x.sections[0].marketKey,'1/1.5/-1.5');
+ assert.equal(x.sections[0].kind,'market');assert.deepEqual(x.sections[0].refs,['research-1']);
+ assert.equal(researchInput(game).market.toward,'Team A');
+ assert.equal(parseResearch(response([line],[null]),game),null);
+ assert.equal(parseResearch(response([line],[source]),{...game,market:{opening:{home:-1.5},current:{home:-1.5}}}),null);
+ assert.equal(parseResearch(response(['market | Early money may have gone toward Team A.'],[source]),game),null);
+ assert.equal(parseResearch(response(['market | The injury definitely caused the market move.'],[source]),game),null);
+});

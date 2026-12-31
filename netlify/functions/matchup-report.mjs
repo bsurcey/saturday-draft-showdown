@@ -7,6 +7,7 @@ import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
 import { buildMatchupReport } from '../lib/matchup-intelligence.mjs';
 import { withVenueLocation } from '../lib/venue.mjs';
+import { cleanCachedMarket } from '../lib/market-movement.mjs';
 import { gatewayResearch, sharedResearch } from '../lib/matchup-research.mjs';
 
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -50,7 +51,7 @@ export function makeMatchupHandler({
       const store=openCache(production);
       console.info("[fripp research] runtime",JSON.stringify({production,gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
       const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now});
-      const enriched=result.status==='ready'?{...result,report:withVenueLocation(result.report,game)}:result;
+      const enriched=result.status==='ready'?{...result,report:cleanCachedMarket(withVenueLocation(result.report,game))}:result;
       return json(enriched,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
   };

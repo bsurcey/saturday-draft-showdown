@@ -1,0 +1,31 @@
+// Exact public market values; never infer money flow from a change in the spread.
+const num=x=>typeof x==='number'&&Number.isFinite(x);
+const name=t=>t?.shortName||t?.name||'the other team';
+const sign=x=>x===0?'PK':(x>0?'+':'−')+Math.abs(x);
+export const noClearMarketCause='Nothing in the available information clearly explains the move.';
+export function marketMove(e){
+ const opening=e.market?.opening?.home,current=e.market?.current?.home;
+ const home=e.teams?.find(t=>t.side==='home'),away=e.teams?.find(t=>t.side==='away');
+ if(!home||!num(opening)||!num(current))return null;
+ const delta=current-opening, toward=delta<0?home:delta>0?away:null;
+ const other=delta<0?away:delta>0?home:null;
+ const initial=delta<0?opening:-opening,latest=delta<0?current:-current;
+ const flip=Boolean(toward&&initial>0&&latest<0);
+ const lead=!delta?'The market is holding steady at '+name(home)+' '+sign(current)+'.':
+  flip?name(toward)+' opened as a '+initial+'-point underdog and is now a '+(-latest)+'-point favorite.':
+  name(home)+' opened '+sign(opening)+' and is now '+sign(current)+'.';
+ return {opening,current,toward,other,initial,latest,lead,meaningful:!!toward&&!!other&&(Math.abs(delta)>=2||flip),
+  key:[home.id,opening,current].join('/')};
+}
+// Remove the exact legacy boilerplate from already cached reports on read.
+// No cache invalidation or paid research replay is needed.
+export function cleanCachedMarket(report){
+ if(!Array.isArray(report?.editorial))return report;
+ const generic=/My best guess is that the original price attracted money toward .{1,100}?, or that bookmakers adjusted their assessment of the matchup\. The spread alone can’t tell us which\./g;
+ return {...report,editorial:report.editorial.map(row=>row.kind==='market'&&typeof row.text==='string'
+  ?{...row,text:row.text.replace(generic,noClearMarketCause)
+   .replace(/My best guess is that early money liked the idea of getting points with unbeaten (.{1,100}?)\./g,'$1 is unbeaten, which may help explain why the original underdog number did not hold.')
+   .replace(/ That may have made the opening number more appealing to early bettors\./g,'')
+   .replace(/ Early action may have helped push the spread in that direction\./g,'')
+   .replace(/(?:One possible explanation is the matchup on the glass\.|I wonder if the market is putting more emphasis on possessions here\.|The shooting matchup might be part of it\.|One possible factor is how well |I wonder if the ground game is part of the story\.).*?(?= Worth noting:|$)/g,noClearMarketCause)}:row)};
+}
