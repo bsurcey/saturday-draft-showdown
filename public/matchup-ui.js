@@ -19,8 +19,7 @@ function teamRows(t,report){
  const rows=new Map([
   ['record',['Record',record(t.record)]],['form',['Last '+(t.form?.sample||5),tally(t.form)]],
   ['home',['Home',record(t.homeRecord)]],['away',['Away',record(t.awayRecord)]],
-  ['ats',['Recent ATS',t.ats?.sample?tally(t.ats)+' ('+t.ats.sample+' games)':null]],
-  ['rest',['Days since last game',display(t.daysSinceLastGame)]]
+  ['ats',['Recent ATS',t.ats?.sample?tally(t.ats)+' ('+t.ats.sample+' games)':null]]
  ]);
  const keys=statsList[['ncaam','nba'].includes(report.league)?'basketball':'football'];
  for(const [k,label,suffix=''] of keys)rows.set(k,[label,num(t.stats?.[k])?display(t.stats[k])+suffix:null]);
