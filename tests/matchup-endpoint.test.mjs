@@ -30,3 +30,19 @@ test('Eligibility rejects missing, started, outside date window, and supports sa
  assert.equal(await eligibleMatchup(id,day,Date.parse(start),store,deps),null);
  assert.equal(await eligibleMatchup('nfl:123456788',day,now,store,deps),null);
 });
+
+test('Eligibility reads only the requested league and skips BPI work for other sports',async()=>{
+ const calls=[];
+ const store={get:async()=>({})};
+ const deps={feed:async league=>{calls.push(league);return [game];},rankings:async()=>{throw Error('Unrelated BPI lookup');}};
+ assert.equal((await eligibleMatchup(id,day,now,store,deps)).id,id);
+ assert.deepEqual(calls,['nfl']);
+});
+test('College basketball eligibility still uses the daily BPI selection',async()=>{
+ const cbb={...game,id:'ncaam:123456789',league:'ncaam',home:{id:'8001'},away:{id:'8002'},networks:['ESPN']};
+ const calls=[];
+ const deps={feed:async league=>{calls.push(league);return [cbb];},rankings:async games=>{assert.deepEqual(games,[cbb]);return new Map([['2027/8001',80],['2027/8002',79]]);}};
+ assert.equal((await eligibleMatchup(cbb.id,day,now,{get:async()=>({})},deps)).id,cbb.id);
+ assert.deepEqual(calls,['ncaam']);
+ assert.equal(await eligibleMatchup(cbb.id,day,now,{get:async()=>({})},{...deps,rankings:async()=>new Map()}),null);
+});

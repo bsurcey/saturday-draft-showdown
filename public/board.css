@@ -647,6 +647,16 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-dialog .guide-content h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 10px; }
 .matchup-dialog .guide-content p { margin: 0; }
 .matchup-dialog .guide-content .matchup-meta { color: var(--muted); font-size: .78rem; font-weight: 400; }
+.matchup-dialog .matchup-loading { display: flex; align-items: center; gap: 8px; }
+.matchup-loading::before {
+  content: ""; flex: 0 0 12px; width: 12px; height: 12px;
+  box-sizing: border-box; border: 1.5px solid var(--surface-border, var(--border));
+  border-top-color: var(--orange); border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .matchup-loading::before { animation: matchup-spin .8s linear infinite; }
+}
+@keyframes matchup-spin { to { transform: rotate(360deg); } }
 .matchup-dialog .guide-content > section { margin-top: 18px; }
 .matchup-dialog .guide-content > section + section { border-color: var(--surface-border, var(--border)); }
 .matchup-dialog .matchup-market { background: var(--team-surface, var(--paper)); border: 1px solid var(--surface-border, var(--border)); border-radius: var(--control-radius); padding: 12px; }

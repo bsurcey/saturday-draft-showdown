@@ -2,7 +2,7 @@ import { getStore, getDeployStore } from '@netlify/blobs';
 import { devicePlayer, openDevices } from '../lib/device.mjs';
 import { dayOf, shiftDay } from '../lib/ledger.mjs';
 import { ledgerKey, inSeason, originalKey, cutoff } from '../lib/season.mjs';
-import { featured, leagues, scoreboard } from '../lib/espn.mjs';
+import { featured, scoreboard } from '../lib/espn.mjs';
 import { basketballBpiRankings } from '../lib/bpi-rankings.mjs';
 import { sharedMatchupReport } from '../lib/matchup-cache.mjs';
 import { buildMatchupReport } from '../lib/matchup-intelligence.mjs';
@@ -15,9 +15,10 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
   if(!allowed.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<today||day>shiftDay(today,2))return null;
   const key=await ledgerKey(store,now);
   if(key===originalKey&&now>=cutoff)return null;
-  const sports=Object.keys(leagues);
-  const feeds=await Promise.allSettled(sports.map(league=>feed(league,day,today)));
-  const candidates=feeds.flatMap(result=>result.status==='fulfilled'?result.value:[]).filter(game=>game.day===day&&inSeason(game,key)&&!game.isTotal);
+  // Featured selection is independent by league and day. Avoid loading unrelated sports.
+  const league=id.split(':')[0];
+  const feedGames=await Promise.resolve().then(()=>feed(league,day,today)).catch(()=>[]);
+  const candidates=feedGames.filter(game=>game.day===day&&inSeason(game,key)&&!game.isTotal);
   const game=candidates.find(g=>g.id===id);
   if(!game||game.state!=='pre'||!game.timeKnown||Date.parse(game.start)<=now||Date.parse(game.start)>now+72*3600000)return null;
   // Read only: emulate the board's daily featured slate, including saved matchups.
@@ -26,7 +27,7 @@ export async function eligibleMatchup(id,day,now,store,{feed=scoreboard,rankings
   if(entry?.final)return null;
   if(entry&&Object.keys(entry.picks??{}).length)return game;
   const pickedNba=new Map([[day,new Set(Object.values(data).filter(e=>e.game?.league==='nba'&&e.game.day===day&&Object.keys(e.picks??{}).length).map(e=>e.game.id))]]);
-  const bpiRanks=await rankings(candidates);
+  const bpiRanks=league==='ncaam'?await rankings(candidates):undefined;
   return featured(candidates,pickedNba,{bpiRanks}).some(g=>g.id===id)?game:null;
 }
 export function makeMatchupHandler({

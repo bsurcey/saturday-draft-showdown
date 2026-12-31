@@ -2076,7 +2076,7 @@ async function openMatchupReport(gameId) {
   reportController?.abort();
   const controller = reportController = new AbortController();
   $('matchup-report-title').textContent = 'Matchup report';
-  reportContent.innerHTML = '<p class="matchup-meta" role="status">Loading matchup report…</p>';
+  reportContent.innerHTML = '<p class="matchup-meta matchup-loading" role="status">Preparing matchup report…</p>';
   openReportMotion();
   reportContent.scrollTop = 0;
   const unavailable = message => {
@@ -2095,7 +2095,6 @@ async function openMatchupReport(gameId) {
         return;
       }
       if (result.status !== 'pending') break;
-      unavailable('Preparing the matchup report…');
       await new Promise(resolve => setTimeout(resolve, 2000));
       if (controller.signal.aborted || !reportDialog.open) return;
     }
