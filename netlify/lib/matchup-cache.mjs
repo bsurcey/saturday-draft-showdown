@@ -59,13 +59,14 @@ export async function sharedMatchupReport({game,store,build,now=Date.now(),refre
   }
   return fresh;
  };
- if(refresh){
+ const weak=usable(report,gameId,start,now)&&!['research','editorial'].includes(report.mode)&&now-Date.parse(report.asOf)>=30*minute;
+ if(refresh||weak){
   // Shared five-minute cooldown; no per-player cache or repeated paid research.
   const manualKey=base+'/manual-'+Math.floor(now/(5*minute));
   const claim=await store.setJSON(manualKey+'/claim',{claimedAt:new Date(now).toISOString()},{onlyIfNew:true});
   if(!claim?.modified)return usable(report,gameId,start,now)?{status:'ready',report:await protect(report),stale:false}:{status:'pending'};
   try{
-   const data=await build(gameId,{now});
+   const data=await build(gameId,{now,refresh});
    if(usable(data,gameId,start,now)){
     const updated=await protect(data);
     await store.setJSON(base+'/manual-latest',updated);
@@ -89,7 +90,7 @@ export async function sharedMatchupReport({game,store,build,now=Date.now(),refre
  const claim=await store.setJSON(base+'/claim',{claimedAt:new Date(now).toISOString()},{onlyIfNew:true});
  if(!claim?.modified)return previous();
  try{
-   const data=await build(gameId,{now});
+   const data=await build(gameId,{now,refresh});
    if(!usable(data,gameId,start,now))return previous();
    const protectedReport=await protect(data);
    await store.setJSON(base+'/report',protectedReport,{onlyIfNew:true});
