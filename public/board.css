@@ -738,3 +738,15 @@ button.soccer-price-button:disabled { cursor: default; }
 .matchup-dialog .guide-content .matchup-event { font-size: 1.05rem; font-weight: 500; margin-bottom: 3px; }
 .matchup-dialog .matchup-stat-list { column-gap: 0; }
 .matchup-stat-list dt { padding-right: 8px; }
+
+/* Live football play-by-play: the footer stays at the card's bottom. */
+.game-bottom .play-toggle { border:0; background:none; color:var(--bright); cursor:pointer; flex:none; }
+.play-toggle-icon { display:block; width:22px; height:22px; flex:none; transform:translateX(calc(28.5px - 14px - var(--desktop-card-content-inset, var(--game-card-footer-inset, 12px)))); }
+.play-triangle { transform-origin:12px 12px; }
+.play-toggle[aria-expanded="true"] .play-triangle { transform:rotate(-90deg); }
+.play-panel { flex:1 1 0; min-height:0; overflow-y:auto; margin:8px 12px 0; border-top:1px solid var(--surface-border,var(--border)); padding-top:5px; overscroll-behavior:contain; }
+.play-row { display:grid; grid-template-columns:3.1em minmax(0,1fr); gap:8px; padding:5px 0; color:var(--ink); font-size:.75rem; line-height:1.35; }
+.play-row > :first-child,.play-empty { color:var(--muted); font-size:.75rem; font-variant-numeric:tabular-nums; }
+.play-stacked { grid-auto-rows:var(--play-row-height); }
+.game:has(.play-panel) > :not(.play-panel) { flex-shrink:0; }
+@media (width <= 760px) { .play-panel { flex:0 0 auto; max-height:180px; } }

@@ -1152,6 +1152,37 @@ function reportAvailable(game) {
     && board.season !== 'settlement' && board.currentWeek === board.week && !!player;
 }
 
+
+const playOpen = new Set(), playCache = new Map(), playPending = new Set();
+const playIcon = '<svg class="play-toggle-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path class="play-triangle" d="M10 8.5 15.5 12 10 15.5Z" fill="currentColor"/></svg>';
+function playAvailable(game) {
+  return !game.isTotal && game.state === 'live' && ['nfl','ncaaf'].includes(game.league)
+    && !board.totals?.some(t=>t.eventId===game.id && belongsOnActiveBoard(t));
+}
+function playRows(id) {
+  const cached=playCache.get(id);
+  if (!cached?.plays?.length) return '<p class="play-empty">'+(cached ? 'No recent plays available.' : 'Loading plays…')+'</p>';
+  return cached.plays.map(p=>'<div class="play-row"><span>'+text(p.clock)+'</span><span>'+text(p.text)+'</span></div>').join('');
+}
+async function refreshPlays(id) {
+  if(playPending.has(id)) return;
+  const cached=playCache.get(id);
+  if(cached && Date.now()-cached.at<20000) return;
+  playPending.add(id);
+  try {
+    const response=await fetch('/.netlify/functions/play-by-play?id='+encodeURIComponent(id));
+    if(!response.ok) throw Error('Play feed unavailable');
+    const data=await response.json();
+    playCache.set(id,{at:Date.now(),plays:Array.isArray(data.plays)?data.plays:[]});
+  } catch {
+    playCache.set(id,{at:Date.now(),plays:cached?.plays??[]});
+  } finally {
+    playPending.delete(id);
+    const panel=document.getElementById('plays-'+id);
+    if(panel) panel.innerHTML=playRows(id);
+  }
+}
+
 function renderMarket(game) {
   const picked = game.picks?.[player];
   const open = game.timeKnown && game.state === 'pre' && Date.parse(game.start) > Date.now()
@@ -1165,6 +1196,9 @@ function renderMarket(game) {
   const status = picked ? (opponents > 0 ? opponents + (opponents === 1 ? ' opponent' : ' opponents') + ' · '
     + '$' + opponents * board.stake : '') : detailsLabel ? ''
       : game.isTotal ? 'Total locked' : game.lockedAt ? 'Line locked' : game.homeLine === null ? 'Spread unavailable' : 'Current line';
+  const showPlays = playAvailable(game);
+  const expanded = showPlays && playOpen.has(game.id);
+  const playButton = showPlays ? '<button type="button" class="play-toggle line-details-lock" aria-label="'+(expanded?'Collapse':'Expand')+' play by play" aria-expanded="'+expanded+'" aria-controls="plays-'+text(game.id)+'" data-play-toggle="'+text(game.id)+'">'+playIcon+'</button>' : '';
   const lineIcon = detailsLabel === 'Line locked' ? lineLockIcon : detailsLabel === 'Current line' ? lineBidLandscapeIcon : '';
   const lineDetails = detailsLabel ? (status && !lineIcon ? ' · ' : '')
     + '<button class="line-details' + (lineIcon ? ' line-details-lock' : '') + '" type="button" aria-haspopup="dialog" aria-expanded="false"'
@@ -1182,7 +1216,8 @@ function renderMarket(game) {
     + '<div class="teams">'
     + renderTeam(game, game.isTotal ? 'home' : 'away', editable, picked, picked === (game.isTotal ? 'home' : 'away') ? liveResult : null, finalOutcome)
     + renderTeam(game, game.isTotal ? 'away' : 'home', editable, picked, picked === (game.isTotal ? 'away' : 'home') ? liveResult : null, finalOutcome) + '</div>'
-    + '<div class="game-bottom"><span>' + (lineIcon ? lineDetails + (statusHtml ? '<span class="line-wager">' + statusHtml + '</span>' : '') : statusHtml + lineDetails) + '</span>'
+    + (expanded ? '<div class="play-panel" id="plays-'+text(game.id)+'">'+playRows(game.id)+'</div>' : '')
+    + '<div class="game-bottom"><span>' + playButton + (showPlays && statusHtml ? '<span class="line-wager">'+statusHtml+'</span>' : lineIcon ? lineDetails + (statusHtml ? '<span class="line-wager">' + statusHtml + '</span>' : '') : statusHtml + lineDetails) + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (canClear || reportAvailable(game) ? '<span class="game-footer-actions">'
       + (reportAvailable(game) ? '<button type="button" class="clear matchup-report-link" aria-label="The angle" title="The angle" aria-haspopup="dialog" data-matchup-report="' + text(game.id) + '">' + matchupReportIcon + '</button>' : '')
@@ -1242,7 +1277,11 @@ function refreshGameLayout() {
   const stacked = columns > 1;
   for (const grid of gamesRoot.querySelectorAll('.game-grid')) {
     grid.classList.toggle('stacked-games', stacked);
-    const nextRow = Array(columns).fill(1);
+    const expandedGrid = !!grid.querySelector('.play-panel');
+    grid.classList.remove('play-stacked');
+    grid.style.removeProperty('--play-row-height');
+    const gridColumns = expandedGrid ? Math.min(columns, Number(grid.parentElement.style.getPropertyValue('--compact-span')) || columns) : columns;
+    const nextRow = Array(gridColumns).fill(1);
     for (const card of grid.children) {
       if (!stacked) {
         card.style.removeProperty('--game-grid-area');
@@ -1250,9 +1289,18 @@ function refreshGameLayout() {
       }
       const row = Math.min(...nextRow);
       const column = nextRow.indexOf(row);
-      const span = card.querySelector('.total-heading') ? 2 : 1;
+      const span = card.querySelector('.total-heading, .play-panel') ? 2 : 1;
       card.style.setProperty('--game-grid-area', row + ' / ' + (column + 1) + ' / span ' + span + ' / span 1');
       nextRow[column] += span;
+    }
+    if(stacked && expandedGrid) {
+      const heights=[...grid.children].filter(c=>!c.querySelector('.total-heading')).map(c=>{
+        const style=getComputedStyle(c);
+        return [...c.children].filter(el=>!el.classList.contains('play-panel')).reduce((h,el)=>h+el.getBoundingClientRect().height,0)
+          + ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((h,k)=>h+(parseFloat(style[k])||0),0);
+      });
+      grid.style.setProperty('--play-row-height',Math.ceil(Math.max(1,...heights))+'px');
+      grid.classList.add('play-stacked');
     }
   }
 }
@@ -1290,6 +1338,8 @@ function renderGames(slateDay = currentSlateDay()) {
   completed.sort((a, b) => byStart(b, a));
 
   const groups = [['live', 'Live now', live], ['upcoming', 'Upcoming', upcoming], ['completed', 'Completed', completed]];
+  const playScroll = new Map([...$('games').querySelectorAll('.play-panel')].map(el=>[el.id,el.scrollTop]));
+  for(const id of playOpen) if(!board.games.some(g=>g.id===id&&playAvailable(g))) playOpen.delete(id);
   const focusedLineDetails = lineMovementTrigger && document.activeElement === lineMovementTrigger;
   $('games').innerHTML = groups.filter(([, , games]) => games.length)
     .map(([type, label, games]) => '<section class="game-group" data-game-group="' + type + '"><h3>' + label + '</h3><div class="game-grid">'
@@ -1298,6 +1348,10 @@ function renderGames(slateDay = currentSlateDay()) {
   postseasonSizes.disconnect();
   $('games').querySelectorAll('.postseason').forEach(label => postseasonSizes.observe(label));
   refreshGameLayout();
+  for(const panel of $('games').querySelectorAll('.play-panel')) {
+    panel.scrollTop=playScroll.get(panel.id)??0;
+    refreshPlays(panel.id.slice(6));
+  }
   if (lineMovementTrigger) {
     const replacement = [...$("games").querySelectorAll("[data-line-details]")].find(el => el.dataset.lineDetails === lineMovementTrigger.dataset.lineDetails);
     if (replacement && updateLineMovement(replacement.dataset.lineDetails)) {
@@ -2450,6 +2504,14 @@ window.addEventListener('pointerdown', () => {
 }, { capture: true });
 
 $('games').addEventListener('click', async event => {
+  const playToggle=event.target.closest('button[data-play-toggle]');
+  if(playToggle) {
+    const id=playToggle.dataset.playToggle;
+    if(playOpen.has(id)) playOpen.delete(id); else playOpen.add(id);
+    renderGames();
+    document.getElementById('pick-'+id)?.querySelector('.play-toggle')?.focus({preventScroll:true});
+    return;
+  }
   const previousTrigger = event.detail > 0 ? lineMovementAtPointerDown : undefined;
   lineMovementAtPointerDown = undefined;
   const report = event.target.closest('button[data-matchup-report]');
