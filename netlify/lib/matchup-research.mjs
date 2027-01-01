@@ -61,10 +61,17 @@ export function parseResearch(response,e){
  if(!sections.length)return null;
  return {sections,sources:[...sources.values()].filter(x=>sections.some(s=>s.refs.includes(x.id))),searchedAt:e.fetchedAt};
 }
+export function researchGatewayConfig(env=process.env){
+ if(env.OPENAI_BASE_URL&&env.OPENAI_API_KEY)return {baseURL:env.OPENAI_BASE_URL,apiKey:env.OPENAI_API_KEY};
+ const baseURL=env.NETLIFY_AI_GATEWAY_URL||env.NETLIFY_AI_GATEWAY_BASE_URL;
+ if(baseURL&&env.NETLIFY_AI_GATEWAY_KEY)return {baseURL,apiKey:env.NETLIFY_AI_GATEWAY_KEY};
+ return null;
+}
 export function gatewayResearch({clientFactory,model=researchModel}={}){
  return async (e,baseline)=>{
-  if(!clientFactory&&!process.env.OPENAI_BASE_URL)return null;
-  const client=clientFactory?await clientFactory():await (async()=>{const {default:OpenAI}=await import('openai');return new OpenAI({timeout:26000,maxRetries:0});})();
+  const config=researchGatewayConfig();
+  if(!clientFactory&&!config)return null;
+  const client=clientFactory?await clientFactory():await (async()=>{const {default:OpenAI}=await import('openai');return new OpenAI({...config,timeout:26000,maxRetries:0});})();
   const result=await client.responses.create({model,store:false,tools:[{type:'web_search',search_context_size:'medium'}],tool_choice:'required',max_tool_calls:3,max_output_tokens:1500,reasoning:{effort:'low'},instructions:system,input:JSON.stringify(researchInput(e,baseline))});
   const parsed=parseResearch(result,e);
   console.info("[fripp research] completion",JSON.stringify({status:result.status,search:result.output?.some(x=>x.type==="web_search_call"),accepted:!!parsed}));
