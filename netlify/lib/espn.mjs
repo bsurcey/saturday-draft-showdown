@@ -473,6 +473,16 @@ function basketballDivisionOneTeams() {
   });
 }
 
+// One-off 2026 season championship exceptions; never broaden the regular slate.
+function specialFootballFinal(game){
+ if(!game||game.league!=='ncaaf')return null;
+ const names=[game.home,game.away].map(t=>String(t.name).toLowerCase().replace(/[^a-z0-9]/g,''));
+ const has=re=>names.some(n=>re.test(n));
+ if(game.day==='2027-01-03'&&has(/cortland/)&&has(/whitewater/))return 'Division III Championship · Stagg Bowl';
+ if(game.day==='2027-01-11'&&has(/montanastate/)&&has(/southdakotastate/))return 'FCS Championship';
+ return null;
+}
+
 export function scoreboard(league, day, today = dayOf(Date.now())) {
   const { path, group } = leagues[league];
   const query = new URLSearchParams({ dates: day.replaceAll('-', ''), limit: '250' });
@@ -517,8 +527,21 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
     }));
     return games.filter(game => game?.isCollegeBowl);
   }).catch(() => []);
-  return Promise.all([mainFeed, fcsBowls]).then(([games, bowls]) =>
-    [...games, ...bowls.filter(bowl => !games.some(game => game.id === bowl.id))]);
+  const specialGroup=day==='2027-01-03'?'99':day==='2027-01-11'?'81':null;
+  const specialFinals=specialGroup?load('special-football-final/'+day,base+'/'+path+'/scoreboard?'+new URLSearchParams({dates:day.replaceAll('-',''),limit:'250',groups:specialGroup}),ttl,async data=>{
+    if(!Array.isArray(data.events))throw new Error('ESPN championship scoreboard was incomplete');
+    const games=await Promise.all(data.events.map(async event=>{
+      const competition=event.competitions?.[0];
+      const game=normalize(league,event.id,competition,event.status,undefined,event.season?.type);
+      const title=specialFootballFinal(game);
+      if(!title)return null;
+      if(game.state==='live')game.timeouts=await liveTimeouts(league,event.id,competition);
+      return {...game,postseason:title,isCollegeBowl:true};
+    }));
+    return games.filter(Boolean);
+  }).catch(()=>[]):Promise.resolve([]);
+  return Promise.all([mainFeed,fcsBowls,specialFinals]).then(([games,bowls,finals])=>
+    [...new Map([...games,...bowls,...finals].map(game=>[game.id,game])).values()]);
 }
 
 export function summary(game) {
