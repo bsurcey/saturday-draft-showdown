@@ -2536,7 +2536,7 @@ $('games').addEventListener('click', async event => {
     target.classList.add('play-animating');
     const animation=target.animate([{height:from+'px'},{height:to+'px'}],timing);
     const panel=target.querySelector('.play-panel');
-    panel?.animate(closing?[{opacity:1},{opacity:0}]:[{opacity:.45},{opacity:1}],timing);
+    panel?.animate(closing?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],closing?timing:{...timing,easing:'ease-in-out'});
     if(stacked)for(const el of $('games').querySelectorAll('.game')){
       if(el===target)continue;
       const before=positions.get(el.id),after=el.getBoundingClientRect();
