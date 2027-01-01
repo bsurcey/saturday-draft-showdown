@@ -315,7 +315,7 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
      const team=e.teams.find(t=>teamRef(t)===s.kind), existing=byKind.get(s.kind);
      const crucial=team?keyAvailability(team,watch):s.kind==='matchup'?reviewed:[];
      // Keep the verified baseline if a generated paragraph discusses the same player.
-     if(s.kind==='market'&&crucial.some(p=>s.text.toLowerCase().includes(p.name.toLowerCase())))continue;
+     if(crucial.some(p=>s.text.toLowerCase().includes(p.name.toLowerCase())))continue;
      if(s.kind==='market'){
       const move=marketMove(e);
       // Never reuse an explanation for a different opening/current line.
@@ -325,7 +325,7 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
      }
      if(!team&&s.kind!=='matchup')continue;
      // Put the discovered story first, rather than making another stats paragraph.
-     const base=crucial.filter(p=>!s.text.toLowerCase().includes(p.name.toLowerCase())).map(p=>{const name=p.name;return name+(p.detail?': '+p.detail:p.status?' ('+p.status+')':'')+'.';}).join(' ');
+     const base=crucial.map(p=>availabilitySentence(team??e.teams.find(t=>t.id===p.teamId),p)).join(' ');
      const text=base?(team?base+' '+s.text:s.text+' '+base):s.text;
      byKind.set(s.kind,{kind:s.kind,text,refs:[...new Set([...s.refs,...(existing?.refs??[])])],researchRefs:s.refs});
     }
