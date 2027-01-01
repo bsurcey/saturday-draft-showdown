@@ -59,7 +59,7 @@ export async function sharedMatchupReport({game,store,build,now=Date.now(),refre
   }
   return fresh;
  };
- const weak=usable(report,gameId,start,now)&&!['research','editorial'].includes(report.mode)&&now-Date.parse(report.asOf)>=30*minute;
+ const weak=usable(report,gameId,start,now)&&(report.mode==='facts'||(report.mode==='research'&&(report.editorial??[]).filter(s=>s.kind!=='market'&&s.researchRefs?.length).length<3))&&now-Date.parse(report.asOf)>=30*minute;
  if(refresh||weak){
   // Shared five-minute cooldown; no per-player cache or repeated paid research.
   const manualKey=base+'/manual-'+Math.floor(now/(5*minute));
