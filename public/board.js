@@ -1185,7 +1185,7 @@ function renderMarket(game) {
     + '<div class="game-bottom"><span>' + (lineIcon ? lineDetails + (statusHtml ? '<span class="line-wager">' + statusHtml + '</span>' : '') : statusHtml + lineDetails) + '</span>'
     + (liveResult ? '<span class="cover-margin cover-' + liveResult.outcome + '">' + text(liveResult.cover) + '</span>' : '')
     + (canClear || reportAvailable(game) ? '<span class="game-footer-actions">'
-      + (reportAvailable(game) ? '<button type="button" class="clear matchup-report-link" aria-label="Matchup report" title="Matchup report" aria-haspopup="dialog" data-matchup-report="' + text(game.id) + '">' + matchupReportIcon + '</button>' : '')
+      + (reportAvailable(game) ? '<button type="button" class="clear matchup-report-link" aria-label="The angle" title="The angle" aria-haspopup="dialog" data-matchup-report="' + text(game.id) + '">' + matchupReportIcon + '</button>' : '')
       + (canClear ? '<button type="button" class="clear clear-pick-link" aria-label="Clear pick" title="Clear pick" data-game="' + game.id + '" data-side="clear"'
         + (saving ? ' disabled' : '') + '>' + clearPickIcon + '</button>' : '') + '</span>' : '') + '</div>';
 }
@@ -2110,9 +2110,9 @@ async function openMatchupReport(gameId) {
   reportId = gameId;
   reportController?.abort();
   const controller = reportController = new AbortController();
-  $('matchup-report-title').textContent = 'Matchup report';
+  $('matchup-report-title').textContent = 'The angle';
   reportContent.innerHTML = '<p class="matchup-meta matchup-loading" role="status">'
-    + '<span class="sr-only">Preparing matchup report…</span>'
+    + '<span class="sr-only">Preparing the angle…</span>'
     + '<svg class="matchup-orbit" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5" class="matchup-orbit-track"/><circle cx="6" cy="6" r="5" class="matchup-orbit-arc"/></svg>'
     + '<span class="matchup-loading-messages" aria-hidden="true"><span>Breaking down the matchup…</span><span>Digging into the numbers…</span><span>Looking for the bigger story…</span><span>Putting it all together…</span></span></p>';
   openReportMotion();
@@ -2137,9 +2137,9 @@ async function openMatchupReport(gameId) {
       await new Promise(resolve => setTimeout(resolve, 2000));
       if (controller.signal.aborted || !reportDialog.open) return;
     }
-    unavailable('The matchup report is not available yet. Check back in a little while.');
+    unavailable('The angle is not available yet. Check back in a little while.');
   } catch {
-    if (!controller.signal.aborted) unavailable('The matchup report is temporarily unavailable.');
+    if (!controller.signal.aborted) unavailable('The angle is temporarily unavailable.');
   }
 }
 reportDialog.addEventListener('close', () => {
