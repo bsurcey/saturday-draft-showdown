@@ -71,17 +71,32 @@ export function gatewayResearch({clientFactory,model=researchModel}={}){
   return parsed;
  };
 }
-// Research has its own immutable phase cache: once per game until six hours before start,
-// once in the last six hours. Across all games a daily hard quota bounds paid calls.
-export async function sharedResearch({store,e,baseline,run,now=Date.now(),limit=dailyResearchLimit}){
+// Successful research stays cached per phase. Failed research gets bounded retries.
+// The existing daily hard quota still bounds all paid calls.
+export async function sharedResearch({store,e,baseline,run,now=Date.now(),limit=dailyResearchLimit,refresh=false}){
  const start=Date.parse(e.start),left=start-now;
  if(!store||!run||!Number.isFinite(left)||left<=0||left>72*hour||!/^(ncaam|ncaaf|nba|nfl):\d{5,12}$/.test(e.gameId))return null;
  const prefix=[version,e.gameId,start].join('/'),phase=left>6*hour?'early':'gameday',key=prefix+'/'+phase;
  const get=k=>store.get(k,{type:'json',consistency:'strong'});
  const existing=await get(key+'/result');if(existing)return existing;
  const earlier=async()=>phase==='gameday'?get(prefix+'/early/result'):null;
- const claim=await store.setJSON(key+'/claim',{at:new Date(now).toISOString()},{onlyIfNew:true});
- if(!claim?.modified)return earlier();
+ // At most three attempts per phase, shared across players and deployments.
+ const cooldown=(refresh?5:30)*60000;
+ let claimed=false;
+ for(let i=0;i<3;i++){
+  const claimKey=key+(i===0?'/claim':'/retry-'+i);
+  const prior=await get(claimKey);
+  if(prior){
+   const at=Date.parse(prior.at);
+   if(!Number.isFinite(at)||now-at<cooldown)return earlier();
+   continue;
+  }
+  const claim=await store.setJSON(claimKey,{at:new Date(now).toISOString()},{onlyIfNew:true});
+  if(!claim?.modified)return earlier();
+  claimed=true;break;
+ }
+ if(!claimed)return earlier();
+ const completed=await get(key+'/result');if(completed)return completed;
  let budget=false;
  for(let i=0;i<limit;i++){
   const slot=await store.setJSON(version+'/budget/'+new Date(now).toISOString().slice(0,10)+'/'+i,{game:e.gameId},{onlyIfNew:true});
@@ -91,7 +106,7 @@ export async function sharedResearch({store,e,baseline,run,now=Date.now(),limit=
  try{
   const result=await run(e,baseline);
   if(result?.sections?.length){await store.setJSON(key+'/result',result,{onlyIfNew:true});return result;}
- }catch(error){console.info("[fripp research] unavailable",JSON.stringify({status:error?.status??null,type:error?.name??"Error"})); /* Paid calls are not retried within a phase. Stats and prior research remain available. */}
+ }catch(error){console.info("[fripp research] unavailable",JSON.stringify({status:error?.status??null,type:error?.name??"Error"})); /* Stats and prior research remain available; bounded retry may follow. */}
  return earlier();
 }
 
