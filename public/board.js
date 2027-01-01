@@ -1,4 +1,4 @@
-import { renderMatchupReport } from './matchup-ui.js?v=14';
+import { renderMatchupReport } from './matchup-ui.js?v=15';
 import { revealMatchupReport } from './matchup-motion.js?v=1';
 import { setAlertsAvailable, setAlertsDialogOpener } from './alerts.js?v=4';
 import { updateSeason } from './settle-poll.js?v=6';
@@ -2142,6 +2142,28 @@ async function openMatchupReport(gameId) {
     if (!controller.signal.aborted) unavailable('The angle is temporarily unavailable.');
   }
 }
+reportContent.addEventListener('click', async event => {
+  const button=event.target.closest('[data-matchup-refresh]');
+  if(!button||button.disabled||!reportDialog.open)return;
+  const id=reportId, game=board?.games.find(item=>item.id===id);
+  if(!reportAvailable(game))return;
+  button.disabled=true;
+  const controller=reportController;
+  try{
+    const url='/api/matchup-report?'+new URLSearchParams({id,day:game.day,refresh:'1'});
+    const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+    const result=await response.json();
+    if(controller.signal.aborted||!reportDialog.open||reportId!==id)return;
+    const latest=board?.games.find(item=>item.id===id);
+    if(result.status==='ready'&&result.report?.gameId===id&&reportAvailable(latest)){
+      const scroll=reportContent.scrollTop;
+      cancelReportReveal?.();
+      reportContent.innerHTML=renderMatchupReport(result.report,latest,result.stale);
+      reportContent.scrollTop=scroll;
+    }
+  }catch{/* Leave the current report visible if refresh fails. */}
+  finally{button.disabled=false;}
+});
 reportDialog.addEventListener('close', () => {
   cancelReportReveal?.();
   cancelReportReveal = undefined;
