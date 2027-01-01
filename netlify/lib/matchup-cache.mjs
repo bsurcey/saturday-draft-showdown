@@ -15,12 +15,42 @@ function slot(start,now){
 function key(gameId,start,id){return [schema,gameId,String(start),id].join('/');}
 const get=async(store,k)=>store.get(k,{type:'json',consistency:'strong'});
 function usable(report,id,start,now){return report?.gameId===id&&Date.parse(report.start)===start&&Number.isFinite(Date.parse(report.asOf))&&Date.parse(report.asOf)<=now;}
+// A fresh facts-only snapshot must not erase previously sourced editorial.
+export function retainEditorial(fresh,prior){
+ if(!prior||!['research','editorial'].includes(prior.mode))return fresh;
+ const availability=r=>JSON.stringify((r.availabilityWatch??[]).map(p=>[p.teamId,p.name,p.detail,p.status]).sort());
+ // New or changed availability can invalidate a previously written story.
+ if(availability(fresh)!==availability(prior))return fresh;
+ const older=new Map((prior.editorial??[]).filter(s=>s.kind!=='market'&&(s.researchRefs?.length||prior.mode==='editorial')).map(s=>[s.kind,s]));
+ let retained=false;
+ const editorial=(fresh.editorial??[]).map(s=>{
+  const old=older.get(s.kind);
+  if(!old||s.researchRefs?.length||fresh.mode==='editorial')return s;
+  retained=true;return old;
+ });
+ if(!retained)return fresh;
+ const sources=[...new Map([...(prior.sources??[]),...(fresh.sources??[])].map(s=>[s.id,s])).values()];
+ return {...fresh,editorial,sources,mode:fresh.mode==='facts'?prior.mode:fresh.mode,
+  editorialAsOf:prior.editorialAsOf??prior.asOf,
+  coverage:{...fresh.coverage,research:editorial.some(s=>s.researchRefs?.length),researchSearchedAt:fresh.coverage?.researchSearchedAt??prior.coverage?.researchSearchedAt??null}};
+}
 export async function sharedMatchupReport({game,store,build,now=Date.now()}){
  const gameId=game?.id,start=Date.parse(game?.start);
  if(game?.status!=='pre'||!/^(ncaam|ncaaf|nba|nfl):\d{5,12}$/.test(gameId??'')||!Number.isFinite(start)||!slot(start,now))return {status:'unavailable'};
  const current=slot(start,now),base=key(gameId,start,current.id);
  const report=await get(store,base+'/report');
- if(usable(report,gameId,start,now))return {status:'ready',report,stale:false};
+ const protect=async fresh=>{
+  if(fresh.mode==='research'&&(fresh.editorial??[]).filter(s=>s.kind!=='market').every(s=>s.researchRefs?.length))return fresh;
+  let at=current.previousAt;
+  for(let i=0;i<24;i++){
+   const prior=slot(start,at);if(!prior)break;
+   const r=await get(store,key(gameId,start,prior.id)+'/report');
+   if(usable(r,gameId,start,now)&&['research','editorial'].includes(r.mode))return retainEditorial(fresh,r);
+   at=prior.previousAt;
+  }
+  return fresh;
+ };
+ if(usable(report,gameId,start,now))return {status:'ready',report:await protect(report),stale:false};
  const previous=async()=>{
   let at=current.previousAt;
   for(let i=0;i<5;i++){
@@ -36,8 +66,9 @@ export async function sharedMatchupReport({game,store,build,now=Date.now()}){
  try{
    const data=await build(gameId,{now});
    if(!usable(data,gameId,start,now))return previous();
-   await store.setJSON(base+'/report',data,{onlyIfNew:true});
-   return {status:'ready',report:data,stale:false};
+   const protectedReport=await protect(data);
+   await store.setJSON(base+'/report',protectedReport,{onlyIfNew:true});
+   return {status:'ready',report:protectedReport,stale:false};
  }catch{
    // Leave the immutable claim for this slot, even on error. No repeated billable calls.
    const old=await previous();return old.status==='ready'?old:{status:'unavailable'};
