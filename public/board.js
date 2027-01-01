@@ -2507,9 +2507,48 @@ $('games').addEventListener('click', async event => {
   const playToggle=event.target.closest('button[data-play-toggle]');
   if(playToggle) {
     const id=playToggle.dataset.playToggle;
-    if(playOpen.has(id)) playOpen.delete(id); else playOpen.add(id);
+    const closing=playOpen.has(id);
+    const card=playToggle.closest('.game');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from=card.getBoundingClientRect().height;
+    const previousPanel=closing?card.querySelector('.play-panel')?.cloneNode(true):null;
+    const previousScroll=card.querySelector('.play-panel')?.scrollTop??0;
+    const positions=new Map([...$('games').querySelectorAll('.game')].map(el=>[el.id,el.getBoundingClientRect()]));
+    if(closing) playOpen.delete(id); else playOpen.add(id);
     renderGames();
-    document.getElementById('pick-'+id)?.querySelector('.play-toggle')?.focus({preventScroll:true});
+    const target=document.getElementById('pick-'+id);
+    target?.querySelector('.play-toggle')?.focus({preventScroll:true});
+    if(!target||reduced||!target.animate)return;
+    const to=target.getBoundingClientRect().height;
+    if(from===to)return;
+    const timing=closing?{duration:210,easing:'cubic-bezier(.45, 0, .75, .45)'}:{duration:320,easing:'cubic-bezier(.22, .75, .25, 1)'};
+    const grid=target.parentElement;
+    const stacked=grid.classList.contains('stacked-games');
+    // Keep the final grid tracks stable while the card itself unfolds.
+    const previousRows=grid.style.gridTemplateRows;
+    if(stacked)grid.style.gridTemplateRows=getComputedStyle(grid).gridTemplateRows;
+    if(previousPanel){
+      previousPanel.removeAttribute('id');
+      previousPanel.setAttribute('aria-hidden','true');
+      target.insertBefore(previousPanel,target.querySelector('.game-bottom'));
+      previousPanel.scrollTop=previousScroll;
+    }
+    target.classList.add('play-animating');
+    const animation=target.animate([{height:from+'px'},{height:to+'px'}],timing);
+    const panel=target.querySelector('.play-panel');
+    panel?.animate(closing?[{opacity:1},{opacity:0}]:[{opacity:.45},{opacity:1}],timing);
+    if(stacked)for(const el of $('games').querySelectorAll('.game')){
+      if(el===target)continue;
+      const before=positions.get(el.id),after=el.getBoundingClientRect();
+      if(before&&(before.x!==after.x||before.y!==after.y))el.animate([{transform:'translate('+(before.x-after.x)+'px,'+(before.y-after.y)+'px)'},{transform:'none'}],timing);
+    }
+    const finish=()=>{
+      previousPanel?.remove();
+      target.classList.remove('play-animating');
+      grid.style.gridTemplateRows=previousRows;
+    };
+    animation.onfinish=finish;
+    animation.oncancel=finish;
     return;
   }
   const previousTrigger = event.detail > 0 ? lineMovementAtPointerDown : undefined;

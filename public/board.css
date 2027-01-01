@@ -750,3 +750,8 @@ button.soccer-price-button:disabled { cursor: default; }
 .play-stacked { grid-auto-rows:var(--play-row-height); }
 .game:has(.play-panel) > :not(.play-panel) { flex-shrink:0; }
 @media (width <= 760px) { .play-panel { flex:0 0 auto; max-height:180px; } }
+
+/* Match the established dropdown timing without scaling the team or footer text. */
+.game.play-animating { overflow:hidden; align-self:start; z-index:1; }
+.game.play-animating > .play-panel { flex:1 1 0; min-height:0; max-height:none; overflow:hidden; }
+@media (prefers-reduced-motion: no-preference) { .play-triangle { transition:transform 240ms ease-out; } }
