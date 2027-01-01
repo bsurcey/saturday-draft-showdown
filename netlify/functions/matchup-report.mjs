@@ -10,7 +10,7 @@ import { buildMatchupReport, marketEditorial } from '../lib/matchup-intelligence
 import { withVenueLocation } from '../lib/venue.mjs';
 import { refreshTrackedEditorial } from '../lib/market-movement.mjs';
 import { readRecentMarket, trackedMarket } from '../lib/market-history.mjs';
-import { gatewayResearch, sharedResearch } from '../lib/matchup-research.mjs';
+import { gatewayResearch, sharedResearch, researchGatewayConfig } from '../lib/matchup-research.mjs';
 
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const allowed = /^(ncaam|ncaaf|nba|nfl):\d{5,12}$/;
@@ -66,7 +66,7 @@ export function makeMatchupHandler({
       if(production&&game.id.startsWith('nfl:'))try{recent=await readRecentMarket(openHistory(),game,now);}catch{}
       const trackMarket=(market,teams)=>trackedMarket(market,teams,game,recent,now);
       // Resolve injected gateway configuration at request time, not module initialization.
-      const activeResearch=researchRun===undefined?(process.env.FRIPP_RESEARCH_DISABLED!=='1'&&process.env.OPENAI_BASE_URL?gatewayResearch():null):researchRun;
+      const activeResearch=researchRun===undefined?(process.env.FRIPP_RESEARCH_DISABLED!=='1'&&researchGatewayConfig()?gatewayResearch():null):researchRun;
       console.info("[fripp research] runtime",JSON.stringify({production,gateway:!!process.env.OPENAI_BASE_URL,providerKey:!!process.env.OPENAI_API_KEY,netlifyGateway:!!(process.env.NETLIFY_AI_GATEWAY_URL||process.env.NETLIFY_AI_GATEWAY_BASE_URL),netlifyGatewayKey:!!process.env.NETLIFY_AI_GATEWAY_KEY,disabled:process.env.FRIPP_RESEARCH_DISABLED==='1',enabled:!!activeResearch}));
       const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,trackMarket,research:production&&activeResearch?(e,baseline)=>sharedResearch({store,e,baseline,run:activeResearch,now,refresh:opts.refresh===true}):null}),now,refresh:q.get('refresh')==='1'});
       const enriched=result.status==='ready'?{...result,report:refreshTrackedEditorial(withVenueLocation(result.report,game),trackMarket(result.report.market,result.report.teams),e=>marketEditorial(e,{},e.availabilityWatch??[]))}:result;
