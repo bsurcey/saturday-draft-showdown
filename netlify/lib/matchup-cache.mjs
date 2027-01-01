@@ -38,22 +38,43 @@ export function retainEditorial(fresh,prior){
   editorialAsOf:prior.editorialAsOf??prior.asOf,
   coverage:{...fresh.coverage,research:editorial.some(s=>s.researchRefs?.length),researchSearchedAt:fresh.coverage?.researchSearchedAt??prior.coverage?.researchSearchedAt??null}};
 }
-export async function sharedMatchupReport({game,store,build,now=Date.now()}){
+export async function sharedMatchupReport({game,store,build,now=Date.now(),refresh=false}){
  const gameId=game?.id,start=Date.parse(game?.start);
  if(game?.status!=='pre'||!/^(ncaam|ncaaf|nba|nfl):\d{5,12}$/.test(gameId??'')||!Number.isFinite(start)||!slot(start,now))return {status:'unavailable'};
  const current=slot(start,now),base=key(gameId,start,current.id);
- const report=await get(store,base+'/report');
+ const cached=await get(store,base+'/report');
+ const manual=await get(store,base+'/manual-latest');
+ const report=usable(manual,gameId,start,now)&&(!usable(cached,gameId,start,now)||Date.parse(manual.asOf)>=Date.parse(cached.asOf))?manual:cached;
  const protect=async fresh=>{
   if(fresh.mode==='research'&&(fresh.editorial??[]).filter(s=>s.kind!=='market').every(s=>s.researchRefs?.length))return fresh;
+  if(usable(report,gameId,start,now)&&report!==fresh&&Date.parse(report.asOf)<Date.parse(fresh.asOf)&&['research','editorial'].includes(report.mode))return retainEditorial(fresh,report);
   let at=current.previousAt;
   for(let i=0;i<24;i++){
    const prior=slot(start,at);if(!prior)break;
-   const r=await get(store,key(gameId,start,prior.id)+'/report');
+   const k=key(gameId,start,prior.id);
+   const m=await get(store,k+'/manual-latest');
+   const r=usable(m,gameId,start,now)&&['research','editorial'].includes(m.mode)?m:await get(store,k+'/report');
    if(usable(r,gameId,start,now)&&['research','editorial'].includes(r.mode))return retainEditorial(fresh,r);
    at=prior.previousAt;
   }
   return fresh;
  };
+ if(refresh){
+  // Shared five-minute cooldown; no per-player cache or repeated paid research.
+  const manualKey=base+'/manual-'+Math.floor(now/(5*minute));
+  const claim=await store.setJSON(manualKey+'/claim',{claimedAt:new Date(now).toISOString()},{onlyIfNew:true});
+  if(!claim?.modified)return usable(report,gameId,start,now)?{status:'ready',report:await protect(report),stale:false}:{status:'pending'};
+  try{
+   const data=await build(gameId,{now});
+   if(usable(data,gameId,start,now)){
+    const updated=await protect(data);
+    await store.setJSON(base+'/manual-latest',updated);
+    return {status:'ready',report:updated,stale:false};
+   }
+  }catch{/* Keep the last good report on refresh failure. */}
+  if(usable(report,gameId,start,now))return {status:'ready',report:await protect(report),stale:true};
+  return {status:'unavailable'};
+ }
  if(usable(report,gameId,start,now))return {status:'ready',report:await protect(report),stale:false};
  const previous=async()=>{
   let at=current.previousAt;
