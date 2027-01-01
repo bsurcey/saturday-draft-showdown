@@ -1,4 +1,4 @@
-import { renderMatchupReport } from './matchup-ui.js?v=13';
+import { renderMatchupReport } from './matchup-ui.js?v=14';
 import { revealMatchupReport } from './matchup-motion.js?v=1';
 import { setAlertsAvailable, setAlertsDialogOpener } from './alerts.js?v=4';
 import { updateSeason } from './settle-poll.js?v=6';
