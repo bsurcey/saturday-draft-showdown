@@ -60,13 +60,13 @@ export function makeMatchupHandler({
       const production=context?.deploy?.context==="production"&&context?.deploy?.published===true;
       const game=await eligible(id,day,now,openLedger(),{assistStore:production?openSlateAssistStore():null});
       if(!game)return json({status:'unavailable'},404);
-      // Public matchup-only research, shared across all players; no billing retries.
+      // Public matchup-only research, shared across all players; bounded retries.
       const store=openCache(production);
       let recent=null;
       if(production&&game.id.startsWith('nfl:'))try{recent=await readRecentMarket(openHistory(),game,now);}catch{}
       const trackMarket=(market,teams)=>trackedMarket(market,teams,game,recent,now);
       console.info("[fripp research] runtime",JSON.stringify({production,gateway:!!process.env.OPENAI_BASE_URL,enabled:!!researchRun}));
-      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,trackMarket,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now}):null}),now,refresh:q.get('refresh')==='1'});
+      const result=await sharedMatchupReport({game:{id:game.id,start:game.start,status:game.state},store,build:(id,opts)=>build(id,{...opts,trackMarket,research:production&&researchRun?(e,baseline)=>sharedResearch({store,e,baseline,run:researchRun,now,refresh:opts.refresh===true}):null}),now,refresh:q.get('refresh')==='1'});
       const enriched=result.status==='ready'?{...result,report:refreshTrackedEditorial(withVenueLocation(result.report,game),trackMarket(result.report.market,result.report.teams),e=>marketEditorial(e,{},e.availabilityWatch??[]))}:result;
       return json(enriched,result.status==='pending'?202:result.status==='unavailable'?503:200);
     }catch{return json({status:'unavailable'},503);}
