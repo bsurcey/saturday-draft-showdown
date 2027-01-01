@@ -742,8 +742,8 @@ button.soccer-price-button:disabled { cursor: default; }
 /* Live football play-by-play: the footer stays at the card's bottom. */
 .game-bottom .play-toggle { border:0; background:none; color:var(--bright); cursor:pointer; flex:none; }
 .play-toggle-icon { display:block; width:22px; height:22px; flex:none; transform:translateX(calc(28.5px - 14px - var(--desktop-card-content-inset, var(--game-card-footer-inset, 12px)))); }
-.play-triangle { transform-origin:12px 12px; }
-.play-toggle[aria-expanded="true"] .play-triangle { transform:rotate(-90deg); }
+.play-arrow { transform-origin:12px 12px; }
+.play-toggle[aria-expanded="true"] .play-arrow { transform:scaleY(-1); }
 .play-panel { flex:1 1 0; min-height:0; overflow-y:auto; margin:8px 12px 0; border-top:1px solid var(--surface-border,var(--border)); border-bottom:1px solid var(--surface-border,var(--border)); padding-top:5px; overscroll-behavior:contain; }
 .play-row { display:grid; grid-template-columns:29px minmax(0,1fr); gap:8px; padding:5px 0; color:var(--ink); font-size:.75rem; line-height:1.35; }
 .play-row > :first-child,.play-empty { color:var(--muted); font-size:.75rem; font-variant-numeric:tabular-nums; }
@@ -754,4 +754,4 @@ button.soccer-price-button:disabled { cursor: default; }
 /* Match the established dropdown timing without scaling the team or footer text. */
 .game.play-animating { overflow:hidden; align-self:start; z-index:1; }
 .game.play-animating > .play-panel { flex:1 1 0; min-height:0; max-height:none; overflow:hidden; }
-@media (prefers-reduced-motion: no-preference) { .play-triangle { transition:transform 240ms ease-out; } }
+@media (prefers-reduced-motion: no-preference) { .play-arrow { transition:transform 240ms ease-out; } }
