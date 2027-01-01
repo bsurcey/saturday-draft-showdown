@@ -21,15 +21,19 @@ export function retainEditorial(fresh,prior){
  const availability=r=>JSON.stringify((r.availabilityWatch??[]).map(p=>[p.teamId,p.name,p.detail,p.status]).sort());
  // New or changed availability can invalidate a previously written story.
  if(availability(fresh)!==availability(prior))return fresh;
+ const priorSources=(prior.sources??[]).map((s,i)=>({...s,id:'retained-'+i+'-'+s.id}));
+ const remap=new Map((prior.sources??[]).map((s,i)=>[s.id,priorSources[i].id]));
+ const remapRefs=refs=>refs?.map(id=>remap.get(id)??id);
  const older=new Map((prior.editorial??[]).filter(s=>s.kind!=='market'&&(s.researchRefs?.length||prior.mode==='editorial')).map(s=>[s.kind,s]));
  let retained=false;
  const editorial=(fresh.editorial??[]).map(s=>{
   const old=older.get(s.kind);
   if(!old||s.researchRefs?.length||fresh.mode==='editorial')return s;
-  retained=true;return old;
+  retained=true;return {...old,refs:remapRefs(old.refs),researchRefs:remapRefs(old.researchRefs)};
  });
  if(!retained)return fresh;
- const sources=[...new Map([...(prior.sources??[]),...(fresh.sources??[])].map(s=>[s.id,s])).values()];
+ const used=new Set(editorial.flatMap(s=>[...(s.refs??[]),...(s.researchRefs??[])]));
+ const sources=[...(fresh.sources??[]),...priorSources.filter(s=>used.has(s.id))];
  return {...fresh,editorial,sources,mode:fresh.mode==='facts'?prior.mode:fresh.mode,
   editorialAsOf:prior.editorialAsOf??prior.asOf,
   coverage:{...fresh.coverage,research:editorial.some(s=>s.researchRefs?.length),researchSearchedAt:fresh.coverage?.researchSearchedAt??prior.coverage?.researchSearchedAt??null}};
