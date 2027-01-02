@@ -85,7 +85,7 @@ export function nbaSlate(group,picked,includeStarted,limit=5) {
   const eligible=group.filter(g=>!picked.has(g.id)&&!g.isNbaPreseason&&g.timeKnown&&['pre','live','final'].includes(g.state));
   const specials=eligible.filter(nbaSpecial);
   const pickedSpecial=new Set(group.filter(g=>picked.has(g.id)&&nbaSpecial(g)).map(g=>g.id));
-  const ordinary=eligible.filter(g=>!nbaSpecial(g)&&spread(g)<=8.5
+  const ordinary=eligible.filter(g=>!nbaSpecial(g)&&spread(g)<=11.5
     && Number.isInteger(g.nbaQuality?.homeRank)&&g.nbaQuality.homeRank>=1&&g.nbaQuality.homeRank<=16
     && Number.isInteger(g.nbaQuality?.awayRank)&&g.nbaQuality.awayRank>=1&&g.nbaQuality.awayRank<=16)
     .sort(compare).slice(0,Math.max(0,limit-picked.size+pickedSpecial.size));

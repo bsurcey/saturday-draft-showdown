@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { featured } from '../netlify/lib/espn.mjs';
 import { parseNbaBpi,parseNbaStandings,createNbaQualityLoader,matchupQuality,nbaEventFlags } from '../netlify/lib/nba-selection.mjs';
 const day='2026-12-31', start='2027-01-01T01:00:00Z';
-const g=(id,homeRank=1,awayRank=16,homeLine=8.5,extra={})=>({id:'nba:'+id,league:'nba',day,start,timeKnown:true,state:'pre',homeLine,home:{id:'1'},away:{id:'2'},networks:[],nbaQuality:{homeRank,awayRank,score:100-Number(id),source:'bpi'},...extra});
+const g=(id,homeRank=1,awayRank=16,homeLine=11.5,extra={})=>({id:'nba:'+id,league:'nba',day,start,timeKnown:true,state:'pre',homeLine,home:{id:'1'},away:{id:'2'},networks:[],nbaQuality:{homeRank,awayRank,score:100-Number(id),source:'bpi'},...extra});
 const nfl={...g(99),id:'nfl:99',league:'nfl'};
 const ids=games=>games.map(x=>x.id);
-test('NBA Select 16 requires both top 16 and spread at most 8.5; TV irrelevant',()=>{
-  const valid=g(1), candidates=[valid,g(2,17,1,2),g(3,1,17,2),g(4,1,2,9),g(5,1,2,null),g(6,0,1,2)];
-  assert.deepEqual(ids(featured([nfl,...candidates])),[nfl.id,valid.id]);
+test('NBA Select 16 requires both top 16 and spread at most 11.5; TV irrelevant',()=>{
+  const valid=g(1), candidates=[valid,g(2,17,1,2),g(3,1,17,2),g(4,1,2,12),g(5,1,2,null),g(6,0,1,2),g(7,1,2,-11.5),g(8,1,2,-12)];
+  assert.deepEqual(ids(featured([nfl,...candidates])),[nfl.id,valid.id,'nba:7']);
 });
 test('Rank five normal games by combined rating; preserve picked slots; no automatic Minnesota/rivalry rules',()=>{
   const games=Array.from({length:8},(_,i)=>g(i+1,1,2,3,{nbaQuality:{homeRank:1,awayRank:2,score:i}}));
