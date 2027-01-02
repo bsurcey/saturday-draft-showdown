@@ -11,6 +11,7 @@ const statsList={
  basketball:[['avgPoints','Points per game'],['threePointFieldGoalPct','3-point shooting','%'],['avgOffensiveRebounds','Offensive rebounds'],['avgTurnovers','Turnovers per game']],
  football:[['totalPointsPerGame','Points per game'],['rushingYardsPerGame','Rush yards per game'],['passingYardsPerGame','Pass yards per game'],['thirdDownConvPct','Third-down conversions','%'],['turnOverDifferential','Turnover differential']],
 };
+const rankNames={BPI:'Basketball Power Index',FPI:'Football Power Index',FEI:'Fremeau Efficiency Index',KenPom:'KenPom',DVOA:'Defense-adjusted Value Over Average',EPM:'Estimated Plus-Minus'};
 function teamLogo(t,game){
  const boardTeam=t&&game[t.side];
  return boardTeam&&String(boardTeam.id)===String(t.id)?safeURL(boardTeam.logo):null;
@@ -21,6 +22,11 @@ function teamRows(t,report){
   ['home',['Home',record(t.homeRecord)]],['away',['Away',record(t.awayRecord)]],
   ['ats',['Recent ATS',t.ats?.sample?tally(t.ats)+' ('+t.ats.sample+' games)':null]]
  ]);
+ // Every source is keyed for both teams, so a rank only one team has keeps its place.
+ for(const m of report.powerRatings?.models??[]){
+  const rank=m.teams?.find(x=>String(x.teamId)===String(t.id))?.rank;
+  rows.set('rank-'+m.source,[rankNames[m.source]??m.source,Number.isInteger(rank)&&rank>0?'No. '+rank:null]);
+ }
  const keys=statsList[['ncaam','nba'].includes(report.league)?'basketball':'football'];
  for(const [k,label,suffix=''] of keys)rows.set(k,[label,num(t.stats?.[k])?display(t.stats[k])+suffix:null]);
  rows.set('allowed',['Points allowed per game',display(t.pointsAgainstPerGame)]);

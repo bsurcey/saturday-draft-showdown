@@ -58,3 +58,27 @@ test('Venue city and state appear beside venue, with no missing placeholders or 
  assert.doesNotMatch(html,/example\.com\/story|\(example\.com\)/);
  assert.match(renderMatchupReport({...r,venueLocation:null},game),/Moody Center · Neutral site/);
 });
+
+test('Power ranks are spelled-out stat rows between Recent ATS and the granular stats',()=>{
+ const editorial=[{kind:'team-1',text:'One.'},{kind:'team-2',text:'Two.'},{kind:'matchup',text:'Three.'}];
+ const ats={wins:3,losses:2,tiesOrPushes:0,sample:5};
+ const r={...report,editorial,teams:report.teams.map(t=>({...t,record:'9-3',ats,stats:{totalPointsPerGame:30}}))};
+ const split=html=>html.split('Team snapshot'),cards=html=>split(html)[1].split('<div class="matchup-team">').slice(1);
+ const rows=card=>[...card.matchAll(/<dt(?: class="[^"]*" aria-hidden="true")?>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(m=>m[1]+'='+m[2]);
+ // Miami (away, listed first) has no FEI rank; Utah does.
+ const models=[{source:'FPI',teams:[{teamId:'1',rank:18},{teamId:'2',rank:7}]},{source:'FEI',teams:[{teamId:'1',rank:19}]}];
+ const html=renderMatchupReport({...r,powerRatings:{models,omitted:[{source:'DVOA'}]}},game),[miami,utah]=cards(html).map(rows);
+ assert.deepEqual(utah,['Record=9-3','Recent ATS=3–2 (5 games)','Football Power Index=No. 18','Fremeau Efficiency Index=No. 19','Points per game=30']);
+ assert.deepEqual(miami,['Record=9-3','Recent ATS=3–2 (5 games)','Football Power Index=No. 7','&nbsp;=&nbsp;','Points per game=30']);
+ assert.doesNotMatch(html,/Power rank:|matchup-power-rank|Defense-adjusted/);
+ const base=renderMatchupReport(r,game);
+ assert.equal(split(html)[0],split(base)[0]);
+ assert.doesNotMatch(base,/Power Index|Efficiency Index|No\. /);
+ const names={BPI:'Basketball Power Index',FPI:'Football Power Index',FEI:'Fremeau Efficiency Index',KenPom:'KenPom',DVOA:'Defense-adjusted Value Over Average',EPM:'Estimated Plus-Minus'};
+ for(const [source,label] of Object.entries(names)){
+  const one=renderMatchupReport({...r,powerRatings:{models:[{source,teams:[{teamId:'1',rank:3}]}]}},game);
+  assert.ok(one.includes('<dt>'+label+'</dt><dd>No. 3</dd>'));
+  const none=renderMatchupReport({...r,powerRatings:{models:[{source,teams:[{teamId:'1',rank:null}]}]}},game);
+  assert.ok(!none.includes(label));
+ }
+});

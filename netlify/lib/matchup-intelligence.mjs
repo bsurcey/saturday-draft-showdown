@@ -2,6 +2,7 @@ import { matchupEvidence } from './matchup-report.mjs';
 import { collectMatchupNews } from './matchup-news.mjs';
 import { playerAvailabilityWatch } from './matchup-availability.mjs';
 import { reviewedGameNews } from './matchup-reviewed.mjs';
+import { powerRatings } from './power-ratings.mjs';
 import { marketMove, noClearMarketCause, openingTimingNote } from './market-movement.mjs';
 const basketball=e=>['ncaam','nba'].includes(e.league);
 const num=x=>typeof x==='number'&&Number.isFinite(x);
@@ -286,14 +287,16 @@ export function validateEditorial(raw,input){
  return out;
 }
 const getJSON=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(6500),headers:{Accept:'application/json'}});if(!r.ok)throw Error('source unavailable');return r.json();};
-export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now(),includeRSS=true,generate=null,research=null,trackMarket=null}={}){
+export async function buildMatchupReport(gameId,{get=getJSON,getRSS,getText=get===getJSON?undefined:async()=>null,now=Date.now(),includeRSS=true,generate=null,research=null,trackMarket=null}={}){
  // Keep one summary within this request, avoid another fetch for the preview.
  const requests=new Map();
  const cached=url=>{if(!requests.has(url))requests.set(url,Promise.resolve().then(()=>get(url)));return requests.get(url);};
  const e=await matchupEvidence(gameId,{get:cached,now});
  if(trackMarket)e.market=trackMarket(e.market,e.teams);
  const summaryUrl=[...requests.keys()].find(url=>url.endsWith('/summary?event='+gameId.split(':')[1]));
- const news=await collectMatchupNews(e,{get:cached,getRSS,now,includeRSS,summary:summaryUrl?await requests.get(summaryUrl):null});
+ const summary=summaryUrl?await requests.get(summaryUrl):null;
+ // Ratings go straight to the Team snapshot; they are never part of the writing evidence.
+ const [news,ratings]=await Promise.all([collectMatchupNews(e,{get:cached,getRSS,now,includeRSS,summary}),powerRatings(e,{get:cached,getText,now})]);
  const reviewed=reviewedGameNews(e,now);
  const watch=[...reviewed,...playerAvailabilityWatch(e,news).filter(p=>!reviewed.some(r=>r.teamId===p.teamId&&r.name.toLowerCase()===p.name.toLowerCase()))];
  const input=editorialInput(e,news,reviewed), fallback=factualEditorial(e,news,watch);
@@ -338,6 +341,6 @@ export async function buildMatchupReport(gameId,{get=getJSON,getRSS,now=Date.now
  const sources=Object.entries(input.evidence).flatMap(([id,x])=>x.url?[{id,publisher:x.publisher,headline:x.headline,url:x.url,published:x.published,strength:x.strength??'game-preview'}]:[]).sort((a,b)=>Number(marketRefs.has(b.id))-Number(marketRefs.has(a.id)));
  if(researched?.sources) sources.push(...researched.sources.filter(x=>editorial.some(s=>s.researchRefs?.includes(x.id))));
  return {gameId:e.gameId,league:e.league,start:e.start,venue:e.venue,venueLocation:e.venueLocation,neutralSite:e.neutralSite,asOf:new Date(now).toISOString(),mode,
-   teams:e.teams,market:e.market,editorial,sources,availabilityWatch:watch,coverage:{...news.coverage,research:mode==='research',researchSearchedAt:mode==='research'?researched.searchedAt:null,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
+   teams:e.teams,market:e.market,powerRatings:ratings,editorial,sources,availabilityWatch:watch,coverage:{...news.coverage,research:mode==='research',researchSearchedAt:mode==='research'?researched.searchedAt:null,availability:e.teams.map(t=>({teamId:t.id,reported:t.availability!==null})),unverifiedHeadlineSources:news.articles.filter(a=>a.strength==='headline-only').length},
    limitations:e.limitations};
 }

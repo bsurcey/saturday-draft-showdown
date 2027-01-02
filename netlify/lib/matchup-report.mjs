@@ -164,7 +164,7 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
     const consistentProfile=Boolean(matchupRecord)&&profileRecord?.summary===matchupRecord;
     const split=(prefix)=>consistentProfile&&Number.isFinite(profileStats[prefix+'Wins'])&&Number.isFinite(profileStats[prefix+'Losses'])
       ? [profileStats[prefix+'Wins'],profileStats[prefix+'Losses'],...(profileStats[prefix+'Ties']>0?[profileStats[prefix+'Ties']]:[])].join('-'):null;
-    return { id:teamId,name:team.team?.displayName,shortName:team.team?.shortDisplayName??team.team?.location??team.team?.displayName,mascot:team.team?.nickname??team.team?.name??null,side:team.homeAway,record:matchupRecord,
+    return { id:teamId,name:team.team?.displayName,shortName:team.team?.shortDisplayName??team.team?.location??team.team?.displayName,location:team.team?.location??null,mascot:team.team?.nickname??team.team?.name??null,side:team.homeAway,record:matchupRecord,
       homeRecord:record(team.record,'home')??split('home'),awayRecord:record(team.record,'road')??split('road'),
       form:tally(recent.map(r=>r.result)),recent,
       ats:covers.some(Boolean)?{...tally(covers),requested:recent.length,provider:provider.provider.name}:null,
@@ -182,7 +182,7 @@ export async function matchupEvidence(gameId,{get=defaultGet,now=Date.now(),hist
   const primaryVenue=venueDetails(summary.gameInfo?.venue), eventVenue=venueDetails(game.venue);
   const venue=primaryVenue.name?primaryVenue:eventVenue;
   const location=venue.location??(venue.name&&venue.name===eventVenue.name?eventVenue.location:null);
-  return {gameId,league,start:game.date,neutralSite:game.neutralSite===true,
+  return {gameId,league,season,start:game.date,neutralSite:game.neutralSite===true,
     venue:venue.name,venueLocation:location,fetchedAt:new Date(now).toISOString(),
     teams,market:provider?{provider:provider.provider?.name,providerKey:provider.provider?.id!=null?"id:"+String(provider.provider.id):provider.provider?.name?"name:"+String(provider.provider.name):null,opening:pairedSpread(provider,'open'),openingAt:openingTimestamp(provider,now,start),current:pairedSpread(provider,'close')}:null,
     newsCandidates:relatedNews(summary,teams.map(t=>t.id)),preview,
