@@ -6,9 +6,9 @@ const day='2026-12-31', start='2027-01-01T01:00:00Z';
 const g=(id,homeRank=1,awayRank=16,homeLine=11.5,extra={})=>({id:'nba:'+id,league:'nba',day,start,timeKnown:true,state:'pre',homeLine,home:{id:'1'},away:{id:'2'},networks:[],nbaQuality:{homeRank,awayRank,score:100-Number(id),source:'bpi'},...extra});
 const nfl={...g(99),id:'nfl:99',league:'nfl'};
 const ids=games=>games.map(x=>x.id);
-test('NBA Select 16 requires both top 16 and spread at most 11.5; TV irrelevant',()=>{
+test('NBA Select 16 requires both top 16 and spread at most 11.5 or pending before tip; TV irrelevant',()=>{
   const valid=g(1), candidates=[valid,g(2,17,1,2),g(3,1,17,2),g(4,1,2,12),g(5,1,2,null),g(6,0,1,2),g(7,1,2,-11.5),g(8,1,2,-12)];
-  assert.deepEqual(ids(featured([nfl,...candidates])),[nfl.id,valid.id,'nba:7']);
+  assert.deepEqual(ids(featured([nfl,...candidates])),[nfl.id,valid.id,'nba:5','nba:7']);
 });
 test('Rank five normal games by combined rating; preserve picked slots; no automatic Minnesota/rivalry rules',()=>{
   const games=Array.from({length:8},(_,i)=>g(i+1,1,2,3,{nbaQuality:{homeRank:1,awayRank:2,score:i}}));
@@ -29,7 +29,7 @@ test('Special events ignore rank, spread, TV and daily cap',()=>{
   assert.equal(nbaEventFlags({season:{type:2},competitions:[{notes:[{headline:'NBA Cup - Group Play'}]}]}).isNbaCupKnockout,false);
 });
 test('Normal NBA selection no longer has a one-game fallback; Slate Assist handles all sports',()=>{
-  const weak=[g(1,17,18,15),g(2,24,27,2),g(3,1,2,null)];
+  const weak=[g(1,17,18,15),g(2,24,27,2),g(3,17,2,null)];
   assert.deepEqual(ids(featured(weak)),[]);
   assert.deepEqual(ids(featured([...weak,nfl])),[nfl.id]);
 });
@@ -58,4 +58,12 @@ test('Ranking loader prefers BPI, caches shared requests and falls back to leagu
   assert.equal(a.source,'bpi');assert.equal(a,b);assert.equal(calls,2);
   const fallback=createNbaQualityLoader({clock:()=>now,get:async url=>{if(url.includes('powerindex'))throw Error('missing');return table;}});
   assert.equal((await fallback(season)).source,'standings');
+});
+
+test('Pending NBA lines qualify provisionally only before tip and still require both top 16',()=>{
+  const pending=g(1,16,16,null), outside=g(2,17,16,null), started=g(3,1,2,null,{state:'live'});
+  assert.deepEqual(ids(featured([pending,outside,started],new Map(),{includeStartedNba:true})),[pending.id]);
+  assert.deepEqual(ids(featured([{...pending,homeLine:11.5}])),[pending.id]);
+  assert.deepEqual(ids(featured([{...pending,homeLine:12}])),[]);
+  assert.deepEqual(ids(featured([pending],new Map([[day,new Set([pending.id])]]))),[]);
 });
