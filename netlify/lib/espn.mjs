@@ -380,6 +380,42 @@ async function liveTimeouts(league, eventId, competition) {
     data => summaryTimeoutPair(data.header?.competitions?.[0], league)).catch(() => null);
 }
 
+
+// Use period-specific team fouls, never cumulative box-score personal fouls.
+function basketballFouls(situation, league, period) {
+  const count = side => {
+    const raw = situation?.[side + 'Fouls']?.teamFoulsCurrent;
+    if (raw == null || String(raw).trim() === '') return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 && n <= 40 ? n : null;
+  };
+  const result = {};
+  for (const side of ['home','away']) {
+    const fouls = count(side);
+    const opponent = count(side === 'home' ? 'away' : 'home');
+    const state = String(situation?.[side + 'Fouls']?.bonusState ?? '').toLowerCase().replace(/[^a-z]/g,'');
+    let bonus = '';
+    if (league === 'ncaam' && (state === 'doublebonus' || opponent >= 10)) bonus = 'Double bonus';
+    else if (['bonus','inbonus','singlebonus','oneandone'].includes(state)
+      || (opponent !== null && (league === 'ncaam' ? opponent >= 7 : opponent >= (period > 4 ? 4 : 5)))) bonus = 'Bonus';
+    if (fouls !== null || bonus) result[side] = { fouls, bonus };
+  }
+  return result;
+}
+
+async function liveBasketballSituation(league, eventId, competition, game) {
+  const espnLeague = league === 'nba' ? 'nba' : 'mens-college-basketball';
+  const url = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/' + espnLeague
+    + '/events/' + eventId + '/competitions/' + (competition?.id || eventId) + '/situation?lang=en&region=us';
+  const embedded = competition?.situation;
+  const core = await load('basketball-situation/' + league + '/' + eventId, url, 12000, data => data).catch(() => null);
+  const situation = core?.homeFouls || core?.awayFouls ? core : embedded;
+  const fouls = basketballFouls(situation, league, game.period);
+  for (const side of ['home','away']) if (fouls[side]) game[side].foulInfo = fouls[side];
+  game.timeouts = timeoutPair(embedded, league) || summaryTimeoutPair(competition, league)
+    || timeoutPair(core, league) || null;
+}
+
 function normalize(league, id, competition, status, divisionOneTeams, seasonType) {
   const home = competition?.competitors?.find(team => team.homeAway === 'home');
   const away = competition?.competitors?.find(team => team.homeAway === 'away');
@@ -505,7 +541,7 @@ export function scoreboard(league, day, today = dayOf(Date.now())) {
         if (game.state === 'live' && ['nfl', 'ncaaf'].includes(league)) {
           game.timeouts = await liveTimeouts(league, event.id, competition);
         } else if (game.state === 'live' && ['nba', 'ncaam'].includes(league)) {
-          game.timeouts = await liveTimeouts(league, event.id, competition);
+          await liveBasketballSituation(league, event.id, competition, game);
         }
         if (league === 'nba') Object.assign(game, nbaEventFlags(event), { nbaQuality: matchupQuality(game, quality) });
         game.slateRivalry = isProtectedRivalry(game);

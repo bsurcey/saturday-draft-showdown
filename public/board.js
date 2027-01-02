@@ -896,6 +896,8 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
   const footballGame = ['nfl', 'ncaaf'].includes(game.league);
   const inGameFootball = footballGame && ['live', 'final'].includes(game.state);
   const hasPossession = game.state === 'live' && footballGame && game.possession === team.name;
+  const foulInfo = !game.isTotal && game.state === 'live' && ['nba','ncaam'].includes(game.league) ? team.foulInfo : null;
+  const foulLabel = foulInfo ? [Number.isInteger(foulInfo.fouls) ? foulInfo.fouls + (foulInfo.fouls === 1 ? ' foul' : ' fouls') : '', foulInfo.bonus].filter(Boolean).join(' · ') : '';
   const timeoutInfo = footballGame && !game.isTotal && game.state === 'live' ? game.timeouts?.[side] : null;
   const liveScore = !game.isTotal && ['live', 'final'].includes(game.state) ? text(team.score ?? '') : '';
   const timeoutDots = timeoutInfo
@@ -909,6 +911,7 @@ function renderTeam(game, side, editable, picked, liveResult, finalOutcome) {
     + '<span class="team-name">' + (team.rank ? '<small>' + team.rank + '</small>' : '') + text(team.name)
     + (game.state !== 'live' && team.record ? ' <span class="team-record">(' + text(team.record) + ')</span>' : '')
     + (hasPossession && game.situationText ? ' <span class="team-situation">' + text(game.situationText) + '</span>' : '')
+    + (foulLabel ? ' <span class="team-situation">' + text(foulLabel) + '</span>' : '')
     + (game.isTotal ? resultLabel.replaceAll('against the spread', 'on the total').replace('covering the spread', 'ahead on the total') : resultLabel) + (names.length ? '<span class="side-players">' + names.map(text).join(', ') + '</span>' : '') + '</span>'
     + '<span class="score' + (timeoutInfo ? ' score-timeouts' : '') + '">'
     + (liveScore ? '<span class="score-value">' + liveScore + '</span>' : '') + timeoutDots + '</span>'
