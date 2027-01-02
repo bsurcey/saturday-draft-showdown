@@ -1,4 +1,4 @@
-const paths={nfl:'football/nfl',ncaaf:'football/college-football'};
+const paths={nfl:'football/nfl',ncaaf:'football/college-football',nba:'basketball/nba',ncaam:'basketball/mens-college-basketball'};
 export function recentPlays(data) {
   const drives=[...(data.drives?.previous??[]),...(data.drives?.current?[data.drives.current]:[])];
   const raw=Array.isArray(data.plays)&&data.plays.length?data.plays:drives.flatMap(d=>d.plays??[]);
@@ -11,7 +11,7 @@ export function recentPlays(data) {
 }
 export default async request=>{
   const id=new URL(request.url).searchParams.get('id')??'';
-  const m=/^(nfl|ncaaf):(\d{1,12})$/.exec(id);
+  const m=/^(nfl|ncaaf|nba|ncaam):(\d{1,12})$/.exec(id);
   if(!m)return new Response('Invalid game',{status:400});
   try{
     const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+paths[m[1]]+'/summary?event='+m[2],{signal:AbortSignal.timeout(5000)});

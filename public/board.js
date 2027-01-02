@@ -1156,7 +1156,7 @@ function reportAvailable(game) {
 const playOpen = new Set(), playCache = new Map(), playPending = new Set();
 const playIcon = '<svg class="play-toggle-icon" aria-hidden="true" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="square" stroke-linejoin="miter"><path class="play-arrow" d="M7.5 6.5V17.5M5 15l2.5 2.5L10 15"/><path d="M12.5 6.5H19M12.5 12H19M12.5 17.5H19"/></g></svg>';
 function playAvailable(game) {
-  return !game.isTotal && game.state === 'live' && ['nfl','ncaaf'].includes(game.league)
+  return !game.isTotal && game.state === 'live' && ['nfl','ncaaf','nba','ncaam'].includes(game.league)
     && !board.totals?.some(t=>t.eventId===game.id && belongsOnActiveBoard(t));
 }
 function playRows(id) {
